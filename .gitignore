@@ -1,0 +1,5 @@
+# Local-only files: credentials and the database dump (contains real user data)
+*.sql
+.env
+.env.*
+!.env.example
