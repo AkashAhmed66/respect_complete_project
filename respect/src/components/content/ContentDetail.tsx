@@ -1,20 +1,13 @@
-import React, { useState } from 'react';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import YoutubeIframe from 'react-native-youtube-iframe';
-import ImageViewing from 'react-native-image-viewing';
-import { useTranslation } from 'react-i18next';
-import { ScreenBackground } from '../ui';
+import { AppText, ScreenBackground, StitchLine } from '../ui';
+import { CategoryChip } from './CategoryChip';
 import { ContentLink, isWebLink } from './ContentLink';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { DetailHero } from './DetailHero';
+import { DetailMeta } from './DetailMeta';
+import { useRelativeDate } from '../../hooks/useRelativeDate';
+import { colors, radius, spacing } from '../../theme';
 import { getYouTubeVideoId } from '../../utils/youtube';
 
 interface Props {
@@ -25,9 +18,9 @@ interface Props {
   link?: string | null;
   /** Translated category label, when the content has one. */
   category?: string;
+  /** When it was published (any date string the app holds). */
+  date?: string;
 }
-
-const VIDEO_RATIO = 9 / 16;
 
 /** The layout shared by notice, tip and training details. */
 export function ContentDetail({
@@ -37,68 +30,33 @@ export function ContentDetail({
   imageUri,
   link,
   category,
+  date,
 }: Props) {
-  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const [viewerOpen, setViewerOpen] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
-
-  const uri = imageUri ?? undefined;
+  const when = useRelativeDate(date);
   const videoId = getYouTubeVideoId(link);
-  const videoWidth = width - spacing.md * 2;
 
   return (
     <ScreenBackground>
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + spacing.lg },
+          { paddingBottom: insets.bottom + spacing.xl },
         ]}
       >
-        {videoId ? (
-          <View style={styles.video}>
-            <YoutubeIframe
-              width={videoWidth}
-              height={videoWidth * VIDEO_RATIO}
-              videoId={videoId}
-            />
-          </View>
-        ) : uri && !imageFailed ? (
-          <Pressable
-            accessibilityRole="imagebutton"
-            accessibilityLabel={t('enlargeImage')}
-            onPress={() => setViewerOpen(true)}
-          >
-            <Image
-              style={styles.image}
-              source={{ uri }}
-              onError={() => setImageFailed(true)}
-            />
-          </Pressable>
-        ) : null}
-        {uri ? (
-          <ImageViewing
-            images={[{ uri }]}
-            imageIndex={0}
-            visible={viewerOpen}
-            onRequestClose={() => setViewerOpen(false)}
-          />
-        ) : null}
+        <DetailHero imageUri={imageUri} videoId={videoId} />
 
-        <View style={styles.card}>
-          {category ? <Text style={styles.category}>{category}</Text> : null}
-          <Text style={styles.title} accessibilityRole="header">
+        <View style={styles.sheet}>
+          {category ? <CategoryChip label={category} /> : null}
+          <AppText variant="title" accessibilityRole="header">
             {title}
-          </Text>
-        </View>
-
-        <View style={styles.card}>
-          {description ? <Text style={styles.body}>{description}</Text> : null}
-          {author ? (
-            <Text style={styles.author}>
-              {t('from')}, {author}
-            </Text>
+          </AppText>
+          <DetailMeta when={when} author={author} />
+          <StitchLine />
+          {description ? (
+            <AppText selectable style={styles.body}>
+              {description}
+            </AppText>
           ) : null}
         </View>
 
@@ -109,40 +67,13 @@ export function ContentDetail({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.md, gap: spacing.sm },
-  image: {
-    height: 300,
-    width: '100%',
-    borderRadius: radius.lg,
-    backgroundColor: colors.border,
-  },
-  video: {
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-    backgroundColor: colors.text,
-  },
-  card: {
-    padding: spacing.lg,
+  content: { padding: spacing.lg, gap: spacing.lg },
+  sheet: {
+    padding: spacing.xl,
+    gap: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
   },
-  category: {
-    color: colors.primary,
-    fontSize: fontSize.caption,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: spacing.xs,
-  },
-  title: {
-    color: colors.text,
-    fontSize: fontSize.heading + 2,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  body: { color: colors.text, fontSize: fontSize.body, lineHeight: 24 },
-  author: {
-    color: colors.textMuted,
-    fontSize: fontSize.body,
-    marginTop: spacing.md,
-  },
+  // The one place larger reading text is wanted.
+  body: { fontSize: 17, lineHeight: 28 },
 });

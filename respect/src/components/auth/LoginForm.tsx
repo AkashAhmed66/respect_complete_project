@@ -1,63 +1,39 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
+  type TextInput,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import AIcon from 'react-native-vector-icons/AntDesign';
-import IIcon from 'react-native-vector-icons/Ionicons';
-import MIcon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { ScreenBackground, ScreenLoader } from '../ui';
-import { PasswordField } from './PasswordField';
-import { useLoginForm } from './useLoginForm';
 import {
-  chooseAnotherAccount,
-  shouldShowSavedAccounts,
-} from './selectedAccount';
-import { getSavedAccounts } from '../../storage/preferences';
-import { colors, fontSize, radius, spacing } from '../../theme';
+  AppText,
+  Banner,
+  Button,
+  LanguageChip,
+  ScreenBackground,
+  ScreenLoader,
+  TextField,
+} from '../ui';
+import { PasswordField } from './PasswordField';
+import { RememberRow } from './RememberRow';
+import { useLoginForm } from './useLoginForm';
+import { useSavedAccountsRedirect } from './useSavedAccountsRedirect';
+import { chooseAnotherAccount } from './selectedAccount';
+import { colors, radius, spacing } from '../../theme';
 import type { AuthStackParamList } from '../../navigation/types';
 
 export type LoginMode = 'phone' | 'email';
 
 type Navigation = NativeStackNavigationProp<AuthStackParamList>;
 
-/** Show the saved-accounts screen first, unless the user chose another account. */
-function useSavedAccountsRedirect(navigation: Navigation): boolean {
-  const [checking, setChecking] = useState(shouldShowSavedAccounts());
-
-  useEffect(() => {
-    if (!checking) {
-      return;
-    }
-    let active = true;
-    getSavedAccounts()
-      .then(accounts => {
-        if (active && accounts.length > 0) {
-          navigation.replace('saveLogin');
-        } else if (active) {
-          setChecking(false);
-        }
-      })
-      .catch(() => active && setChecking(false));
-    return () => {
-      active = false;
-    };
-  }, [checking, navigation]);
-
-  return checking;
-}
+const LOGO_SIZE = 112;
 
 export function LoginForm({ mode }: { mode: LoginMode }) {
   const { t } = useTranslation();
@@ -77,22 +53,14 @@ export function LoginForm({ mode }: { mode: LoginMode }) {
   }
 
   return (
-    <ScreenBackground>
+    <ScreenBackground variant="brand">
       <KeyboardAvoidingView
         style={styles.fill}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Pressable
-          onPress={() => navigation.navigate('changeLanguage')}
-          style={[styles.language, { marginTop: insets.top }]}
-          accessibilityRole="button"
-          accessibilityLabel={t('language')}
-        >
-          <Image
-            style={styles.translate}
-            source={require('../../assets/images/translate.jpg')}
-          />
-        </Pressable>
+        <View style={[styles.language, { marginTop: insets.top }]}>
+          <LanguageChip onPress={() => navigation.navigate('changeLanguage')} />
+        </View>
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -100,103 +68,73 @@ export function LoginForm({ mode }: { mode: LoginMode }) {
           <Image
             style={styles.logo}
             source={require('../../assets/images/logo.jpg')}
+            accessibilityIgnoresInvertColors
           />
-          <Text style={styles.title}>RESPECT</Text>
-          <Text style={styles.subtitle}>Worker App</Text>
+          <AppText variant="title" align="center" style={styles.title}>
+            {`${t('Welcome')} RESPECT`}
+          </AppText>
+          <AppText color={colors.textMuted} align="center">
+            {t('loginPrompt')}
+          </AppText>
 
-          <View style={styles.form}>
-            {form.error ? (
-              <Text style={styles.error} accessibilityLiveRegion="polite">
-                {form.error}
-              </Text>
-            ) : null}
-            <View style={styles.field}>
-              <AIcon name="user" size={28} style={styles.leftIcon} />
-              <TextInput
-                value={form.identifier}
-                onChangeText={form.setIdentifier}
-                placeholder={isEmail ? t('email') : t('Phone')}
-                accessibilityLabel={isEmail ? t('email') : t('Phone')}
-                placeholderTextColor={colors.textSubtle}
-                style={styles.input}
-                keyboardType={isEmail ? 'email-address' : 'phone-pad'}
-                autoComplete={isEmail ? 'email' : 'tel'}
-                textContentType={isEmail ? 'emailAddress' : 'telephoneNumber'}
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="next"
-                editable={!form.submitting}
-                onSubmitEditing={() => passwordRef.current?.focus()}
-                blurOnSubmit={false}
-              />
-            </View>
+          <View style={styles.card}>
+            <TextField
+              label={isEmail ? t('email') : t('Phone')}
+              icon={isEmail ? 'email-outline' : 'phone'}
+              value={form.identifier}
+              onChangeText={form.setIdentifier}
+              keyboardType={isEmail ? 'email-address' : 'phone-pad'}
+              autoComplete={isEmail ? 'email' : 'tel'}
+              textContentType={isEmail ? 'emailAddress' : 'telephoneNumber'}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="next"
+              editable={!form.submitting}
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              blurOnSubmit={false}
+            />
+            <View style={styles.gap} />
             <PasswordField
               inputRef={passwordRef}
+              label={t('Password')}
               value={form.password}
               onChangeText={form.setPassword}
-              placeholder={t('Password')}
               autoComplete="current-password"
               textContentType="password"
               returnKeyType="done"
               editable={!form.submitting}
               onSubmitEditing={form.submit}
-              style={styles.fieldSpacing}
-              leftIcon={
-                <IIcon name="key-outline" size={26} style={styles.leftIcon} />
-              }
             />
-            <Pressable
-              onPress={form.toggleRemember}
-              style={styles.remember}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: form.remember }}
-              accessibilityLabel={t('remember')}
-            >
-              <MIcon
-                name={
-                  form.remember ? 'checkbox-marked' : 'checkbox-blank-outline'
-                }
-                size={26}
-                color={colors.textMuted}
-              />
-              <Text style={styles.rememberText}>{t('remember')}</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.button, form.submitting && styles.buttonDisabled]}
+            <RememberRow
+              checked={form.remember}
+              onToggle={form.toggleRemember}
+            />
+            {form.error ? (
+              <View style={styles.gap}>
+                <Banner kind="error" message={form.error} />
+              </View>
+            ) : null}
+            <Button
+              title={t('Login')}
               onPress={form.submit}
-              disabled={form.submitting}
-              accessibilityRole="button"
-              accessibilityLabel={t('Login')}
-              accessibilityState={{
-                disabled: form.submitting,
-                busy: form.submitting,
-              }}
-            >
-              {form.submitting ? (
-                <ActivityIndicator color={colors.background} />
-              ) : (
-                <Text style={styles.buttonText}>{t('Login')}</Text>
-              )}
-            </Pressable>
-            <Pressable
+              loading={form.submitting}
+              style={styles.submit}
+            />
+            <Button
+              variant="ghost"
+              size="md"
+              title={isEmail ? t('usePhoneInstead') : t('useEmailInstead')}
               onPress={() => {
                 chooseAnotherAccount();
                 navigation.navigate(isEmail ? 'loginphone' : 'loginemail');
               }}
-              style={styles.link}
-              accessibilityRole="link"
-            >
-              <Text style={styles.linkText}>
-                {isEmail ? t('usePhoneInstead') : t('useEmailInstead')}
-              </Text>
-            </Pressable>
-            <Pressable
+            />
+            <Button
+              variant="ghost"
+              size="md"
+              title={t('forgotPassword')}
               onPress={() => navigation.navigate('forget')}
-              style={styles.link}
-              accessibilityRole="link"
-            >
-              <Text style={styles.linkText}>{t('forgotPassword')}</Text>
-            </Pressable>
+            />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -207,60 +145,26 @@ export function LoginForm({ mode }: { mode: LoginMode }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   language: { alignSelf: 'flex-end', padding: spacing.lg },
-  translate: { height: 35, width: 35 },
-  content: { alignItems: 'center', paddingBottom: spacing.xl * 2 },
-  logo: { height: 150, width: 150, borderRadius: 70, marginTop: spacing.xl },
-  title: { fontSize: 35, color: colors.text },
-  subtitle: { fontSize: fontSize.heading, color: colors.text },
-  form: { width: '90%', marginTop: spacing.xl * 2 },
-  error: {
-    textAlign: 'center',
-    color: colors.danger,
-    padding: spacing.sm,
-    fontSize: fontSize.small,
+  content: {
+    alignItems: 'stretch',
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xxl,
   },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    elevation: 3,
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    paddingStart: spacing.sm,
-  },
-  fieldSpacing: { marginTop: spacing.lg },
-  leftIcon: { color: colors.textSubtle, marginEnd: spacing.sm },
-  input: { flex: 1, minHeight: 48, color: colors.text },
-  remember: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 44,
-    marginTop: spacing.sm,
-  },
-  rememberText: {
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-    marginStart: spacing.sm,
-  },
-  button: {
-    backgroundColor: colors.primary,
-    minHeight: 48,
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
+  logo: {
     alignSelf: 'center',
-    width: '70%',
-    marginVertical: spacing.lg,
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
+    borderRadius: LOGO_SIZE / 2,
   },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: {
-    color: colors.background,
-    fontSize: fontSize.body,
-    fontWeight: 'bold',
+  title: { marginTop: spacing.md },
+  card: {
+    marginTop: spacing.xl,
+    padding: spacing.xl,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  link: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  linkText: { color: colors.primary, fontSize: fontSize.body },
+  gap: { marginTop: spacing.md },
+  submit: { marginTop: spacing.lg, marginBottom: spacing.sm },
 });

@@ -1,9 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { TicketMessage } from '../../types/models';
-import { colors, fontSize, radius, spacing } from '../../theme';
-import { formatDateTime } from './formatDate';
+import { AppText } from '../ui';
+import { colors, radius, spacing } from '../../theme';
+import { formatTime } from './formatDate';
 
 interface Props {
   message: TicketMessage;
@@ -16,31 +18,55 @@ interface Props {
 export const isDeleted = (message: TicketMessage): boolean => message.isDeleted;
 
 function MessageBubble({ message, replyTo, showAutoReply }: Props) {
-  const { t } = useTranslation();
-  const fromAdmin = message.sender === 'admin';
+  const { t, i18n } = useTranslation();
+  const fromTeam = message.sender === 'admin';
   const deleted = isDeleted(message);
+  const ink = fromTeam ? colors.text : colors.onPrimary;
+  const quiet = fromTeam ? colors.textMuted : colors.onPrimary;
   const body = deleted
     ? t('ticketMessageDeleted')
     : showAutoReply
     ? t('contactSoon')
     : message.body ?? '';
+  const time = formatTime(message.createdAt, i18n.language);
 
   return (
-    <View style={[styles.bubble, fromAdmin ? styles.admin : styles.user]}>
+    <View
+      style={[styles.bubble, fromTeam ? styles.team : styles.mine]}
+      accessible
+      accessibilityLabel={`${
+        fromTeam ? `${t('respectTeam')}. ` : ''
+      }${body}. ${time}`}
+    >
+      {fromTeam ? (
+        <View style={styles.sender}>
+          <Icon name="shield-account" size={16} color={colors.primary} />
+          <AppText variant="caption" color={colors.primary} style={styles.bold}>
+            {t('respectTeam')}
+          </AppText>
+        </View>
+      ) : null}
       {replyTo ? (
-        <View style={styles.quote}>
-          <Text style={styles.quoteText} numberOfLines={2}>
+        <View
+          style={[styles.quote, fromTeam ? styles.quoteTeam : styles.quoteMine]}
+        >
+          <AppText variant="caption" color={quiet} numberOfLines={2}>
             {isDeleted(replyTo)
               ? t('ticketMessageDeleted')
               : replyTo.body ?? ''}
-          </Text>
+          </AppText>
         </View>
       ) : null}
-      <Text style={[styles.text, deleted && styles.deleted]}>{body}</Text>
-      <Text style={styles.meta}>
-        {formatDateTime(message.createdAt)}
-        {message.editedAt && !deleted ? `  ·  ${t('ticketEdited')}` : ''}
-      </Text>
+      <AppText
+        color={deleted ? quiet : ink}
+        style={deleted ? styles.deleted : undefined}
+      >
+        {body}
+      </AppText>
+      <AppText variant="caption" color={quiet} style={styles.meta}>
+        {message.editedAt && !deleted ? `${t('ticketEdited')}  ·  ` : ''}
+        {time}
+      </AppText>
     </View>
   );
 }
@@ -49,34 +75,46 @@ export default React.memo(MessageBubble);
 
 const styles = StyleSheet.create({
   bubble: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     marginVertical: spacing.xs,
-    borderRadius: radius.sm,
-    maxWidth: '80%',
+    borderRadius: radius.lg,
+    maxWidth: '82%',
   },
-  admin: { alignSelf: 'flex-start', backgroundColor: '#444446' },
-  user: { alignSelf: 'flex-end', backgroundColor: '#4940db' },
-  text: { color: colors.background, fontSize: fontSize.small },
-  deleted: { fontStyle: 'italic', opacity: 0.7 },
-  meta: {
-    color: colors.background,
-    opacity: 0.7,
-    fontSize: 10,
-    marginTop: spacing.xs,
+  mine: {
     alignSelf: 'flex-end',
+    backgroundColor: colors.primary,
+    borderEndEndRadius: spacing.xs,
   },
+  team: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderStartStartRadius: spacing.xs,
+  },
+  sender: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  bold: { fontWeight: '700' },
+  deleted: { fontStyle: 'italic' },
+  meta: { alignSelf: 'flex-end', marginTop: spacing.xs },
   quote: {
     borderStartWidth: 3,
-    borderStartColor: colors.background,
-    backgroundColor: 'rgba(255,255,255,0.15)',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     marginBottom: spacing.sm,
-    borderRadius: 3,
+    borderRadius: radius.sm,
   },
-  quoteText: {
-    color: colors.background,
-    opacity: 0.85,
-    fontSize: fontSize.caption,
+  quoteMine: {
+    borderStartColor: colors.onPrimary,
+    backgroundColor: colors.primaryDark,
+  },
+  quoteTeam: {
+    borderStartColor: colors.primary,
+    backgroundColor: colors.surfaceSunken,
   },
 });

@@ -1,45 +1,46 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { I18nManager, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { Ticket } from '../types/models';
-import { colors, fontSize, radius, spacing } from '../theme';
-import StatusBadge from './ticket/StatusBadge';
-import { formatDateTime } from './ticket/formatDate';
+import { colors, radius, spacing } from '../theme';
+import { AppText, IconBadge, PressableScale } from './ui';
+import StatusChip, { statusLook } from './ticket/StatusChip';
+import { formatWhen } from './ticket/formatDate';
 
 interface Props {
   ticket: Ticket;
   onPress: (ticket: Ticket) => void;
 }
 
+/** A flat bordered row: status icon, title, status word, number and when. */
 function AllTickets({ ticket, onPress }: Props) {
-  const { t } = useTranslation();
-  const uri = ticket.imageUrl ?? undefined;
+  const { t, i18n } = useTranslation();
+  const look = statusLook(ticket.status);
+  const when = formatWhen(ticket.createdAt, t, i18n.language);
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${ticket.title} ${ticket.number}`.trim()}
+      accessibilityLabel={`${ticket.title}. ${ticket.number}`}
       style={styles.card}
       onPress={() => onPress(ticket)}
     >
-      {uri ? (
-        <Image style={styles.image} source={{ uri }} />
-      ) : (
-        <View style={styles.image} />
-      )}
+      <IconBadge name={look.icon} color={look.color} solid={false} />
       <View style={styles.texts}>
-        <Text style={styles.title} numberOfLines={1}>
+        <AppText variant="bodyStrong" numberOfLines={2}>
           {ticket.title}
-        </Text>
-        {ticket.topic ? (
-          <Text style={styles.meta} numberOfLines={1}>
-            {t(ticket.topic)}
-          </Text>
-        ) : null}
-        <Text style={styles.meta}>{formatDateTime(ticket.createdAt)}</Text>
-        <StatusBadge status={ticket.status} />
+        </AppText>
+        <StatusChip status={ticket.status} />
+        <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+          {[ticket.number, when].filter(Boolean).join('  ·  ')}
+        </AppText>
       </View>
-      <Text style={styles.number}>{ticket.number}</Text>
-    </Pressable>
+      <Icon
+        name={I18nManager.isRTL ? 'chevron-left' : 'chevron-right'}
+        size={24}
+        color={colors.textSubtle}
+      />
+    </PressableScale>
   );
 }
 
@@ -48,34 +49,15 @@ export default React.memo(AllTickets);
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: spacing.lg,
+    marginVertical: spacing.xs + 2,
+    padding: spacing.md,
     minHeight: 80,
-    marginVertical: spacing.xs,
-    padding: spacing.xs,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    elevation: 3,
-    shadowColor: colors.text,
-    shadowOpacity: 0.1,
-    shadowRadius: 3.5,
+    borderWidth: 1.5,
+    borderColor: colors.divider,
   },
-  image: {
-    width: 90,
-    borderRadius: radius.lg,
-    backgroundColor: colors.border,
-  },
-  texts: {
-    flex: 1,
-    marginStart: spacing.sm,
-    paddingEnd: spacing.sm,
-    justifyContent: 'center',
-  },
-  title: { color: colors.text, fontSize: fontSize.body, fontWeight: 'bold' },
-  meta: { color: colors.textMuted, fontSize: fontSize.caption },
-  number: {
-    position: 'absolute',
-    bottom: spacing.xs,
-    end: spacing.sm,
-    color: colors.textMuted,
-    fontSize: fontSize.caption,
-  },
+  texts: { flex: 1, marginHorizontal: spacing.md, gap: spacing.xs },
 });

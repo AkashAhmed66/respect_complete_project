@@ -52,7 +52,7 @@ export type TicketStackParamList = {
   ticket: undefined;
   createTicket: undefined;
   ViewTicketScreen: Ticket;
-  ticketSubmitSuccess: undefined;
+  ticketSubmitSuccess: { number?: string } | undefined;
 };
 
 export type MoreStackParamList = SharedContentParamList & {
@@ -77,6 +77,12 @@ export type AuthStackParamList = {
   loginemail: undefined;
   forget: undefined;
   saveLogin: undefined;
+  changeLanguage: undefined;
+};
+
+/** The one-time intro shown after the first sign-in. */
+export type OnboardingStackParamList = {
+  onboarding: undefined;
   changeLanguage: undefined;
 };
 

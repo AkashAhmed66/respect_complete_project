@@ -1,25 +1,27 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
+  type TextInput,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { ScreenBackground } from '../components/ui';
+import { Banner, Button, ScreenBackground } from '../components/ui';
 import { PasswordField } from '../components/auth/PasswordField';
+import {
+  MIN_PASSWORD_LENGTH,
+  passwordProblem,
+  type PasswordField as FieldName,
+} from '../components/profile/passwordRules';
 import { fieldError, meApi, toApiError } from '../api';
-import { colors, fontSize, radius, spacing } from '../theme';
+import { spacing } from '../theme';
 
-/** The API rejects shorter passwords. */
-const MIN_LENGTH = 8;
-
-type Feedback = { kind: 'error' | 'success'; message: string } | null;
+interface FieldIssue {
+  field: FieldName;
+  message: string;
+}
 
 export default function ChangePassword() {
   const { t } = useTranslation();
@@ -27,7 +29,11 @@ export default function ChangePassword() {
   const [newPass, setNewPass] = useState('');
   const [confirm, setConfirm] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback>(null);
+  const [issue, setIssue] = useState<FieldIssue | null>(null);
+  const [banner, setBanner] = useState<{
+    kind: 'error' | 'success';
+    message: string;
+  } | null>(null);
   const newRef = useRef<TextInput>(null);
   const confirmRef = useRef<TextInput>(null);
   const mounted = useRef(true);
@@ -40,34 +46,23 @@ export default function ChangePassword() {
     };
   }, []);
 
-  const validate = useCallback((): string | null => {
-    if (!oldPass || !newPass || !confirm) {
-      return t('fillAllFields');
-    }
-    if (newPass.length < MIN_LENGTH) {
-      return t('passwordTooShort', { count: MIN_LENGTH });
-    }
-    if (newPass !== confirm) {
-      return t('passwordsDoNotMatch');
-    }
-    if (newPass === oldPass) {
-      return t('newPasswordSameAsOld');
-    }
-    return null;
-  }, [oldPass, newPass, confirm, t]);
-
   const submit = useCallback(async () => {
     if (inFlight.current) {
       return;
     }
-    const problem = validate();
+    const problem = passwordProblem(oldPass, newPass, confirm);
     if (problem) {
-      setFeedback({ kind: 'error', message: problem });
+      setBanner(null);
+      setIssue({
+        field: problem.field,
+        message: t(problem.key, { count: MIN_PASSWORD_LENGTH }),
+      });
       return;
     }
     inFlight.current = true;
     setSubmitting(true);
-    setFeedback(null);
+    setIssue(null);
+    setBanner(null);
     try {
       await meApi.changePassword({
         currentPassword: oldPass,
@@ -80,20 +75,23 @@ export default function ChangePassword() {
       setOldPass('');
       setNewPass('');
       setConfirm('');
-      setFeedback({ kind: 'success', message: t('passwordChanged') });
+      setBanner({ kind: 'success', message: t('passwordChanged') });
     } catch (e) {
       if (mounted.current) {
         const { kind } = toApiError(e);
         // 422: `current_password` = wrong old password, `password` = rejected new password.
-        let key = 'errorLoading';
-        if (kind === 'network') key = 'networkError';
-        else if (kind === 'rateLimited') key = 'tooManyAttempts';
-        else if (fieldError(e, 'current_password')) key = 'oldPasswordWrong';
-        else if (kind === 'validation') key = 'passwordTooShort';
-        setFeedback({
-          kind: 'error',
-          message: t(key, { count: MIN_LENGTH }),
-        });
+        if (fieldError(e, 'current_password')) {
+          setIssue({ field: 'old', message: t('oldPasswordWrong') });
+        } else {
+          let key = 'errorLoading';
+          if (kind === 'network') key = 'networkError';
+          else if (kind === 'rateLimited') key = 'tooManyAttempts';
+          else if (kind === 'validation') key = 'passwordTooShort';
+          setBanner({
+            kind: 'error',
+            message: t(key, { count: MIN_PASSWORD_LENGTH }),
+          });
+        }
       }
     } finally {
       inFlight.current = false;
@@ -101,7 +99,10 @@ export default function ChangePassword() {
         setSubmitting(false);
       }
     }
-  }, [validate, oldPass, newPass, confirm, t]);
+  }, [oldPass, newPass, confirm, t]);
+
+  const errorFor = (field: FieldName) =>
+    issue?.field === field ? issue.message : null;
 
   return (
     <ScreenBackground>
@@ -113,11 +114,11 @@ export default function ChangePassword() {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.hint}>{t('strongPass')}</Text>
           <PasswordField
+            label={t('oldPassLabel')}
             value={oldPass}
             onChangeText={setOldPass}
-            placeholder={t('oldPass')}
+            error={errorFor('old')}
             textContentType="password"
             autoComplete="current-password"
             returnKeyType="next"
@@ -128,9 +129,11 @@ export default function ChangePassword() {
           <View style={styles.gap} />
           <PasswordField
             inputRef={newRef}
+            label={t('newPassLabel')}
+            helper={t('passwordMinHelper', { count: MIN_PASSWORD_LENGTH })}
             value={newPass}
             onChangeText={setNewPass}
-            placeholder={t('newPass')}
+            error={errorFor('new')}
             textContentType="newPassword"
             autoComplete="new-password"
             returnKeyType="next"
@@ -141,37 +144,27 @@ export default function ChangePassword() {
           <View style={styles.gap} />
           <PasswordField
             inputRef={confirmRef}
+            label={t('confirmPassLabel')}
             value={confirm}
             onChangeText={setConfirm}
-            placeholder={t('confirmPass')}
+            error={errorFor('confirm')}
             textContentType="newPassword"
             autoComplete="new-password"
             returnKeyType="done"
             editable={!submitting}
             onSubmitEditing={submit}
           />
-          {feedback ? (
-            <Text
-              style={feedback.kind === 'error' ? styles.error : styles.success}
-              accessibilityLiveRegion="polite"
-            >
-              {feedback.message}
-            </Text>
+          {banner ? (
+            <View style={styles.gap}>
+              <Banner kind={banner.kind} message={banner.message} />
+            </View>
           ) : null}
-          <Pressable
-            style={[styles.button, submitting && styles.buttonDisabled]}
+          <Button
+            title={t('save')}
             onPress={submit}
-            disabled={submitting}
-            accessibilityRole="button"
-            accessibilityLabel={t('submit')}
-            accessibilityState={{ disabled: submitting, busy: submitting }}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.background} />
-            ) : (
-              <Text style={styles.buttonText}>{t('submit')}</Text>
-            )}
-          </Pressable>
+            loading={submitting}
+            style={styles.save}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </ScreenBackground>
@@ -181,34 +174,6 @@ export default function ChangePassword() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: spacing.lg },
-  hint: {
-    color: colors.text,
-    fontSize: fontSize.small,
-    marginBottom: spacing.md,
-  },
-  gap: { height: spacing.md },
-  error: {
-    color: colors.danger,
-    marginTop: spacing.md,
-    fontSize: fontSize.small,
-  },
-  success: {
-    color: colors.success,
-    marginTop: spacing.md,
-    fontSize: fontSize.small,
-  },
-  button: {
-    minHeight: 48,
-    marginTop: spacing.xl,
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: {
-    color: colors.background,
-    fontSize: fontSize.body,
-    fontWeight: 'bold',
-  },
+  gap: { marginTop: spacing.lg },
+  save: { marginTop: spacing.xl },
 });

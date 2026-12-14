@@ -1,6 +1,8 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { StyleSheet, View } from 'react-native';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { AppText, Badge, PressableScale } from '../ui';
+import { colors, radius, spacing } from '../../theme';
 import type { ServiceTile } from './serviceTiles';
 
 interface Props {
@@ -10,7 +12,10 @@ interface Props {
   onPress: (tile: ServiceTile) => void;
 }
 
-const MAX_BADGE = 99;
+const ICON_SIZE = 36;
+const ICON_CIRCLE = 60;
+/** A white veil so the icon stays legible on every feature colour. */
+const ICON_VEIL = 'rgba(255, 255, 255, 0.22)';
 
 export const ServiceTileView = React.memo(function TileView({
   tile,
@@ -19,75 +24,53 @@ export const ServiceTileView = React.memo(function TileView({
   onPress,
 }: Props) {
   return (
-    <Pressable
+    <PressableScale
+      haptic
       accessibilityRole="button"
       accessibilityLabel={count > 0 ? `${label}, ${count}` : label}
       onPress={() => onPress(tile)}
       style={[styles.tile, { backgroundColor: tile.color }]}
     >
+      <View style={styles.iconCircle}>
+        <Icon name={tile.icon} size={ICON_SIZE} color={colors.onPrimary} />
+      </View>
+      <AppText variant="heading" color={colors.onPrimary}>
+        {label}
+      </AppText>
       {count > 0 ? (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>
-            {count > MAX_BADGE ? `${MAX_BADGE}+` : count}
-          </Text>
+          <View style={styles.badgeRing}>
+            <Badge count={count} />
+          </View>
         </View>
       ) : null}
-      <View style={styles.imageBox}>
-        <Image source={tile.image} style={styles.image} />
-      </View>
-      <Text style={styles.label} numberOfLines={2}>
-        {label}
-      </Text>
-    </Pressable>
+    </PressableScale>
   );
 });
 
 const styles = StyleSheet.create({
   tile: {
-    flexBasis: '45%',
+    flexBasis: '47%',
     flexGrow: 1,
-    minHeight: 85,
-    flexDirection: 'row',
-    alignItems: 'center',
+    minHeight: 116,
+    justifyContent: 'space-between',
     padding: spacing.md,
-    borderRadius: radius.md,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3,
-    shadowRadius: 2,
+    borderRadius: radius.xl,
   },
-  imageBox: {
-    width: 55,
-    height: 55,
+  iconCircle: {
+    width: ICON_CIRCLE,
+    height: ICON_CIRCLE,
+    borderRadius: ICON_CIRCLE / 2,
+    marginBottom: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
-    borderRadius: radius.sm,
+    backgroundColor: ICON_VEIL,
   },
-  image: { width: 50, height: 50 },
-  label: {
-    flex: 1,
-    padding: spacing.sm,
-    color: colors.background,
-    fontSize: fontSize.body,
-    fontWeight: 'bold',
-  },
-  badge: {
-    position: 'absolute',
-    top: -10,
-    end: -10,
-    zIndex: 1,
-    minWidth: 24,
-    paddingHorizontal: spacing.sm - 2,
-    paddingVertical: 2,
-    borderRadius: 12,
-    backgroundColor: colors.danger,
-    alignItems: 'center',
-  },
-  badgeText: {
-    color: colors.background,
-    fontSize: fontSize.caption,
-    fontWeight: 'bold',
+  badge: { position: 'absolute', top: spacing.sm, end: spacing.sm },
+  // A white ring keeps the red badge visible on the red grievance tile.
+  badgeRing: {
+    padding: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
   },
 });

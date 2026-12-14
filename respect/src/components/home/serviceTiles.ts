@@ -1,8 +1,8 @@
-import type { ImageSourcePropType } from 'react-native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { HomeStackParamList, TabParamList } from '../../navigation/types';
 import type { NotificationCounts } from '../../types/models';
+import { feature } from '../../theme';
 
 export interface ServiceNavigation {
   stack: NativeStackNavigationProp<HomeStackParamList, 'home'>;
@@ -13,7 +13,8 @@ export interface ServiceTile {
   key: string;
   /** i18n key of the label. */
   labelKey: string;
-  image: ImageSourcePropType;
+  /** MaterialCommunityIcons name. */
+  icon: string;
   color: string;
   /** Navigate to the section: a tab switch or a Home stack screen. */
   go: (navigation: ServiceNavigation) => void;
@@ -24,48 +25,48 @@ export const SERVICE_TILES: readonly ServiceTile[] = [
   {
     key: 'notice',
     labelKey: 'Notice',
-    image: require('../../assets/images/Announcement.jpg'),
-    color: '#c04525',
+    icon: 'bullhorn',
+    color: feature.notice,
     go: ({ tabs }) => tabs.navigate('Notice', { screen: 'Notice' }),
     badge: 'notice',
   },
   {
     key: 'tips',
     labelKey: 'Tips',
-    image: require('../../assets/images/lamp.jpg'),
-    color: '#00bf63',
+    icon: 'lightbulb-on',
+    color: feature.tips,
     go: ({ tabs }) => tabs.navigate('Tips', { screen: 'Tips' }),
     badge: 'tips',
   },
   {
     key: 'training',
     labelKey: 'Training',
-    image: require('../../assets/images/presentation.jpg'),
-    color: '#0240b8',
+    icon: 'school',
+    color: feature.training,
     go: ({ stack }) => stack.navigate('trainings'),
     badge: 'training',
   },
   {
     key: 'grievances',
     labelKey: 'Grievances',
-    image: require('../../assets/images/alert1.jpg'),
-    color: '#ff3131',
+    icon: 'message-alert',
+    color: feature.grievance,
     go: ({ tabs }) => tabs.navigate('Grievances', { screen: 'ticket' }),
     badge: 'ticket',
   },
   {
     key: 'quiz',
     labelKey: 'QuizLearn',
-    image: require('../../assets/images/quiz141.jpg'),
-    color: '#e99800',
+    icon: 'head-lightbulb',
+    color: feature.quiz,
     go: ({ stack }) => stack.navigate('survey'),
     badge: 'quiz',
   },
   {
     key: 'survey',
     labelKey: 'survey',
-    image: require('../../assets/images/rate.jpg'),
-    color: '#00adb5',
+    icon: 'emoticon-happy',
+    color: feature.survey,
     go: ({ stack }) => stack.navigate('happySurvey'),
     badge: 'survey',
   },

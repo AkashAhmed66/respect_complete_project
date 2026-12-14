@@ -1,17 +1,17 @@
 import React, { useCallback } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
 import { contentApi } from '../api';
-import { FeedList } from './ui';
 import { ContentFeedCard } from './content/ContentFeedCard';
-import { ListBanner } from './content/ListBanner';
+import { ContentList } from './content/ContentList';
 import { useFeed } from '../hooks/useFeed';
+import { feature } from '../theme';
 import type { SharedContentParamList } from '../navigation/types';
 import type { Notice } from '../types/models';
 
-const banner = require('../assets/images/order.jpg');
-
 const Notices = () => {
+  const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<SharedContentParamList>>();
   const feed = useFeed<Notice>({ fetchPage: contentApi.fetchNotices });
@@ -26,10 +26,20 @@ const Notices = () => {
   );
 
   return (
-    <FeedList
+    <ContentList
       feed={feed}
-      header={<ListBanner source={banner} />}
-      renderItem={item => <ContentFeedCard item={item} onOpen={open} />}
+      accent={feature.notice}
+      icon="bullhorn"
+      emptyMessage={t('noticesEmpty')}
+      emptyHint={t('noticesEmptyHint')}
+      renderItem={item => (
+        <ContentFeedCard
+          item={item}
+          onOpen={open}
+          accent={feature.notice}
+          fallbackIcon="bullhorn"
+        />
+      )}
     />
   );
 };

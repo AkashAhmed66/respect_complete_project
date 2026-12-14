@@ -8,10 +8,11 @@ import {
   type ServiceNavigation,
   type ServiceTile,
 } from './home/serviceTiles';
+import { SectionTitle } from './ui';
 import { useNotificationCounts } from '../context/NotificationCountsContext';
 import { spacing } from '../theme';
 
-/** The grid of section tiles on the home screen. */
+/** "What do you want to do?" and the grid of section tiles. */
 const Services = () => {
   const { t } = useTranslation();
   const { counts } = useNotificationCounts();
@@ -24,17 +25,20 @@ const Services = () => {
   );
 
   return (
-    <View style={styles.grid}>
-      {SERVICE_TILES.map(tile => (
-        <ServiceTileView
-          key={tile.key}
-          tile={tile}
-          label={t(tile.labelKey)}
-          count={counts[tile.badge]}
-          onPress={open}
-        />
-      ))}
-    </View>
+    <>
+      <SectionTitle title={t('whatToDo')} />
+      <View style={styles.grid}>
+        {SERVICE_TILES.map(tile => (
+          <ServiceTileView
+            key={tile.key}
+            tile={tile}
+            label={t(tile.labelKey)}
+            count={counts[tile.badge]}
+            onPress={open}
+          />
+        ))}
+      </View>
+    </>
   );
 };
 
@@ -44,8 +48,7 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.lg,
-    padding: spacing.lg,
-    marginTop: spacing.lg,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
 });

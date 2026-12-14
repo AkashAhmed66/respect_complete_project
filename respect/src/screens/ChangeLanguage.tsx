@@ -1,12 +1,14 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { ScreenBackground } from '../components/ui';
+import { AppText, PressableScale, ScreenBackground } from '../components/ui';
 import { changeLanguage } from '../i18n';
 import { LANGUAGES, type Language } from '../i18n/languages';
-import { colors, fontSize, spacing } from '../theme';
+import { colors, radius, spacing } from '../theme';
+
+const MIN_ROW_HEIGHT = 64;
 
 const LanguageRow = React.memo(function LanguageRowInner({
   language,
@@ -22,7 +24,7 @@ const LanguageRow = React.memo(function LanguageRowInner({
   onSelect: (code: string) => void;
 }) {
   return (
-    <Pressable
+    <PressableScale
       style={[styles.item, selected && styles.itemSelected]}
       onPress={() => onSelect(language.code)}
       disabled={disabled}
@@ -31,13 +33,15 @@ const LanguageRow = React.memo(function LanguageRowInner({
       accessibilityLabel={`${language.nativeName}, ${label}`}
     >
       <View style={styles.names}>
-        <Text style={styles.native}>{language.nativeName}</Text>
-        <Text style={styles.label}>{label}</Text>
+        <AppText variant="title">{language.nativeName}</AppText>
+        <AppText variant="caption" color={colors.textMuted}>
+          {label}
+        </AppText>
       </View>
       {selected ? (
-        <Icon name="check-circle" size={24} color={colors.primary} />
+        <Icon name="check-circle" size={28} color={colors.primary} />
       ) : null}
-    </Pressable>
+    </PressableScale>
   );
 });
 
@@ -85,24 +89,22 @@ export default function ChangeLanguage() {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  container: { padding: spacing.lg },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 56,
-    padding: spacing.lg,
-    backgroundColor: '#f9f9f9',
-    marginVertical: spacing.xs,
-    borderRadius: 15,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    elevation: 3,
-    shadowColor: colors.text,
-    shadowOpacity: 0.1,
-    shadowRadius: 3.5,
+    minHeight: MIN_ROW_HEIGHT,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.surface,
+    marginBottom: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: colors.border,
   },
-  itemSelected: { borderColor: colors.primary },
+  itemSelected: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
+  },
   names: { flex: 1 },
-  native: { fontSize: fontSize.body, color: colors.text, fontWeight: 'bold' },
-  label: { fontSize: fontSize.small, color: colors.textMuted },
 });

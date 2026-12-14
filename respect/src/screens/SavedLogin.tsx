@@ -1,17 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Alert,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { ScreenBackground, ScreenLoader } from '../components/ui';
+import {
+  AppText,
+  Button,
+  ScreenBackground,
+  ScreenLoader,
+} from '../components/ui';
+import { SavedAccountRow } from '../components/auth/SavedAccountRow';
 import {
   chooseAnotherAccount,
   setSelectedIdentifier,
@@ -21,49 +19,10 @@ import {
   removeSavedAccount,
   type SavedAccount,
 } from '../storage/preferences';
-import { colors, fontSize, radius, spacing } from '../theme';
+import { colors, spacing } from '../theme';
 import type { AuthStackParamList } from '../navigation/types';
 
 type Navigation = NativeStackNavigationProp<AuthStackParamList, 'saveLogin'>;
-
-const avatarFallback = require('../assets/images/logo.jpg');
-
-const AccountRow = React.memo(function AccountRowInner({
-  account,
-  onSelect,
-  onRemove,
-}: {
-  account: SavedAccount;
-  onSelect: (account: SavedAccount) => void;
-  onRemove: (account: SavedAccount) => void;
-}) {
-  const { t } = useTranslation();
-  const uri = account.imageUrl ?? undefined;
-  return (
-    <View style={styles.row}>
-      <Pressable
-        style={styles.rowMain}
-        onPress={() => onSelect(account)}
-        onLongPress={() => onRemove(account)}
-        accessibilityRole="button"
-        accessibilityLabel={account.name}
-      >
-        <Image source={uri ? { uri } : avatarFallback} style={styles.avatar} />
-        <Text style={styles.name} numberOfLines={1}>
-          {account.name}
-        </Text>
-      </Pressable>
-      <Pressable
-        style={styles.remove}
-        onPress={() => onRemove(account)}
-        accessibilityRole="button"
-        accessibilityLabel={t('removeAccount')}
-      >
-        <Text style={styles.removeText}>✕</Text>
-      </Pressable>
-    </View>
-  );
-});
 
 export default function SavedLogin() {
   const { t } = useTranslation();
@@ -134,12 +93,17 @@ export default function SavedLogin() {
         <Image
           style={styles.logo}
           source={require('../assets/images/logo.jpg')}
+          accessibilityIgnoresInvertColors
         />
-        <Text style={styles.welcome}>{t('Welcome')}</Text>
-        <Text style={styles.title}>Respect</Text>
+        <AppText variant="title" align="center" style={styles.title}>
+          {`${t('Welcome')} RESPECT`}
+        </AppText>
+        <AppText color={colors.textMuted} align="center">
+          {t('chooseAccountPrompt')}
+        </AppText>
         <View style={styles.list}>
           {accounts.map(account => (
-            <AccountRow
+            <SavedAccountRow
               key={account.id}
               account={account}
               onSelect={select}
@@ -147,74 +111,30 @@ export default function SavedLogin() {
             />
           ))}
         </View>
-        <Pressable
-          style={styles.another}
+        <Button
+          variant="secondary"
+          title={t('useAnotherAccount')}
           onPress={chooseAnother}
-          accessibilityRole="button"
-          accessibilityLabel={t('useAnotherAccount')}
-        >
-          <Text style={styles.anotherText}>{t('useAnotherAccount')}</Text>
-        </Pressable>
+        />
       </ScrollView>
     </ScreenBackground>
   );
 }
 
+const LOGO_SIZE = 112;
+
 const styles = StyleSheet.create({
   content: {
-    alignItems: 'center',
-    paddingTop: spacing.xl * 3,
-    paddingBottom: spacing.xl * 2,
+    padding: spacing.lg,
+    paddingTop: spacing.xxl,
+    paddingBottom: spacing.xxl,
   },
-  logo: { height: 150, width: 150, borderRadius: 70 },
-  welcome: { fontSize: fontSize.heading, color: colors.text },
-  title: { fontSize: 40, color: colors.text },
-  list: { width: '100%', marginTop: spacing.xl },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#edece8',
-    marginVertical: spacing.xs,
-    marginHorizontal: spacing.sm,
-    borderRadius: 15,
-    elevation: 3,
+  logo: {
+    alignSelf: 'center',
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
+    borderRadius: LOGO_SIZE / 2,
   },
-  rowMain: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.md,
-  },
-  avatar: { width: 50, height: 50, borderRadius: 25, marginEnd: spacing.md },
-  name: { flex: 1, fontSize: fontSize.body, color: colors.text },
-  remove: {
-    width: 44,
-    height: 44,
-    marginEnd: spacing.sm,
-    borderRadius: 22,
-    backgroundColor: colors.danger,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  removeText: {
-    color: colors.background,
-    fontSize: fontSize.title,
-    fontWeight: 'bold',
-  },
-  another: {
-    alignSelf: 'stretch',
-    minHeight: 48,
-    marginHorizontal: spacing.sm,
-    marginTop: spacing.sm,
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 3,
-  },
-  anotherText: {
-    color: colors.background,
-    fontSize: fontSize.body,
-    fontWeight: 'bold',
-  },
+  title: { marginTop: spacing.md },
+  list: { marginTop: spacing.xl },
 });

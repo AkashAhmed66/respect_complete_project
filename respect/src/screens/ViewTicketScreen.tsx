@@ -1,27 +1,28 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import Icon from 'react-native-vector-icons/MaterialIcons';
-import { ErrorState, ScreenBackground, ScreenLoader } from '../components/ui';
+import { Banner, ErrorState, ScreenBackground } from '../components/ui';
+import ChatSkeleton from '../components/ticket/ChatSkeleton';
+import Composer from '../components/ticket/Composer';
+import DateSeparator from '../components/ticket/DateSeparator';
 import MessageBubble from '../components/ticket/MessageBubble';
 import TicketHeader from '../components/ticket/TicketHeader';
+import {
+  groupMessagesByDay,
+  type ChatItem,
+} from '../components/ticket/ticketLogic';
 import { useTicketChat } from '../components/ticket/useTicketChat';
 import { usePushRefresh } from '../hooks/usePushRefresh';
 import type { TicketStackParamList } from '../navigation/types';
 import type { TicketMessage } from '../types/models';
-import { colors, radius, spacing } from '../theme';
+import { spacing } from '../theme';
 
 type Props = NativeStackScreenProps<TicketStackParamList, 'ViewTicketScreen'>;
 
@@ -39,7 +40,8 @@ export default function ViewTicketScreen({ route }: Props) {
     send,
   } = useTicketChat(route.params);
   const [reply, setReply] = useState('');
-  const listRef = useRef<FlatList<TicketMessage>>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const listRef = useRef<FlatList<ChatItem>>(null);
 
   // A push means something new arrived: append only the messages after the last one we have.
   usePushRefresh(() => {
@@ -47,9 +49,10 @@ export default function ViewTicketScreen({ route }: Props) {
   });
 
   const byId = useMemo(
-    () => new Map(messages.map(m => [String(m.id), m])),
+    () => new Map<string, TicketMessage>(messages.map(m => [String(m.id), m])),
     [messages],
   );
+  const items = useMemo(() => groupMessagesByDay(messages), [messages]);
   const text = reply.trim();
   const canSend = text.length > 0 && !sending;
 
@@ -57,17 +60,18 @@ export default function ViewTicketScreen({ route }: Props) {
     if (!canSend) {
       return;
     }
+    setSendError(null);
     const result = await send(text);
     if (result === true) {
       setReply('');
     } else if (result.code === 'ticket_closed') {
       // The composer is replaced by the closed notice.
-    } else if (result.kind === 'network') {
-      Alert.alert(t('networkError'));
     } else {
-      Alert.alert(
+      setSendError(
         t(
-          result.kind === 'rateLimited'
+          result.kind === 'network'
+            ? 'networkError'
+            : result.kind === 'rateLimited'
             ? 'tooManyAttempts'
             : 'ticketSendFailed',
         ),
@@ -78,7 +82,7 @@ export default function ViewTicketScreen({ route }: Props) {
   if (loading) {
     return (
       <ScreenBackground>
-        <ScreenLoader />
+        <ChatSkeleton />
       </ScreenBackground>
     );
   }
@@ -103,55 +107,45 @@ export default function ViewTicketScreen({ route }: Props) {
       >
         <FlatList
           ref={listRef}
-          data={messages}
-          keyExtractor={m => String(m.id)}
+          data={items}
+          keyExtractor={item => item.key}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.list}
           ListHeaderComponent={<TicketHeader ticket={ticket} />}
           onContentSizeChange={() =>
             listRef.current?.scrollToEnd({ animated: true })
           }
-          renderItem={({ item, index }) => (
-            <MessageBubble
-              message={item}
-              replyTo={
-                item.replyToId != null
-                  ? byId.get(String(item.replyToId))
-                  : undefined
-              }
-              showAutoReply={index === 0 && item.sender === 'admin'}
-            />
-          )}
+          renderItem={({ item }) =>
+            item.type === 'separator' ? (
+              <DateSeparator date={item.date} />
+            ) : (
+              <MessageBubble
+                message={item.message}
+                replyTo={
+                  item.message.replyToId != null
+                    ? byId.get(String(item.message.replyToId))
+                    : undefined
+                }
+                showAutoReply={
+                  item.message.id === messages[0]?.id &&
+                  item.message.sender === 'admin'
+                }
+              />
+            )
+          }
         />
         {closed ? (
-          <Text style={styles.closed}>{t('ticketClosedNotice')}</Text>
-        ) : (
-          <View style={styles.composer}>
-            <TextInput
-              placeholder={t('response')}
-              placeholderTextColor="rgba(0,0,0,0.5)"
-              value={reply}
-              onChangeText={setReply}
-              editable={!sending}
-              multiline
-              maxLength={1000}
-              style={styles.input}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('ticketSend')}
-              accessibilityState={{ disabled: !canSend, busy: sending }}
-              disabled={!canSend}
-              onPress={handleSend}
-              style={[styles.send, !canSend && styles.sendDisabled]}
-            >
-              {sending ? (
-                <ActivityIndicator color={colors.background} />
-              ) : (
-                <Icon name="send" size={20} color={colors.background} />
-              )}
-            </Pressable>
+          <View style={styles.closed}>
+            <Banner kind="info" message={t('ticketClosedNotice')} />
           </View>
+        ) : (
+          <Composer
+            value={reply}
+            sending={sending}
+            error={sendError}
+            onChange={setReply}
+            onSend={handleSend}
+          />
         )}
       </KeyboardAvoidingView>
     </ScreenBackground>
@@ -160,38 +154,6 @@ export default function ViewTicketScreen({ route }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { padding: spacing.sm, paddingBottom: spacing.lg },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    padding: spacing.sm,
-    backgroundColor: '#b9c7f4',
-  },
-  input: {
-    flex: 1,
-    minHeight: 44,
-    maxHeight: 120,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: 'gray',
-    borderRadius: radius.sm,
-    marginEnd: spacing.sm,
-    backgroundColor: '#e2e9ff',
-    color: colors.text,
-  },
-  send: {
-    width: 48,
-    height: 44,
-    borderRadius: radius.sm,
-    backgroundColor: '#4940db',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendDisabled: { opacity: 0.5 },
-  closed: {
-    padding: spacing.md,
-    textAlign: 'center',
-    color: colors.text,
-    backgroundColor: '#b9c7f4',
-  },
+  list: { padding: spacing.lg, paddingBottom: spacing.lg },
+  closed: { padding: spacing.md },
 });

@@ -1,31 +1,80 @@
 import React from 'react';
 import {
   ActivityIndicator,
-  Pressable,
+  Image,
   StyleSheet,
-  Text,
   View,
+  type ImageSourcePropType,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { AppText } from './AppText';
+import { Button } from './Button';
+import { colors, spacing } from '../../theme';
 
 export function ScreenLoader() {
   return (
     <View style={styles.center} accessibilityRole="progressbar">
-      <ActivityIndicator size="large" color={colors.text} />
+      <ActivityIndicator size="large" color={colors.primary} />
     </View>
   );
 }
 
-export function EmptyState({ message }: { message?: string }) {
+interface EmptyProps {
+  /** A short, friendly sentence. Defaults to "No data found". */
+  message?: string;
+  /** Optional line under the message that tells the person what to do next. */
+  hint?: string;
+  /** An illustration; otherwise the icon is used. */
+  image?: ImageSourcePropType;
+  icon?: string;
+  /** An invitation to act, e.g. "Tell us about a problem". */
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+/** An empty screen is an invitation, not a dead end. */
+export function EmptyState({
+  message,
+  hint,
+  image,
+  icon = 'inbox-outline',
+  actionLabel,
+  onAction,
+}: EmptyProps) {
   const { t } = useTranslation();
   return (
     <View style={styles.center}>
-      <Text style={styles.message}>{message ?? t('noData')}</Text>
+      {image ? (
+        <Image
+          source={image}
+          style={styles.image}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
+      ) : (
+        <View style={styles.iconCircle}>
+          <Icon name={icon} size={44} color={colors.primary} />
+        </View>
+      )}
+      <AppText variant="heading" align="center" style={styles.message}>
+        {message ?? t('noData')}
+      </AppText>
+      {hint ? (
+        <AppText color={colors.textMuted} align="center" style={styles.hint}>
+          {hint}
+        </AppText>
+      ) : null}
+      {actionLabel && onAction ? (
+        <View style={styles.action}>
+          <Button title={actionLabel} onPress={onAction} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
+/** Says what went wrong in plain words and offers the fix. */
 export function ErrorState({
   onRetry,
   message,
@@ -36,15 +85,15 @@ export function ErrorState({
   const { t } = useTranslation();
   return (
     <View style={styles.center}>
-      <Text style={styles.message}>{message ?? t('errorLoading')}</Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('retry')}
-        onPress={onRetry}
-        style={styles.retry}
-      >
-        <Text style={styles.retryText}>{t('retry')}</Text>
-      </Pressable>
+      <View style={[styles.iconCircle, styles.errorCircle]}>
+        <Icon name="wifi-off" size={44} color={colors.danger} />
+      </View>
+      <AppText variant="heading" align="center" style={styles.message}>
+        {message ?? t('errorLoading')}
+      </AppText>
+      <View style={styles.action}>
+        <Button title={t('retry')} icon="refresh" onPress={onRetry} />
+      </View>
     </View>
   );
 }
@@ -56,17 +105,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: spacing.xl,
   },
-  message: { color: colors.text, fontSize: fontSize.body, textAlign: 'center' },
-  retry: {
-    marginTop: spacing.lg,
-    backgroundColor: colors.primary,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
+  iconCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  retryText: {
-    color: colors.background,
-    fontSize: fontSize.body,
-    fontWeight: 'bold',
+  errorCircle: { backgroundColor: colors.dangerSoft },
+  image: { width: 200, height: 160 },
+  message: { marginTop: spacing.lg },
+  hint: { marginTop: spacing.sm },
+  action: {
+    marginTop: spacing.xl,
+    alignSelf: 'stretch',
+    paddingHorizontal: spacing.xl,
   },
 });

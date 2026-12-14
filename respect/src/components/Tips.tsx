@@ -1,17 +1,18 @@
 import React, { useCallback } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
 import { contentApi } from '../api';
-import { FeedList } from './ui';
 import { ContentFeedCard } from './content/ContentFeedCard';
-import { ListBanner } from './content/ListBanner';
+import { ContentList } from './content/ContentList';
+import { tipCategoryKey } from './content/contentHelpers';
 import { useFeed } from '../hooks/useFeed';
+import { feature } from '../theme';
 import type { SharedContentParamList } from '../navigation/types';
 import type { Tip } from '../types/models';
 
-const banner = require('../assets/images/brand-awareness.jpg');
-
 const Tips = () => {
+  const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<SharedContentParamList>>();
   const feed = useFeed<Tip>({ fetchPage: contentApi.fetchTips });
@@ -25,11 +26,27 @@ const Tips = () => {
     [markSeen, navigation],
   );
 
+  const categoryText = (item: Tip) => {
+    const key = tipCategoryKey(item.category);
+    return key ? t(key) : undefined;
+  };
+
   return (
-    <FeedList
+    <ContentList
       feed={feed}
-      header={<ListBanner source={banner} />}
-      renderItem={item => <ContentFeedCard item={item} onOpen={open} />}
+      accent={feature.tips}
+      icon="lightbulb-on"
+      emptyMessage={t('tipsEmpty')}
+      emptyHint={t('tipsEmptyHint')}
+      renderItem={item => (
+        <ContentFeedCard
+          item={item}
+          onOpen={open}
+          accent={feature.tips}
+          fallbackIcon="lightbulb-on"
+          category={categoryText(item)}
+        />
+      )}
     />
   );
 };

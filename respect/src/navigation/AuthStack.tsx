@@ -6,7 +6,7 @@ import LoginEmailScreen from '../screens/LoginEmailScreen';
 import ForgetPassScreen from '../screens/ForgetPassScreen';
 import SavedLogin from '../screens/SavedLogin';
 import ChangeLanguage from '../screens/ChangeLanguage';
-import { stackScreenOptions } from './screenOptions';
+import { headerlessContentStyle, stackScreenOptions } from './screenOptions';
 import type { AuthStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
@@ -16,7 +16,11 @@ export default function AuthStack() {
   const { t } = useTranslation();
   return (
     <Stack.Navigator
-      screenOptions={{ ...stackScreenOptions, headerShown: false }}
+      screenOptions={{
+        ...stackScreenOptions,
+        headerShown: false,
+        contentStyle: headerlessContentStyle,
+      }}
     >
       <Stack.Screen name="loginphone" component={LoginPhoneScreen} />
       <Stack.Screen name="loginemail" component={LoginEmailScreen} />
@@ -25,7 +29,11 @@ export default function AuthStack() {
       <Stack.Screen
         name="changeLanguage"
         component={ChangeLanguage}
-        options={{ headerShown: true, headerTitle: t('Language') }}
+        options={{
+          headerShown: true,
+          headerTitle: t('Language'),
+          contentStyle: stackScreenOptions.contentStyle,
+        }}
       />
     </Stack.Navigator>
   );

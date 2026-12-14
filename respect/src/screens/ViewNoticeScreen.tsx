@@ -2,6 +2,7 @@ import React from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ContentDetail } from '../components/content/ContentDetail';
 import { useMarkSeenOnOpen } from '../components/content/useMarkSeenOnOpen';
+import { formatApiDate } from '../utils/date';
 import type { SharedContentParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<SharedContentParamList, 'ViewNoticeScreen'>;
@@ -16,6 +17,7 @@ const ViewNoticeScreen = ({ route }: Props) => {
       description={notice.description}
       author={notice.author}
       imageUri={notice.imageUrl}
+      date={formatApiDate(notice.publishedAt)}
     />
   );
 };
