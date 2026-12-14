@@ -1,29 +1,23 @@
-import { StyleSheet, Text, View } from 'react-native'
-import React, { useContext, useEffect } from 'react'
-import Trainings from '../components/Trainings'
-import { useNavigation } from '@react-navigation/native';
-import ChangeProfileContext from '../context/ChangeProfileContext';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import Trainings from '../components/Trainings';
+import { ScreenBackground } from '../components/ui';
+import { useNotificationCounts } from '../context/NotificationCountsContext';
 
 const Training = () => {
-  const navigation = useNavigation();
-  const a = useContext(ChangeProfileContext)
+  const { flush } = useNotificationCounts();
 
-  useEffect(() => {
-    const unsubscribe = navigation.addListener('focus', async () => {
-      navigation.setOptions({ tabBarBadge: null });
-      await AsyncStorage.setItem('ticket', JSON.stringify(0));
-      a.flushCounter('training_count')
-    });
-    return unsubscribe;
-  }, [navigation]);
+  useFocusEffect(
+    useCallback(() => {
+      flush('training');
+    }, [flush]),
+  );
+
   return (
-    <View>
-        <Trainings />
-    </View>
-  )
-}
+    <ScreenBackground>
+      <Trainings />
+    </ScreenBackground>
+  );
+};
 
-export default Training
-
-const styles = StyleSheet.create({})
+export default Training;

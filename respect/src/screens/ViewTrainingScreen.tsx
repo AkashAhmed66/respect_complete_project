@@ -1,114 +1,27 @@
-import { Image, ImageBackground, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native'
-import React, { useEffect, useState } from 'react'
-import { useNavigation } from '@react-navigation/native';
-import YoutubeIframe from 'react-native-youtube-iframe';
-import LinkExtractor from '../helpers/LinkExtractor';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios from 'axios';
-import { useTranslation } from 'react-i18next';
-import ImageViewing from "react-native-image-viewing";
+import React from 'react';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ContentDetail } from '../components/content/ContentDetail';
+import { useMarkSeenOnOpen } from '../components/content/useMarkSeenOnOpen';
+import type { SharedContentParamList } from '../navigation/types';
 
-const ViewNoticeScreen = ({ route  }) => {
-  const urlPref = 'https://respect.nbm-intl.com/images/';
-  const navigation = useNavigation();
-  const youtubeVideoId = LinkExtractor.getYouTubeVideoID(route.params.link);
-  const {t} = useTranslation();
-  const [isImageViewerVisible, setImageViewerVisible] = useState(false);
-  
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const value = await AsyncStorage.getItem('user');
-        const userId = (value) ? JSON.parse(value).id : null;
+type Props = NativeStackScreenProps<
+  SharedContentParamList,
+  'ViewTrainingScreen'
+>;
 
-        // const response = await axios.get('https://infinitycsr.nbm-intl.com/public/api/surveyResponse/userId/$'+ userId + '/surveyId/$' + surveyId);
+const ViewTrainingScreen = ({ route }: Props) => {
+  const training = route.params;
+  useMarkSeenOnOpen('trainings', training.id);
 
-        var url = "https://infinitycsr.nbm-intl.com/public/api/notification-queue";
-        const postData = {
-          type: "training",
-          not_id: route.params.id,
-          user_id: userId
-        };
-        
-        const response = await axios.post(url, postData);
-      } catch (error) {
-          console.warn('Error submitting post request:', error);
-      }
-    }
-    fetchData();
-  }, []);
   return (
-  <ImageBackground 
-                source={require('../assets/images/background-image.jpg')} // Replace with your image path
-                style={styles.background}
-                >
-  <ScrollView style={{margin: 8}}>
-    {/* <Image style={styles.img} source={{uri : urlPref + route.params.imageUrl}} /> */}
-    <SafeAreaView style={styles.container}>
-      <View style={styles.videoContainer}>
-        <YoutubeIframe
-          height={250}
-          videoId={youtubeVideoId} // Replace with your YouTube video ID
-        />
-      </View>
-    </SafeAreaView>
-    <View style={styles.body}>
-      <Text style={styles.title}>{route.params.title}</Text>
-    </View>
-    <View style={styles.author}>
-        <Text style={styles.authorText}>{route.params.description}</Text>
-        <Text style={styles.authorText}>{t('from')},</Text>
-        <Text style={styles.authorText}>{route.params.author}</Text>
-    </View>
-  </ScrollView>
-  </ImageBackground>
-  )
-}
+    <ContentDetail
+      title={training.title}
+      description={training.description}
+      author={training.author}
+      imageUri={training.imageUrl}
+      link={training.link}
+    />
+  );
+};
 
-export default ViewNoticeScreen
-
-const styles = StyleSheet.create({
-  body:{
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 15,
-    textAlign: 'center',
-    marginVertical: 5,
-    padding: 5,
-  },
-  img:{
-      height: 300,
-      width: '100%',
-      margin: 3,
-      borderRadius: 15,
-  },
-  title:{
-    alignItems: 'center',
-    justifyContent: 'center',
-    color: 'black',
-    fontSize: 25,
-    textAlign: 'center',
-    backgroundColor: '#f5f5f5',
-  },
-  detail:{
-    fontSize: 16,
-    justifyContent: 'space-evenly',
-    color: 'black'
-  },
-  author: {
-    padding: 16,             
-    backgroundColor: '#f5f5f5',
-    borderRadius: 15,                 
-  },
-  authorText: {
-      fontSize: 16,          
-      color: '#333',       
-      marginBottom: 8,    
-  },
-  background: {
-    height: '100%',
-    width: '100%',
-    resizeMode: 'cover',
-  }
-})
+export default ViewTrainingScreen;

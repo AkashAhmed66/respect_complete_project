@@ -1,105 +1,160 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { View, Image, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Pressable, ImageBackground } from 'react-native';
-import EIcon from 'react-native-vector-icons/Entypo';
-import style from '../assets/css/style';
+import React, { useState } from 'react';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import ImageViewing from "react-native-image-viewing";
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
+import ImageViewing from 'react-native-image-viewing';
+import { ScreenBackground } from '../components/ui';
+import { useCurrentUser } from '../context/AuthContext';
+import { colors, fontSize, spacing } from '../theme';
+import type { MoreStackParamList } from '../navigation/types';
 
-const ViewProfile = () => {
-  const [user, setUser] = useState({});
-  const [modalVisible, setModalVisible] = useState(false);
-  const urlPref = 'https://infinitycsr.nbm-intl.com/public/images/';
-  const {t} = useTranslation();
-  const navigation = useNavigation();
-  const [isImageViewerVisible, setImageViewerVisible] = useState(false);
+type Navigation = NativeStackNavigationProp<MoreStackParamList, 'profile'>;
 
-  useEffect(()=>{
-    const fetch = async () => {
-        const value = await AsyncStorage.getItem('user');
-        const User = (value) ? JSON.parse(value) : null;
-        setUser(User);
-    }
-    fetch();
-  }, []);
+const avatarFallback = require('../assets/images/user555.jpg');
+
+const InfoRow = React.memo(function InfoRowInner({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null;
+}) {
+  return (
+    <View style={styles.infoRow}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value}>{value || '-'}</Text>
+    </View>
+  );
+});
+
+export default function ViewProfile() {
+  const { t } = useTranslation();
+  const navigation = useNavigation<Navigation>();
+  const user = useCurrentUser();
+  const [viewerVisible, setViewerVisible] = useState(false);
+  const uri = user.imageUrl ?? undefined;
 
   return (
-    <ImageBackground 
-        source={require('../assets/images/background-image.jpg')} // Replace with your image path
-        style={style.background}
-      >
-      {/* Profile Header */}
-      <Modal
-            animationType="fade"
-            transparent={true}
-            visible={modalVisible}
-            onRequestClose={() => setModalVisible(false)}
-        >
-            <View style={style.modalBackground}>
-            <View style={style.modalContent}>
-                <Image
-                    source={{ uri : urlPref + user.imageUrl }}
-                    style={style.largeImage}
-                    resizeMode="contain"
-                />
-                <EIcon onPress={() => setModalVisible(false)} style={{color:'black', position: 'absolute', left:-2}} name='cross' size = {38}/>
-            </View>
-            </View>
-        </Modal>
-      <View style={style.header}>
-        <Pressable onPress={()=>setImageViewerVisible(true)}>
-            <Image source={{ uri : urlPref + user.imageUrl }} style={style.profileImage} />
-            <Pressable onPress={()=>navigation.navigate('changeProfile')} style={styles.bottomProfileImageContainer}>
-              <Image source={require('../assets/images/add-photo.jpg')}  style={styles.bottomProfileImage} />
+    <ScreenBackground>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <View style={styles.avatarWrap}>
+            <Pressable
+              onPress={() => uri && setViewerVisible(true)}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={t('profilePicture')}
+            >
+              <Image
+                source={uri ? { uri } : avatarFallback}
+                style={styles.avatar}
+              />
             </Pressable>
-        </Pressable>
-        <ImageViewing
-          images={[{ uri : urlPref + user.imageUrl }]}
-          imageIndex={0}
-          visible={isImageViewerVisible}
-          onRequestClose={() => setImageViewerVisible(false)}
-        />
-        <Text style={style.name}>{user.name}</Text>
-        <Text style={style.designation}>{user.designation}</Text>
-      </View>
+            <Pressable
+              onPress={() => navigation.navigate('changeProfile')}
+              style={styles.addPhoto}
+              accessibilityRole="button"
+              accessibilityLabel={t('selectImage')}
+            >
+              <Image
+                source={require('../assets/images/add-photo.jpg')}
+                style={styles.addPhotoImage}
+              />
+            </Pressable>
+          </View>
+          <Text style={styles.name}>{user.name}</Text>
+          {user.designation ? (
+            <Text style={styles.designation}>{user.designation}</Text>
+          ) : null}
+        </View>
 
-      {/* User Information */}
-      <View style={style.infoContainer}>
-        <InfoRow label={t('email')} value={user.email} />
-        <InfoRow label={t('Phone')} value={user.phone} />
-        <InfoRow label={t('factoryName')} value={user.factory_name} />
-        <InfoRow label={t('department')} value={user.department} />
-        <InfoRow label={t('gender')} value={user.gender} />
-        <InfoRow label={t('companyId')} value={user.companyId} />
-      </View>
-    </ImageBackground>
+        <View style={styles.info}>
+          <InfoRow label={t('email')} value={user.email} />
+          <InfoRow label={t('Phone')} value={user.phone} />
+          <InfoRow label={t('factoryName')} value={user.factoryName} />
+          <InfoRow label={t('department')} value={user.department} />
+          <InfoRow label={t('gender')} value={user.gender} />
+          <InfoRow label={t('companyId')} value={user.companyId} />
+        </View>
+      </ScrollView>
+      {uri ? (
+        <ImageViewing
+          images={[{ uri }]}
+          imageIndex={0}
+          visible={viewerVisible}
+          onRequestClose={() => setViewerVisible(false)}
+        />
+      ) : null}
+    </ScreenBackground>
   );
-};
-const InfoRow = ({ label, value }) => (
-<View style={style.infoRow}>
-    <Text style={style.label}>{label}:</Text>
-    <Text style={style.value}>{value}</Text>
-</View>
-);
-export default ViewProfile;
+}
 
 const styles = StyleSheet.create({
-  bottomProfileImage:{
-    height: '95%',
-    width: '95%',
-    borderRadius: 50
+  content: { alignItems: 'center', paddingBottom: spacing.xl },
+  header: { alignItems: 'center', marginVertical: spacing.lg },
+  avatarWrap: { width: 100, height: 100 },
+  avatar: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 3,
+    borderColor: colors.text,
   },
-  bottomProfileImageContainer:{
+  addPhoto: {
+    position: 'absolute',
+    top: 65,
+    end: -18,
+    height: 44,
+    width: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addPhotoImage: {
     height: 35,
     width: 35,
-    backgroundColor: 'white',
-    position: 'relative',
-    bottom: 45,
-    left: 65,
-    borderRadius: 50,
+    borderRadius: 18,
     borderWidth: 2,
-
+    borderColor: colors.text,
+    backgroundColor: colors.background,
   },
-
-})
+  name: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+    marginTop: spacing.md,
+    textAlign: 'center',
+  },
+  designation: {
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    marginTop: spacing.xs,
+  },
+  info: {
+    width: '95%',
+    backgroundColor: colors.background,
+    borderRadius: 10,
+    padding: spacing.xl,
+    elevation: 3,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  label: {
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    fontWeight: '600',
+    marginEnd: spacing.md,
+  },
+  value: { flexShrink: 1, fontSize: fontSize.body, color: '#333' },
+});

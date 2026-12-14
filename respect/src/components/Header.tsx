@@ -1,109 +1,83 @@
-import { StyleSheet, Text, View, Image, Pressable, Modal, TouchableOpacity } from 'react-native'
-import React, { useEffect, useState } from 'react'
-import EIcon from 'react-native-vector-icons/Entypo';
+import React, { useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import ImageViewing from 'react-native-image-viewing';
 import { useTranslation } from 'react-i18next';
-const Header = (props : any) => {
-  const urlPref = 'https://infinitycsr.nbm-intl.com/public/images/';
-  const [modalVisible, setModalVisible] = useState(false);
-  const {t} = useTranslation();
-  
-  return (
-    <View style={{marginHorizontal: 8, marginTop: 40, marginBottom: 8}}>
-        <Modal
-            animationType="fade"
-            transparent={true}
-            visible={modalVisible}
-            onRequestClose={() => setModalVisible(false)}
-        >
-            <View style={styles.modalBackground}>
-            <View style={styles.modalContent}>
-                <Image
-                    source={{ uri : urlPref + props.user.imageUrl }}
-                    style={styles.largeImage}
-                    resizeMode="contain"
-                />
-                <EIcon onPress={() => setModalVisible(false)} style={{color:'black', position: 'absolute', left:-2}} name='cross' size = {38}/>
-            </View>
-            </View>
-        </Modal>
-        <View style={styles.div}>
-            <Pressable onPress={()=>setModalVisible(true)}>
-                <Image style={styles.img} source={{uri : urlPref + props.user.imageUrl}} />
-            </Pressable>
-            <View style={styles.welcome}>
-                <Text style={{color: 'black'}}>
-                    {props.user.name}
-                </Text>
-                <Text style={{color: 'black'}}>
-                    {props.user.factory_name}
-                </Text>
-            </View>
-        </View>
-    </View>
-  )
-}
+import { useAuth } from '../context/AuthContext';
+import { colors, fontSize, spacing } from '../theme';
 
-export default Header
+const AVATAR_SIZE = 180;
+
+/** The signed-in user's photo (tap to enlarge), name and factory. */
+const avatarFallback = require('../assets/images/user555.jpg');
+
+const Header = () => {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+
+  if (!user) {
+    return null;
+  }
+  const photo = user.imageUrl ?? undefined;
+
+  return (
+    <View style={styles.container}>
+      {photo && !photoFailed ? (
+        <>
+          <Pressable
+            accessibilityRole="imagebutton"
+            accessibilityLabel={t('enlargeProfilePhoto')}
+            onPress={() => setViewerOpen(true)}
+          >
+            <Image
+              style={styles.avatar}
+              source={{ uri: photo }}
+              onError={() => setPhotoFailed(true)}
+            />
+          </Pressable>
+          <ImageViewing
+            images={[{ uri: photo }]}
+            imageIndex={0}
+            visible={viewerOpen}
+            onRequestClose={() => setViewerOpen(false)}
+          />
+        </>
+      ) : (
+        <Image
+          style={styles.avatar}
+          source={avatarFallback}
+          accessibilityIgnoresInvertColors
+        />
+      )}
+      <Text style={styles.name}>{user.name}</Text>
+      {user.factoryName ? (
+        <Text style={styles.factory}>{user.factoryName}</Text>
+      ) : null}
+    </View>
+  );
+};
+
+export default Header;
 
 const styles = StyleSheet.create({
-    div:{
-        height: 55,
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    text:{
-        height: 55,
-        color: 'black',
-        padding: 10,
-        textAlignVertical: 'center'
-    },
-    img:{
-        height: 55,
-        width: 55,
-        borderRadius: 50,
-    },
-    welcome:{
-        display: "flex",
-        flexDirection: 'column',
-        marginLeft: 10,
-    },
-    container: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-      },
-      thumbnailImage: {
-        width: "100%",
-        height: "100%",
-        borderRadius: 10,
-      },
-      modalBackground: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
-      },
-      modalContent: {
-        width: '90%',
-        alignItems: 'center',
-        backgroundColor: 'white',
-        borderRadius: 10,
-      },
-      largeImage: {
-        width: '100%',
-        height: 400,
-      },
-      customButton: {
-        backgroundColor: '#6200EE',
-        paddingVertical: 10,
-        paddingHorizontal: 20,
-        borderRadius: 5,
-        marginTop: 10,
-      },
-      buttonText: {
-        color: 'white',
-        fontSize: 16,
-        fontWeight: 'bold',
-        textAlign: 'center',
-      },
-})
+  container: {
+    marginHorizontal: spacing.xl,
+    marginBottom: spacing.sm,
+    alignItems: 'flex-start',
+  },
+  avatar: {
+    height: AVATAR_SIZE,
+    width: AVATAR_SIZE,
+    borderRadius: AVATAR_SIZE / 2,
+    borderWidth: 3,
+    borderColor: colors.text,
+  },
+  name: {
+    marginTop: spacing.lg,
+    color: colors.text,
+    fontSize: fontSize.title,
+    fontWeight: 'bold',
+  },
+  factory: { color: colors.text, fontSize: fontSize.body },
+});

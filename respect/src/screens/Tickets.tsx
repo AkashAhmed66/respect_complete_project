@@ -1,172 +1,138 @@
-import { ActivityIndicator, FlatList, Image, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useRef } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import axios from 'axios';
-import AllTickets from '../components/AllTickets';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
+import { ticketsApi } from '../api';
+import AllTickets from '../components/AllTickets';
+import { ErrorState, ScreenBackground, ScreenLoader } from '../components/ui';
+import { useNotificationCounts } from '../context/NotificationCountsContext';
+import { useFeed } from '../hooks/useFeed';
+import type { TicketStackParamList } from '../navigation/types';
+import type { Ticket } from '../types/models';
+import { colors, fontSize, radius, spacing } from '../theme';
 
-const Tickets = () => {
-  const navigation = useNavigation();
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [refresh, setRefresh] = useState(false)
-  const {t} = useTranslation();
+type Navigation = NativeStackNavigationProp<TicketStackParamList, 'ticket'>;
 
-  const loadData = useCallback(async () => {
-    try {
-      const value = await AsyncStorage.getItem('user');
-      const user = JSON.parse(value);
-      
-      const response = await axios.get('https://infinitycsr.nbm-intl.com/public/api/tickets/' + user.id);
-      let temp = response.data;
-      temp.reverse();
-      setData(temp);
-      setLoading(false);
-    } catch (err) {
-      setError(err);
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+export default function Tickets() {
+  const { t } = useTranslation();
+  const navigation = useNavigation<Navigation>();
+  const { flush } = useNotificationCounts();
+  // Cursor-paginated by the server (newest first); live refresh on push is built into useFeed.
+  const feed = useFeed<Ticket>({ fetchPage: ticketsApi.fetchTickets });
+  const {
+    status,
+    items,
+    refreshing,
+    loadingMore,
+    refresh,
+    retry,
+    reload,
+    loadMore,
+  } = feed;
+  const firstFocus = useRef(true);
 
   useFocusEffect(
     useCallback(() => {
-      loadData();
-    }, [loadData])
+      // The first focus is covered by the initial load; later ones pick up a new ticket.
+      if (firstFocus.current) {
+        firstFocus.current = false;
+      } else {
+        reload();
+      }
+      flush('ticket');
+    }, [reload, flush]),
   );
 
-  const handleRefresh = () => {
-    setRefresh(true);
-    loadData();
-    setRefresh(false);
-  }
+  const openTicket = useCallback(
+    (ticket: Ticket) => navigation.navigate('ViewTicketScreen', ticket),
+    [navigation],
+  );
 
-
-
-  if (loading) {
+  if (status === 'loading') {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#0000ff" />
-      </View>
+      <ScreenBackground>
+        <ScreenLoader />
+      </ScreenBackground>
     );
   }
 
-  if (error) {
+  if (status === 'error') {
     return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>Error: {error.message}</Text>
-      </View>
+      <ScreenBackground>
+        <ErrorState onRetry={retry} />
+      </ScreenBackground>
     );
   }
 
   return (
-    <ImageBackground 
-        source={require('../assets/images/background-image.jpg')} // Replace with your image path
-        style={styles.background}
-        >
-    <View>  
-      {data.length === 0 ? 
-       <View style={styles.container}>
-          <View style={styles.body}>
-              <Pressable
-                style={styles.addImage}
-                onPress={()=>navigation.navigate('createTicket')}
-              >
-                {/* <MIcon style={styles.btn} name='add-card' size={140}/> */}
-                <Image 
-                    source={require('../assets/images/AddGreivance.jpg')} 
-                    style={styles.menuIcon}
-                /> 
-              </Pressable>
-              <Text style={styles.txt}>{t("logGriv")}</Text>
-          </View>
-        </View>
-        :
-        <ScrollView >
-          <View style={styles.container2}>
-            <View style={styles.body}>
-                <Pressable
-                  style={styles.addImage}
-                  onPress={()=>navigation.navigate('createTicket')}
-                >
-                  {/* <MIcon style={styles.btn} name='add-card' size={140}/> */}
-                  <Image 
-                      source={require('../assets/images/AddGreivance.jpg')} 
-                      style={styles.menuIcon}
-                  /> 
-                </Pressable>
-                <Text style={styles.txt}>{t("logGriv")}</Text>
+    <ScreenBackground>
+      <FlatList
+        data={items}
+        keyExtractor={ticket => String(ticket.id)}
+        renderItem={({ item }) => (
+          <AllTickets ticket={item} onPress={openTicket} />
+        )}
+        refreshing={refreshing}
+        onRefresh={refresh}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={styles.footer}>
+              <ActivityIndicator size="small" color={colors.primary} />
             </View>
-          </View>
-          <ScrollView>
-            <FlatList
-              data={data}
-              keyExtractor={(item) => item.id}
-              renderItem={({item})=>(<AllTickets item = {item}/>)}
-              refreshing={refresh}
-              onRefresh={handleRefresh}
+          ) : null
+        }
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('ticketNew')}
+            style={styles.add}
+            onPress={() => navigation.navigate('createTicket')}
+          >
+            <Image
+              source={require('../assets/images/AddGreivance.jpg')}
+              style={styles.addImage}
             />
-          </ScrollView>
-        </ScrollView>
-      }
-    </View>
-    </ImageBackground>
-  )
+            <Text style={styles.addText}>{t('logGriv')}</Text>
+          </Pressable>
+        }
+      />
+    </ScreenBackground>
+  );
 }
 
-export default Tickets
-
 const styles = StyleSheet.create({
-  body:{
-    width: '95%',
-    height: 150,
-    display: 'flex',
-    justifyContent: 'center',
+  list: { padding: spacing.md, paddingBottom: spacing.xl },
+  add: {
+    minHeight: 150,
     alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 15,
-    padding: 10,
-    elevation: 3, 
-    shadowColor: '#000', 
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    elevation: 3,
+    shadowColor: colors.text,
     shadowOpacity: 0.1,
     shadowRadius: 3.5,
-    marginBottom: 5,
-    marginTop: 10,
+    marginBottom: spacing.sm,
   },
-  btn:{
-    color: '#0333f5',    
+  footer: { padding: spacing.md, alignItems: 'center' },
+  addImage: { height: 65, width: 65, marginBottom: spacing.md },
+  addText: {
+    color: colors.text,
+    fontSize: fontSize.small,
+    fontWeight: 'bold',
+    textAlign: 'center',
   },
-  txt:{
-    color: 'black',    
-    fontWeight: 'bold'
-  },
-  container:{
-    height: '100%',
-    width: '100%',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  background: {
-    height: '100%',
-    width: '100%',
-    resizeMode: 'cover',
-  },
-  menuIcon:{
-    height: 65,
-    width: 65,
-    marginBottom: 10
-  },
-  container2:{
-    width: '100%',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    
-  }
-})
+});

@@ -1,152 +1,109 @@
-import { ActivityIndicator, Button, ImageBackground, SafeAreaView, ScrollView, StyleSheet } from 'react-native'
-import React, { useEffect, useState } from 'react'
-import { StackActions, useNavigation } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios from 'axios';
-import NoQuestionFound from './NoQuestionFound';
-import HappyQuestion from '../components/HappyQuestion';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { Alert, ScrollView } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
+import { createActionKey, hasErrorCode, surveysApi } from '../api';
+import { QuestionCard } from '../components/survey/QuestionCard';
+import { SubmitButton } from '../components/survey/SubmitButton';
+import { SurveyGate } from '../components/survey/SurveyGate';
+import { submitErrorKey } from '../components/survey/submitError';
+import { useSurveyDetail } from '../components/survey/useSurveyDetail';
+import type { SharedContentParamList } from '../navigation/types';
+import type { Question } from '../types/models';
+import { isPast } from '../utils/date';
 
-const ViewSurvey = ({route}) => {
+type Props = NativeStackScreenProps<SharedContentParamList, 'viewHappySurvey'>;
 
-  const navigation = useNavigation();
-  const [loading, setLoading] = useState(true);
-  const {t} = useTranslation();
-  useEffect( ()=>{
-    const fecthData = async () =>{
-      try{
-        const value = await AsyncStorage.getItem('user');
-  
-        const user_id = (value) ? JSON.parse(value).id : null;
-  
-        const survey_id = route.params.id;
+const NO_QUESTIONS: Question[] = [];
 
-        const url = 'https://infinitycsr.nbm-intl.com/public/api/happyResponse';
-      
-        
-        const postData = {
-          user_id: user_id,
-          survey_id: survey_id
-        };
-        
-        const response = await axios.post(url, postData);
-        if(response.data == 1){
-          navigation.pop(1)
-          navigation.navigate('submitedSurveyHappy')
-        }
-        setLoading(false);
-      }catch (err) {
-        console.log(err);
+export default function ViewHappySurvey({ route, navigation }: Props) {
+  const surveyId = route.params.id;
+  const { t } = useTranslation();
+  const loadDetail = useCallback(
+    () => surveysApi.fetchHappinessSurvey(surveyId),
+    [surveyId],
+  );
+  const { status, detail, errorKind, retry } = useSurveyDetail(
+    loadDetail,
+    'submitedSurveyHappy',
+  );
+  const questions = detail?.questions ?? NO_QUESTIONS;
+
+  // Keyed by question id; the value is the option the user picked.
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const submittingRef = useRef(false);
+  const actionKey = useRef(createActionKey()).current;
+
+  const handleSelect = useCallback((questionId: number, value: number) => {
+    setAnswers(prev => ({ ...prev, [questionId]: value }));
+  }, []);
+
+  const payload = useMemo(
+    () =>
+      questions.map(question => ({
+        questionId: question.id,
+        option: answers[question.id],
+      })),
+    [questions, answers],
+  );
+
+  const handleSubmit = async () => {
+    if (submittingRef.current) {
+      return;
+    }
+    if (questions.some(question => answers[question.id] === undefined)) {
+      Alert.alert(t('answerAllQuestions'));
+      return;
+    }
+
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await surveysApi.submitHappinessResponse(
+        surveyId,
+        payload,
+        actionKey.get(JSON.stringify(payload)),
+      );
+      actionKey.reset();
+      navigation.replace('happySubmitted');
+      return;
+    } catch (error) {
+      if (hasErrorCode(error, 'already_submitted')) {
+        navigation.replace('submitedSurveyHappy');
+        return;
+      }
+      if (hasErrorCode(error, 'survey_ended')) {
+        setEnded(true);
+      } else {
+        Alert.alert(t(submitErrorKey(error)));
       }
     }
-    fecthData();
-  }, [])
+    submittingRef.current = false;
+    setSubmitting(false);
+  };
 
-  let array = [];
-  if(route.params && route.params.happy_questions) new Array(Object.keys(route.params.happy_questions).length).fill(0);
-
-  const evaluate = async () => {
-    try{
-      const value = await AsyncStorage.getItem('user');
-      
-      const user_id = (value) ? JSON.parse(value).id : null;
-      const factory_id = (value) ? JSON.parse(value).factory_id : null;
-      
-      const surveyId = route.params.id;
-      
-
-      let data = [];
-      route.params.happy_questions.map((item, index) => {
-        const obj = {
-          user_id: user_id,
-          factory_id: factory_id,
-          survey_id: surveyId,
-          answer: array[index],
-          question_id: item.id
-        };
-        data.push(obj);
-      })
-  
-      
-      const formData = new FormData();
-      formData.append('questions', data);
-  
-      const requestData = {
-        questions: data
-      };
-      
-      const response = await axios.post('https://infinitycsr.nbm-intl.com/public/api/happinessResponse', requestData, {
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
-      navigation.pop(1)
-      console.log('happy submitted')
-      navigation.navigate('happySubmitted');
-    }catch (err) {
-      console.log(err);
-    }
-  }
-  if(loading){
-    return (
-      <SafeAreaView style={styles.body}>
-        <ActivityIndicator size="large" color="black"/>
-      </SafeAreaView>
-    )
-  }
-  if(route.params && Object.keys(route.params.happy_questions).length == 0){
-    return (
-      <ImageBackground 
-          source={require('../assets/images/background-image.jpg')} // Replace with your image path
-          style={styles.background}
-        >
-        <NoQuestionFound />
-      </ImageBackground>
-      );
-  }else{
-    return (
-      <ImageBackground 
-          source={require('../assets/images/background-image.jpg')} // Replace with your image path
-          style={styles.background}
-        >
-      <ScrollView style={styles.container}>
-        {route.params.happy_questions.map((item, index)  => 
-          <HappyQuestion item = {item} answer = {
-              (data: any)=>{
-                data != array[index] ? array[index] = data : array[index] = array[index]
-              }
-            }/>
-          )
-        }
-        <Button onPress={evaluate} title='Submit'/>
+  return (
+    <SurveyGate
+      status={status}
+      errorKind={errorKind}
+      onRetry={retry}
+      ended={ended || isPast(detail?.endsAt)}
+      questionCount={questions.length}
+    >
+      <ScrollView keyboardShouldPersistTaps="handled">
+        {questions.map(question => (
+          <QuestionCard
+            key={question.id}
+            question={question}
+            selected={answers[question.id]}
+            onSelect={handleSelect}
+            disabled={submitting}
+          />
+        ))}
+        <SubmitButton pending={submitting} onPress={handleSubmit} />
       </ScrollView>
-      </ImageBackground>
-    );
-  }
+    </SurveyGate>
+  );
 }
-
-export default ViewSurvey
-
-const styles = StyleSheet.create({
-  container:{
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  text:{
-    marginLeft: 6,
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 5,
-  },
-  body:{
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  background: {
-    height: '100%',
-    width: '100%',
-    resizeMode: 'cover',
-  }
-  
-})

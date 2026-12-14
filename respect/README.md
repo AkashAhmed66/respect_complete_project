@@ -1,97 +1,84 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Respect – worker app
 
-# Getting Started
+React Native (0.84, React 19, TypeScript) app for factory employees: notices, tips, trainings, quiz and
+satisfaction surveys, grievance tickets with admin chat, profile, and 8 languages. It talks to the Laravel API in
+`../respect-app-api`; content is published from the admin portal in `../workerappdashboard`.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Run it
 
-## Step 1: Start Metro
-
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
-
-To start the Metro dev server, run the following command from the root of your React Native project:
-
-```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
+```powershell
+# API + database must be running (see ../CREDENTIALS.md)
+cd C:\projects\test\worker\respect        # use an upper-case C:\ path, or Metro cannot index files
+npm install
+npx react-native start                    # Metro
+adb reverse tcp:8081 tcp:8081             # emulator/device -> Metro
+npx react-native run-android              # first build, or after native changes
 ```
 
-## Step 2: Build and run your app
+| Command | Purpose |
+|---|---|
+| `npm test` | Jest unit tests (logic, API contracts, storage, hooks) |
+| `npx tsc --noEmit` | Type-check (must stay at 0 errors) |
+| `npm run lint` | ESLint + Prettier (must stay clean) |
+| `node scripts/merge-translations.js` | Merge `src/i18n/pending/*.json` into the locale files |
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+The API address is chosen in `src/config/env.ts`: in development the Android emulator reaches the host machine at
+`10.0.2.2:8000`; release builds use the hosted API.
 
-### Android
+## Architecture
 
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+```
+src/
+  config/        env.ts                 API v1 base URL
+  api/           client.ts              the ONE axios instance (auth header, timeout, error mapping)
+                 dto.ts (snake_case wire types) + mappers.ts (the ONE DTO -> model conversion)
+                 errors.ts, idempotency.ts, refreshGate.ts
+                 auth|me|content|surveys|tickets|badges|seen.ts   typed endpoint functions
+  types/         models.ts              camelCase domain types (User, Notice, Survey, Ticket, …)
+  storage/       session.ts             token in Keychain/Keystore, profile + token expiry in AsyncStorage
+                 sessionExpiry.ts       keep / refresh / expired decision
+                 preferences.ts         language, remembered accounts (never passwords)
+  context/       AuthContext            signIn / signOut / updateUser, session restore + token refresh
+                 NotificationCountsContext   tab badges
+  services/      push.ts, pushEvents.ts, PushProvider   single Firebase subscription -> event hub -> deep links
+  hooks/         useFeed                cursor paging + refresh/retry + push refresh (server filters/sorts)
+                 usePushRefresh
+  navigation/    RootNavigator          signed-out -> AuthStack, signed-in -> MainTabs (typed param lists)
+  components/    ui/                    ScreenBackground, FeedList, FeedCard, loading/empty/error views
+                 auth|content|home|profile|survey|ticket/   feature components
+  screens/       thin route screens
+  i18n/          languages.ts, locales/*.json   ISO codes, RTL (Urdu), legacy-code migration
+  theme/         colors, spacing, radius, font sizes
+  utils/         dates, YouTube ids
 ```
 
-### iOS
+Rules the code follows:
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+* Screens never call `axios`, `AsyncStorage`, Keychain or Firebase directly – they use `src/api`, `src/storage`,
+  contexts and hooks.
+* Lists are built from `useFeed` + `FeedList` + `FeedCard`; there is one detail layout (`ContentDetail`).
+* Every user-visible string goes through `t()`; new strings are added with all 8 translations.
+* Route names are stable because the server's push payload targets them (`ViewNoticeScreen`, `survey`, …).
+* Push: one Firebase subscription (`PushProvider`); screens refresh through `usePushRefresh`.
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+## Server contract (API v1)
 
-```sh
-bundle install
-```
+The authoritative contract is `../respect-app-api/docs/API.md`. Points the app relies on:
 
-Then, and every time you update your native dependencies, run:
+* Everything goes to `/api/v1` with `Authorization: Bearer <token>`; a 401 signs the user out. The token's
+  `expires_at` is stored; at start-up a token that expires in < 14 days is rotated with `POST /auth/refresh`.
+* The API is snake_case; `src/api/mappers.ts` is the only place that converts to the app's camelCase models.
+* Lists are filtered, sorted (newest first) and cursor-paginated by the server and carry `seen` / `answered`.
+* Quizzes are scored on the server (`POST /surveys/{id}/attempts`); correct answers are never sent to the app.
+* Errors carry a stable `code` (`ApiError.code`): `invalid_credentials`, `factory_suspended`, `already_submitted`,
+  `survey_ended`, `ticket_closed`, `rate_limited`, ...
+* Creating tickets/messages and submitting quizzes/surveys send an `Idempotency-Key` (`api/idempotency.ts`).
+* The dashboard's push payload still carries the legacy item JSON; `mapLegacyPushItem` normalises it.
 
-```sh
-bundle exec pod install
-```
+## Release checklist
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+* Replace the placeholder `android/app/google-services.json` with the real file from the Firebase console.
+* Create `android/keystore.properties` (git-ignored) for release signing – without it release builds fall back to the
+  debug key and must not be published.
+* The Android `applicationId` is still `com.newproject`; change it only together with the Firebase registration and
+  Play Store listing.

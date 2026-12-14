@@ -1,38 +1,20 @@
-import { ImageBackground, StyleSheet, Text, View } from 'react-native'
-import React from 'react'
+import React from 'react';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
+import { SubmissionResult } from '../components/survey/SubmissionResult';
+import type { SharedContentParamList } from '../navigation/types';
 
-const SubmittedSurvey = () => {
-    const {t} = useTranslation();
-    return(
-        <ImageBackground 
-                    source={require('../assets/images/background-image.jpg')} // Replace with your image path
-                    style={styles.background}
-                >
-        <View style={styles.body}>
-            <Text style={styles.notfound}> {t('alreadySubmited')}...</Text>
-        </View>
-        </ImageBackground>
-    )
+type Props = NativeStackScreenProps<
+  SharedContentParamList,
+  'submitedSurveyHappy'
+>;
+
+export default function SubmittedSurveyHappy({ navigation }: Props) {
+  const { t } = useTranslation();
+  return (
+    <SubmissionResult
+      message={t('alreadySubmited')}
+      onDone={() => navigation.navigate('happySurvey')}
+    />
+  );
 }
-
-export default SubmittedSurvey
-
-const styles = StyleSheet.create({
-    body:{
-        height: '100%',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    notfound:{
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: 20,
-        color: 'black',
-    },
-    background: {
-        height: '100%',
-        width: '100%',
-        resizeMode: 'cover',
-    },
-})

@@ -1,15 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native'
-import React from 'react'
-import Notices from '../components/Notices'
+import React from 'react';
+import Notices from '../components/Notices';
+import { ScreenBackground } from '../components/ui';
 
-const Notice = () => {
-  return (
-    <View>
-      <Notices />
-    </View>
-  )
-}
+const Notice = () => (
+  <ScreenBackground>
+    <Notices />
+  </ScreenBackground>
+);
 
-export default Notice
-
-const styles = StyleSheet.create({})
+export default Notice;

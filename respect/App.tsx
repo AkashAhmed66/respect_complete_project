@@ -1,80 +1,33 @@
-import React, { useEffect } from 'react'
-import { NavigationContainer, useNavigation } from '@react-navigation/native'
-import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import TabNavigator from './src/components/navigators/TabNavigator';
-import LoginEmailScreen from './src/screens/LoginEmailScreen';
-import LoginPhoneScreen from './src/screens/LoginPhoneScreen';
-import ForgetPassScreen from './src/screens/ForgetPassScreen';
-import FirebaseHelpers from './src/helpers/FirebaseHelpers';
-import './src/helpers/i18n'; 
-import { useTranslation } from 'react-i18next';
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import i18n from './src/helpers/i18n';
-import ChangeLanguageLogin from './src/screens/ChangeLanguageLogin';
-import SavedLogin from './src/screens/SavedLogin';
-import ChangeProfileState from './src/context/ChangeProfileState';
-import messaging from '@react-native-firebase/messaging';
+import React, { useEffect, useState } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider } from './src/context/AuthContext';
+import { NotificationCountsProvider } from './src/context/NotificationCountsContext';
+import { PushProvider } from './src/services/PushProvider';
+import { initLanguage } from './src/i18n';
+import RootNavigator from './src/navigation/RootNavigator';
+import { ScreenLoader } from './src/components/ui';
 
-const stack = createNativeStackNavigator();
-const App = () => {
-  const {t} = useTranslation();
+export default function App() {
+  const [languageReady, setLanguageReady] = useState(false);
+
   useEffect(() => {
-    const fetch = async () => {
-      FirebaseHelpers.requestUserPermission();
-      FirebaseHelpers.listener()
-      FirebaseHelpers.getToken();
-      const lang = await AsyncStorage.getItem('language');
-      if(lang == null){
-        i18n.changeLanguage('en')
-      }else{
-        i18n.changeLanguage(lang)
-      }
-    }
-    fetch();
+    // Restore the saved language before the first screen renders (never block on failure).
+    initLanguage().finally(() => setLanguageReady(true));
   }, []);
-  
-  return (
-    <ChangeProfileState>
-      <NavigationContainer>
-        <stack.Navigator>
-          <stack.Screen
-          options={{headerShown: false}}
-          name='loginphone'
-          component={LoginPhoneScreen}
-          />
-          <stack.Screen
-          options={{headerShown: false}}
-          name='forget'
-          component={ForgetPassScreen}
-          />
-          <stack.Screen
-          options={{headerShown: false}}
-          name='loginemail'
-          component={LoginEmailScreen}
-          />
-          <stack.Screen
-          options={{headerShown: false}}
-          name='saveLogin'
-          component={SavedLogin}
-          />
-          <stack.Screen
-          options={{headerShown: false}}
-          name='home'
-          component={TabNavigator}
-          />
-          <stack.Screen
-          options={{
-            headerShown: true,
-            headerTitleAlign: 'center',
-            headerTitle: t('Language')
-          }}
-          name='changeLanguage'
-          component={ChangeLanguageLogin}
-          />
-        </stack.Navigator>
-      </NavigationContainer>
-    </ChangeProfileState>
-  )
-}
 
-export default App
+  if (!languageReady) {
+    return <ScreenLoader />;
+  }
+
+  return (
+    <SafeAreaProvider>
+      <AuthProvider>
+        <NotificationCountsProvider>
+          <PushProvider>
+            <RootNavigator />
+          </PushProvider>
+        </NotificationCountsProvider>
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}

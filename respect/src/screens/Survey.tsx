@@ -1,30 +1,17 @@
-import { StyleSheet, Text, View } from 'react-native'
-import React, { useContext, useEffect } from 'react'
-import Surveys from '../components/Surveys'
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import ChangeProfileContext from '../context/ChangeProfileContext';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useNotificationCounts } from '../context/NotificationCountsContext';
+import Surveys from '../components/Surveys';
 
-const Survey = () => {
-  const navigation = useNavigation();
-  const a = useContext(ChangeProfileContext)
+/** The "Quiz & Learn" list tab; opening it clears the quiz badge. */
+export default function Survey() {
+  const { flush } = useNotificationCounts();
 
-  useEffect(() => {
-    const unsubscribe = navigation.addListener('focus', async () => {
-      navigation.setOptions({ tabBarBadge: null });
-      await AsyncStorage.setItem('ticket', JSON.stringify(0));
-      a.flushCounter('quiz_count')
-    });
-    return unsubscribe;
-  }, [navigation]);
+  useFocusEffect(
+    useCallback(() => {
+      flush('quiz');
+    }, [flush]),
+  );
 
-  return (
-    <View>
-      <Surveys />
-    </View>
-  )
+  return <Surveys />;
 }
-
-export default Survey
-
-const styles = StyleSheet.create({})

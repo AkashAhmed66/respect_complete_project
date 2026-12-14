@@ -1,225 +1,162 @@
-import {
-  ActivityIndicator,
-  Button,
-  ImageBackground,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import React, {useEffect, useMemo, useState} from 'react';
-import Questions from '../components/Questions';
-import {
-  CommonActions,
-  StackActions,
-  useNavigation,
-} from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios from 'axios';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import NoQuestionFound from './NoQuestionFound';
-import {t} from 'i18next';
-import {useTranslation} from 'react-i18next';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
+import { createActionKey, hasErrorCode, surveysApi } from '../api';
+import { QuestionCard } from '../components/survey/QuestionCard';
+import { SubmitButton } from '../components/survey/SubmitButton';
+import { SurveyGate } from '../components/survey/SurveyGate';
+import { submitErrorKey } from '../components/survey/submitError';
+import { useSurveyDetail } from '../components/survey/useSurveyDetail';
+import type { Review } from '../components/survey/OptionGroup';
+import type { SharedContentParamList } from '../navigation/types';
+import type { Question } from '../types/models';
+import { isPast } from '../utils/date';
+import { colors, fontSize, radius, spacing } from '../theme';
 
-const ViewSurvey = ({route}) => {
-  const navigation = useNavigation();
-  const [loading, setLoading] = useState(true);
-  const [evalArray, setEvalArray] = useState([]);
-  const [show, setShow] = useState(0);
-  const [temp, setTemp] = useState(0);
-  const [sitch, setSitch] = useState(0);
-  const {t} = useTranslation();
-  
-  const fetchData = async () => {
-    try {
-      const value = await AsyncStorage.getItem('user');
-      const userId = value ? JSON.parse(value).id : null;
-      const surveyId = route.params.id;
+type Props = NativeStackScreenProps<SharedContentParamList, 'viewSurvey'>;
 
-      const response = await axios.get(
-        'https://infinitycsr.nbm-intl.com/public/api/surveyResponse/userId/$' +
-          userId +
-          '/surveyId/$' +
-          surveyId,
-      );
-      console.log('surevy response', response.data)
-      if (response.data == 1) {
-        navigation.dispatch(StackActions.replace('submitedSurvey'));
-        // navigation.navigate('submitedSurvey');
+const NO_QUESTIONS: Question[] = [];
+
+export default function ViewSurvey({ route, navigation }: Props) {
+  const surveyId = route.params.id;
+  const { t } = useTranslation();
+  const loadDetail = useCallback(
+    () => surveysApi.fetchSurvey(surveyId),
+    [surveyId],
+  );
+  const { status, detail, errorKind, retry } = useSurveyDetail(
+    loadDetail,
+    'submitedSurvey',
+  );
+  const questions = detail?.questions ?? NO_QUESTIONS;
+
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  // Verdicts of the last scored attempt, per question; cleared when the user changes that answer.
+  const [reviews, setReviews] = useState<Record<number, Review>>({});
+  const [percent, setPercent] = useState<number | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const submittingRef = useRef(false);
+  // One idempotency key per submit action; kept while it is pending/failed, renewed on success.
+  const actionKey = useRef(createActionKey()).current;
+
+  const handleSelect = useCallback((questionId: number, value: number) => {
+    setAnswers(prev => ({ ...prev, [questionId]: value }));
+    setReviews(prev => {
+      if (!(questionId in prev)) {
+        return prev;
       }
-
-      setLoading(false);
-    } catch (error) {
-      console.warn('Error submitting post request:', error);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
+      const next = { ...prev };
+      delete next[questionId];
+      return next;
+    });
   }, []);
 
-  let array = [];
-  if (route.params.questions){
-    array = new Array(Object.keys(route.params.questions).length).fill(0);
-    console.log('array', route.params.questions)
-  }
+  const payload = useMemo(
+    () =>
+      questions.map(question => ({
+        questionId: question.id,
+        option: answers[question.id],
+      })),
+    [questions, answers],
+  );
 
-  const evaluate = async () => {
-    let ans = 0;
-    route.params.questions.map((item, index) => {
-      if (item.answer == array[index]) {
-        ans = ans + 1;
+  const handleSubmit = async () => {
+    if (submittingRef.current) {
+      return;
+    }
+    if (questions.some(question => answers[question.id] === undefined)) {
+      Alert.alert(t('answerAllQuestions'));
+      return;
+    }
+
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      const result = await surveysApi.submitAttempt(
+        surveyId,
+        payload,
+        actionKey.get(JSON.stringify(payload)),
+      );
+      actionKey.reset();
+      if (result.passed) {
+        navigation.replace('SurveySubmit', { score: result.scorePercent });
+        return;
       }
-    });
-    if (ans != Object.keys(route.params.questions).length) {
-      setEvalArray(array);
-      setTemp((ans / Object.keys(route.params.questions).length) * 100);
-      fetchData();
-      setShow(1);
-      setSitch(!sitch);
-    } else {
-      try {
-        const value = await AsyncStorage.getItem('user');
-
-        const user_id = value ? JSON.parse(value).id : null;
-        const factory_id = value ? JSON.parse(value).factory_id : null;
-
-        const surveyId = route.params.id;
-
-        const res = await axios.get(
-          'https://infinitycsr.nbm-intl.com/public/api/surveyResponse/userId/$' +
-            user_id +
-            '/surveyId/$' +
-            surveyId,
-        );
-
-        if (res.data == 1) {
-          navigation.navigate('submitedSurvey');
-        } else {
-          let data = [];
-          const obj = {
-            user_id: user_id,
-            factory_id: factory_id,
-            survey_id: surveyId,
-            answer: ans,
-          };
-          data.push(obj);
-
-          const formData = new FormData();
-          formData.append('questions', data);
-
-          const requestData = {
-            questions: data,
-          };
-
-          const response = await axios.post(
-            'https://infinitycsr.nbm-intl.com/public/api/surveyResponse',
-            requestData,
-            {
-              headers: {
-                'Content-Type': 'application/json',
-              },
-            },
-          );
-          navigation.pop(1);
-          const res = (ans / Object.keys(route.params.questions).length) * 100;
-          navigation.navigate('SurveySubmit', res.toFixed(2));
-        }
-      } catch (error) {
-        console.warn('Error submitting post request:', error);
+      // Not all correct: show the score, mark each answer, allow another attempt.
+      const verdicts = new Map(
+        result.results.map(item => [item.questionId, item.correct]),
+      );
+      const next: Record<number, Review> = {};
+      questions.forEach(question => {
+        next[question.id] = {
+          correct: verdicts.get(question.id) === true,
+          selected: answers[question.id],
+        };
+      });
+      setReviews(next);
+      setPercent(result.scorePercent);
+    } catch (error) {
+      if (hasErrorCode(error, 'already_submitted')) {
+        navigation.replace('submitedSurvey');
+        return;
+      }
+      if (hasErrorCode(error, 'survey_ended')) {
+        setEnded(true);
+      } else {
+        Alert.alert(t(submitErrorKey(error)));
       }
     }
+    submittingRef.current = false;
+    setSubmitting(false);
   };
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.body}>
-        <ActivityIndicator size="large" color="black" />
-      </SafeAreaView>
-    );
-  }
-  if (Object.keys(route.params.questions).length == 0) {
-    return (
-      <ImageBackground
-        source={require('../assets/images/background-image.jpg')} // Replace with your image path
-        style={styles.background}>
-        <NoQuestionFound />
-      </ImageBackground>
-    );
-  } else {
-    return (
-      <ImageBackground
-        source={require('../assets/images/background-image.jpg')} // Replace with your image path
-        style={styles.background}>
-        <ScrollView style={styles.container}>
-          {show ? (
-            <View style={styles.tempBody}>
-              <Text style={styles.btn}>
-                {' '}
-                {t('achieved')}
-                {temp.toFixed(2)}% {t('score')}. {t('tryAgain')}.{' '}
-              </Text>
-            </View>
-          ) : null}
-          {route.params.questions.map((item, index) => (
-            <Questions
-              answer={(data: any) => {
-                data != array[index]
-                  ? (array[index] = data)
-                  : (array[index] = array[index]);
-              }}
-              item={item}
-              phase={show ? 'eval' : 'exam'}
-              sitch={sitch}
-              color={
-                show == 0
-                  ? 'black'
-                  : evalArray[index] == item.answer
-                  ? 'green'
-                  : 'red'
-              }
-            />
-          ))}
-          <Button onPress={evaluate} title="Submit" />
-        </ScrollView>
-      </ImageBackground>
-    );
-  }
-};
 
-export default ViewSurvey;
+  return (
+    <SurveyGate
+      status={status}
+      errorKind={errorKind}
+      onRetry={retry}
+      ended={ended || isPast(detail?.endsAt)}
+      questionCount={questions.length}
+    >
+      <ScrollView keyboardShouldPersistTaps="handled">
+        {percent !== null ? (
+          <View style={styles.banner} accessibilityRole="alert">
+            <Text style={styles.bannerText}>
+              {t('achieved')}
+              {percent.toFixed(2)}% {t('score')}. {t('tryAgain')}.
+            </Text>
+          </View>
+        ) : null}
+        {questions.map(question => (
+          <QuestionCard
+            key={question.id}
+            question={question}
+            selected={answers[question.id]}
+            onSelect={handleSelect}
+            disabled={submitting}
+            review={reviews[question.id]}
+          />
+        ))}
+        <SubmitButton pending={submitting} onPress={handleSubmit} />
+      </ScrollView>
+    </SurveyGate>
+  );
+}
 
 const styles = StyleSheet.create({
-  container: {
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  text: {
-    marginLeft: 6,
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 5,
-  },
-  body: {
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tempBody: {
-    backgroundColor: 'white',
-    borderRadius: 5,
+  banner: {
+    backgroundColor: colors.background,
+    borderRadius: radius.sm,
     padding: 5,
-    marginHorizontal: 8,
-    marginVertical: 3,
+    marginHorizontal: spacing.sm,
     marginTop: 6,
+    marginBottom: 3,
   },
-  btn: {
-    color: 'red',
-    fontSize: 18,
+  bannerText: {
+    color: colors.danger,
+    fontSize: fontSize.title,
     fontWeight: 'bold',
-  },
-  background: {
-    height: '100%',
-    width: '100%',
-    resizeMode: 'cover',
   },
 });

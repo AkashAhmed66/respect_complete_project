@@ -1,134 +1,81 @@
+import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import React, { useEffect, useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
-import axios from 'axios';
 import { useTranslation } from 'react-i18next';
+import type { Ticket } from '../types/models';
+import { colors, fontSize, radius, spacing } from '../theme';
+import StatusBadge from './ticket/StatusBadge';
+import { formatDateTime } from './ticket/formatDate';
 
-const AllTickets = (props : any) => {
-  const navigation = useNavigation();
-  const {t} = useTranslation();
-  const urlPref = 'https://infinitycsr.nbm-intl.com/public/images/';
-  let date = new Date();
-  const [count, setCount] = useState(1);
-  const handleClick = () => {
-      navigation.navigate("ViewTicketScreen", props.item);
-  };
-  useEffect(() => {
-    const fetch = async () => {
-        const url = 'https://infinitycsr.nbm-intl.com/public/api/ticket-responses/' + props.item.id;
-        const response = await axios.get(url);
-        var array = response.data;
-        const lastElement = array[array.length - 1];
-        if(props.item.status == 'closed'){
-            setCount(0);
-        } else {
-            if(lastElement.from == 'admin') setCount(1);
-        }
-    };
-    fetch();
-  }, []);
+interface Props {
+  ticket: Ticket;
+  onPress: (ticket: Ticket) => void;
+}
+
+function AllTickets({ ticket, onPress }: Props) {
+  const { t } = useTranslation();
+  const uri = ticket.imageUrl ?? undefined;
   return (
-    <Pressable style={styles.body} onPress={handleClick}>
-        <View style={(count == 0) ? styles.div : styles.div2}>
-            <View>
-                <Image style={styles.img} source={{ uri: urlPref + props.item.imageUrl }} />
-            </View>
-            <View style={styles.titles}>
-                <Text style={styles.title}>
-                    {props.item.title}
-                </Text>
-                <Text style={styles.title}>
-                    {t(props.item.topic)}
-                </Text>
-                <View style={styles.unreadCont}>
-                    <Text style={styles.date}>
-                        {date.getDate()}/{date.getMonth()}/{date.getFullYear()}
-                    </Text>
-                    {count == 1 && <View style={styles.unread}></View>}
-                </View>
-            </View>
-            <Text style={styles.bottomRightText}>{props.item.ticket_number}</Text>
-        </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${ticket.title} ${ticket.number}`.trim()}
+      style={styles.card}
+      onPress={() => onPress(ticket)}
+    >
+      {uri ? (
+        <Image style={styles.image} source={{ uri }} />
+      ) : (
+        <View style={styles.image} />
+      )}
+      <View style={styles.texts}>
+        <Text style={styles.title} numberOfLines={1}>
+          {ticket.title}
+        </Text>
+        {ticket.topic ? (
+          <Text style={styles.meta} numberOfLines={1}>
+            {t(ticket.topic)}
+          </Text>
+        ) : null}
+        <Text style={styles.meta}>{formatDateTime(ticket.createdAt)}</Text>
+        <StatusBadge status={ticket.status} />
+      </View>
+      <Text style={styles.number}>{ticket.number}</Text>
     </Pressable>
   );
-};
+}
 
-export default AllTickets;
+export default React.memo(AllTickets);
 
 const styles = StyleSheet.create({
-    div:{
-        height: 70,
-        width: '95%',
-        display: 'flex',
-        flexDirection: 'row',
-        marginVertical: 2,
-        marginHorizontal: 10,
-        backgroundColor: '#f5f5f5',
-        borderRadius: 15,
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOpacity: 0.1,
-        shadowRadius: 3.5,
-        position: 'relative',
-    },
-    div2:{
-        height: 70,
-        width: '95%',
-        display: 'flex',
-        flexDirection: 'row',
-        marginVertical: 2,
-        marginHorizontal: 10,
-        backgroundColor: '#f5f5f5',
-        borderRadius: 15,
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOpacity: 0.1,
-        shadowRadius: 3.5,
-        position: 'relative',
-    },
-    img:{
-        height: 64,
-        width: 90,
-        margin: 3,
-        borderRadius: 15,
-    },
-    body:{
-        height: 80,
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderRadius: 20,
-    },
-    titles:{
-        display: "flex",
-        flexDirection: "column",
-        marginLeft: 7,
-    },
-    title:{
-        color: 'black',
-    },
-    desc:{
-        color: 'black',
-        flex: 2,
-    },
-    date:{
-        color: 'black',
-    },
-    unread:{
-        height: 10,
-        width: 10,
-        borderRadius: 10,
-        backgroundColor: 'red',
-        marginLeft: 10,
-        marginTop: 6,
-    },
-    unreadCont:{
-        display: 'flex',
-        flexDirection: 'row',
-    },
-    bottomRightText:{
-        position: 'absolute',
-        bottom: 5,
-        right: 5,
-        color: 'black',
-    },
+  card: {
+    flexDirection: 'row',
+    minHeight: 80,
+    marginVertical: spacing.xs,
+    padding: spacing.xs,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    elevation: 3,
+    shadowColor: colors.text,
+    shadowOpacity: 0.1,
+    shadowRadius: 3.5,
+  },
+  image: {
+    width: 90,
+    borderRadius: radius.lg,
+    backgroundColor: colors.border,
+  },
+  texts: {
+    flex: 1,
+    marginStart: spacing.sm,
+    paddingEnd: spacing.sm,
+    justifyContent: 'center',
+  },
+  title: { color: colors.text, fontSize: fontSize.body, fontWeight: 'bold' },
+  meta: { color: colors.textMuted, fontSize: fontSize.caption },
+  number: {
+    position: 'absolute',
+    bottom: spacing.xs,
+    end: spacing.sm,
+    color: colors.textMuted,
+    fontSize: fontSize.caption,
+  },
 });

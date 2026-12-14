@@ -1,121 +1,58 @@
-import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import React, { useContext, useEffect, useState } from 'react'
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import messaging from '@react-native-firebase/messaging';
-import { useNavigation } from '@react-navigation/native'
+import React from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import Header_v2 from '../components/Header_v2'
-import Services from '../components/Services'
-import ChangeProfileContext from '../context/ChangeProfileContext';
+import Header from '../components/Header';
+import Services from '../components/Services';
+import { ScreenBackground } from '../components/ui';
+import { spacing } from '../theme';
+import type { HomeStackParamList } from '../navigation/types';
 
 const Homescreen = () => {
-  const [user, setUser] = useState('');
-  const navigation = useNavigation();
-  const [home, setHome] = useState(0);
-  const [notice, setNotice] = useState(10);
-  const [tips, settips] = useState(0);
-  const [ticket, setTicket] = useState(0);
-  const [more, setMore] = useState(0);
-  const [train, setTrain] = useState(0);
-  const [survey, setSurvey] = useState(0);
-  const [happy, setHappy] = useState(0);
-  const {t} = useTranslation();
-  const a = useContext(ChangeProfileContext);
-
-  useEffect(()=>{
-    a.updateCounter();
-  }, [])
-
-  messaging().onMessage(async remoteMessage => {
-    a.updateCounter();
-    
-  });
-  messaging().onNotificationOpenedApp(remoteMessage => {
-      if (remoteMessage) {
-        a.updateCounter();
-        
-        var data = JSON.parse(remoteMessage.data.item);
-        navigation.navigate(remoteMessage.data.screen, data);
-      }
-    }
-  );
-  messaging().getInitialNotification().then(remoteMessage => {
-    if (remoteMessage) {
-      
-      // Alert.alert('reached here');
-      var data = JSON.parse(remoteMessage.data.item);
-      navigation.navigate(remoteMessage.data.screen, data);
-    }
-  });
-  messaging().setBackgroundMessageHandler(async remoteMessage => {
-    if (remoteMessage) {
-      a.updateCounter()
-      
-
-      var data = JSON.parse(remoteMessage.data.item);
-      navigation.navigate(remoteMessage.data.screen, data);
-    }
-  });
-
-  useEffect(() => {
-    const loadStoredValue = async () => {
-      try {
-        const value = await AsyncStorage.getItem('user');
-        if (value !== null) {
-          const tmp = JSON.parse(value)
-          a.update(tmp);
-          await setUser(tmp);
-        }
-      } catch (e) {
-        console.error('Failed to load the data from storage');
-      }
-    };
-    loadStoredValue();
-  }, []);
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<HomeStackParamList, 'home'>>();
 
   return (
-    <ImageBackground 
-        source={require('../assets/images/background-image.jpg')} // Replace with your image path
-        style={styles.background}
-        >
-    <View>
-      <Pressable onPress={()=>{navigation.navigate('changeLanguageHome')}} style={styles.language}>
-        <Image style={styles.translate} source={require('../assets/images/translate.jpg')} />       
-      </Pressable>
-      <ScrollView>
-        <Header_v2 user={a.user}/>
+    <ScreenBackground>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom + spacing.lg,
+        }}
+      >
+        <View style={styles.languageRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('language')}
+            onPress={() => navigation.navigate('changeLanguage')}
+            style={styles.language}
+          >
+            <Image
+              style={styles.translate}
+              source={require('../assets/images/translate.jpg')}
+            />
+          </Pressable>
+        </View>
+        <Header />
         <Services />
-        {/* <Tips idCategory = {1}/> */}
       </ScrollView>
-    </View>
-    </ImageBackground>
-  )
-}
+    </ScreenBackground>
+  );
+};
 
-export default Homescreen
+export default Homescreen;
 
 const styles = StyleSheet.create({
-  text:{
-    fontWeight: "bold",
-    fontSize: 16,
-    marginTop: 5,
-    marginBottom: 7,
-    marginLeft: 8,
-    color: 'grey',
+  languageRow: { alignItems: 'flex-end', paddingHorizontal: spacing.md },
+  language: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  background: {
-    height: '100%',
-    width: '100%',
-    resizeMode: 'cover',
-  },
-  language:{
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    padding: 15,
-  },
-  translate:{
-    height: 35,
-    width: 35
-  }
-})
+  translate: { height: 35, width: 35 },
+});

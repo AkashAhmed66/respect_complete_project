@@ -1,70 +1,60 @@
-import { ImageBackground, StyleSheet, Text, View, Image, TouchableOpacity } from 'react-native'
-import React, { useTransition } from 'react'
-import { useTranslation } from 'react-i18next';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
+import { ScreenBackground } from '../components/ui';
+import type { TicketStackParamList } from '../navigation/types';
+import { colors, fontSize, radius, spacing } from '../theme';
 
-const TicketSubmitSuccess = () => {
-    const {t} = useTranslation();
-    const navigation = useNavigation();
-    return(
-        <ImageBackground 
-            source={require('../assets/images/background-image.jpg')} // Replace with your image path
-            style={styles.background}
+export default function TicketSubmitSuccess() {
+  const { t } = useTranslation();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<TicketStackParamList>>();
+  return (
+    <ScreenBackground>
+      <View style={styles.body}>
+        <Text style={styles.message} accessibilityRole="header">
+          {t('ticketSubmit')}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('ok')}
+          style={styles.button}
+          onPress={() => navigation.navigate('ticket')}
         >
-            <View style={styles.body}>
-                {/* <Image style={styles.image} source={require('../assets/images/cong.jpg')} /> */}
-                <Text style={styles.notfound}> {t('ticketSubmit')}...</Text>
-                <TouchableOpacity style={styles.button} onPress={()=>{navigation.navigate('ticket')}}>
-                    <Text style={styles.buttonText}>{t('ok')}</Text>
-                </TouchableOpacity>
-            </View>
-        </ImageBackground>
-    )
+          <Text style={styles.buttonText}>{t('ok')}</Text>
+        </Pressable>
+      </View>
+    </ScreenBackground>
+  );
 }
 
-export default TicketSubmitSuccess
-
 const styles = StyleSheet.create({
-    body:{
-        height: '100%',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    notfound:{
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: 20,
-        color: 'black',
-    },
-    background: {
-        height: '100%',
-        width: '100%',
-        resizeMode: 'cover',
-    },
-    image:{
-        height: 150,
-        width: '80%',
-        borderRadius: 15,
-        marginBottom: 10,
-        elevation: 3, 
-        shadowColor: '#000', 
-        shadowOpacity: 0.1,
-        shadowRadius: 3.5,
-    },
-    button: {
-        width: '70%', // Half of the screen width
-        backgroundColor:'#187dff',
-        padding: 10,
-        paddingHorizontal: 60,
-        borderRadius: 25,
-        alignItems: 'center',
-        justifyContent: 'center',
-        alignSelf: 'center', // Center horizontally
-        marginVertical: 20,
-    },
-    buttonText: {
-        color: '#FFF', 
-        fontSize: 16, 
-        fontWeight: 'bold',
-    },
-})
+  body: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  message: {
+    fontSize: fontSize.heading,
+    color: colors.text,
+    textAlign: 'center',
+  },
+  button: {
+    minWidth: '70%',
+    minHeight: 48,
+    marginVertical: spacing.xl,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonText: {
+    color: colors.background,
+    fontSize: fontSize.body,
+    fontWeight: 'bold',
+  },
+});

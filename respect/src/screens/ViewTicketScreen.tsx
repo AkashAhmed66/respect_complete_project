@@ -1,247 +1,197 @@
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  Image,
-  ImageBackground,
-  ScrollView,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
-import React, {useContext, useEffect, useState} from 'react';
-import axios from 'axios';
-import UserResponse from '../components/UserResponse';
-import AdminResponse from '../components/AdminResponse';
-import MIcon from 'react-native-vector-icons/MaterialIcons';
-import {useTranslation} from 'react-i18next';
-import ImageViewing from 'react-native-image-viewing';
-import messaging from '@react-native-firebase/messaging';
-import ChangeProfileContext from '../context/ChangeProfileContext';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
+import Icon from 'react-native-vector-icons/MaterialIcons';
+import { ErrorState, ScreenBackground, ScreenLoader } from '../components/ui';
+import MessageBubble from '../components/ticket/MessageBubble';
+import TicketHeader from '../components/ticket/TicketHeader';
+import { useTicketChat } from '../components/ticket/useTicketChat';
+import { usePushRefresh } from '../hooks/usePushRefresh';
+import type { TicketStackParamList } from '../navigation/types';
+import type { TicketMessage } from '../types/models';
+import { colors, radius, spacing } from '../theme';
 
-const ViewTicketScreen = ({route}) => {
-  const urlPref = 'https://infinitycsr.nbm-intl.com/public/';
-  const [responses, setResponses] = useState([]);
+type Props = NativeStackScreenProps<TicketStackParamList, 'ViewTicketScreen'>;
+
+export default function ViewTicketScreen({ route }: Props) {
+  const { t } = useTranslation();
+  const {
+    ticket,
+    messages,
+    loading,
+    loadError,
+    sending,
+    closed,
+    reload,
+    poll,
+    send,
+  } = useTicketChat(route.params);
   const [reply, setReply] = useState('');
-  const [reRender, setReRender] = useState(true);
-  const {t} = useTranslation();
-  const [isImageViewerVisible, setImageViewerVisible] = useState(false);
-  const a = useContext(ChangeProfileContext);
-  
-  const handleSubmit = async () => {
-    try {
-      const url =
-        'https://infinitycsr.nbm-intl.com/public/api/ticket-responses';
-      const postData = {
-        response: reply,
-        ticket_id: route.params.id,
-      };
-      const response = await axios.post(url, postData);
-      setReply('');
-      setReRender(!reRender);
-    } catch (error) {
-      console.log(error);
-    }
-  };
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const url =
-          'https://infinitycsr.nbm-intl.com/public/api/ticket-responses/' +
-          route.params.id;
-        const response = await axios.get(url);
-        setResponses(response.data);
-      } catch (err) {
-        console.log(err);
-      }
-    };
-    fetchData();
-  }, [reRender]);
+  const listRef = useRef<FlatList<TicketMessage>>(null);
 
-  messaging().onMessage(async remoteMessage => {
-    a.updateCounter();
-    
+  // A push means something new arrived: append only the messages after the last one we have.
+  usePushRefresh(() => {
+    poll();
   });
-  messaging().onNotificationOpenedApp(remoteMessage => {
-    if (remoteMessage) {
-      setReRender(!reRender);
-      a.updateCounter();
-      
-    }
-  });
-  messaging().setBackgroundMessageHandler(async remoteMessage => {
-    console.log('ticketScreen');
-    setReRender(!reRender);
-    a.updateCounter();
-    
-  });
-  messaging()
-    .getInitialNotification()
-    .then(remoteMessage => {
-      a.updateCounter();
-      
-      if (remoteMessage) {
-        setReRender(!reRender);
-      }
-    });
-  return (
-    <ImageBackground
-      source={require('../assets/images/background-image.jpg')} // Replace with your image path
-      style={styles.background}>
-      <ScrollView style={{margin: 8}} keyboardShouldPersistTaps="handled">
-        <View style={styles.ticket}>
-          <TouchableOpacity onPress={() => setImageViewerVisible(true)}>
-            <Image
-              style={styles.img}
-              source={{uri: urlPref + route.params.imageUrl}}
-            />
-          </TouchableOpacity>
-          <Text style={styles.ticketNumber}>Ticket Number: {route.params.ticket_number}</Text>
 
-          {/* Image Viewer Modal */}
-          <ImageViewing
-            images={[{uri: urlPref + route.params.imageUrl}]}
-            imageIndex={0}
-            visible={isImageViewerVisible}
-            onRequestClose={() => setImageViewerVisible(false)}
-          />
-          <View style={styles.body}>
-            <Text style={styles.title}>{route.params.title}</Text>
-          </View>
-          <Text style={styles.detail}>{route.params.details}</Text>
-        </View>
-        <View style={styles.responses}>
-          <Text style={styles.responseText}> {t('response')} </Text>
-          {responses.map((response, index) =>
-            response.from == 'user' ? (
-              <UserResponse response={response} />
-            ) : (
-              <AdminResponse response={response} index={index} />
-            ),
-          )}
-          {route.params.status == 'open' ? (
-            <View style={styles.reply}>
-              <TextInput
-                placeholder={t('response')}
-                value={reply}
-                placeholderTextColor="rgba(0,0,0,0.5)"
-                onChangeText={text => {
-                  setReply(text);
-                }}
-                style={styles.titleInput}
-              />
-              <TouchableOpacity
-                onPress={handleSubmit}
-                style={styles.submitButton}>
-                <Text style={styles.submitText}>
-                  <MIcon name="send" size={18} />
-                </Text>
-              </TouchableOpacity>
-            </View>
-          ) : null}
-        </View>
-      </ScrollView>
-    </ImageBackground>
+  const byId = useMemo(
+    () => new Map(messages.map(m => [String(m.id), m])),
+    [messages],
   );
-};
+  const text = reply.trim();
+  const canSend = text.length > 0 && !sending;
 
-export default ViewTicketScreen;
+  const handleSend = useCallback(async () => {
+    if (!canSend) {
+      return;
+    }
+    const result = await send(text);
+    if (result === true) {
+      setReply('');
+    } else if (result.code === 'ticket_closed') {
+      // The composer is replaced by the closed notice.
+    } else if (result.kind === 'network') {
+      Alert.alert(t('networkError'));
+    } else {
+      Alert.alert(
+        t(
+          result.kind === 'rateLimited'
+            ? 'tooManyAttempts'
+            : 'ticketSendFailed',
+        ),
+      );
+    }
+  }, [canSend, send, t, text]);
+
+  if (loading) {
+    return (
+      <ScreenBackground>
+        <ScreenLoader />
+      </ScreenBackground>
+    );
+  }
+  if (loadError && messages.length === 0) {
+    return (
+      <ScreenBackground>
+        <ErrorState
+          message={
+            loadError === 'network' ? t('networkError') : t('errorLoading')
+          }
+          onRetry={reload}
+        />
+      </ScreenBackground>
+    );
+  }
+
+  return (
+    <ScreenBackground>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <FlatList
+          ref={listRef}
+          data={messages}
+          keyExtractor={m => String(m.id)}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.list}
+          ListHeaderComponent={<TicketHeader ticket={ticket} />}
+          onContentSizeChange={() =>
+            listRef.current?.scrollToEnd({ animated: true })
+          }
+          renderItem={({ item, index }) => (
+            <MessageBubble
+              message={item}
+              replyTo={
+                item.replyToId != null
+                  ? byId.get(String(item.replyToId))
+                  : undefined
+              }
+              showAutoReply={index === 0 && item.sender === 'admin'}
+            />
+          )}
+        />
+        {closed ? (
+          <Text style={styles.closed}>{t('ticketClosedNotice')}</Text>
+        ) : (
+          <View style={styles.composer}>
+            <TextInput
+              placeholder={t('response')}
+              placeholderTextColor="rgba(0,0,0,0.5)"
+              value={reply}
+              onChangeText={setReply}
+              editable={!sending}
+              multiline
+              maxLength={1000}
+              style={styles.input}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('ticketSend')}
+              accessibilityState={{ disabled: !canSend, busy: sending }}
+              disabled={!canSend}
+              onPress={handleSend}
+              style={[styles.send, !canSend && styles.sendDisabled]}
+            >
+              {sending ? (
+                <ActivityIndicator color={colors.background} />
+              ) : (
+                <Icon name="send" size={20} color={colors.background} />
+              )}
+            </Pressable>
+          </View>
+        )}
+      </KeyboardAvoidingView>
+    </ScreenBackground>
+  );
+}
 
 const styles = StyleSheet.create({
-  body: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ticketNumber: {
-    color: 'black',
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginVertical: 2,
-},
-  img: {
-    height: 300,
-    width: '100%',
-    margin: 3,
-    borderRadius: 8,
-  },
-  title: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    color: 'black',
-    fontSize: 25,
-    backgroundColor: '#f5f5f5',
-    width: '100%',
-    borderRadius: 15,
-    textAlign: 'center',
-    marginBottom: 5,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 3.5,
-  },
-  detail: {
-    fontSize: 16,
-    justifyContent: 'space-evenly',
-    color: 'black',
-    backgroundColor: '#f5f5f5',
-    width: '100%',
-    borderRadius: 15,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 3.5,
-    padding: 10,
-  },
-  ticket: {
-    marginBottom: 5,
-    borderRadius: 8,
-    padding: 5,
-  },
-  responses: {
+  flex: { flex: 1 },
+  list: { padding: spacing.sm, paddingBottom: spacing.lg },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    padding: spacing.sm,
     backgroundColor: '#b9c7f4',
-    borderRadius: 15,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 3.5,
-    padding: 8,
   },
-  responseText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 3,
-    position: 'relative',
-    right: 5,
-    padding: 5,
-    color: 'black',
-  },
-  titleInput: {
-    flex: 1, // Take up the remaining space
-    padding: 5,
+  input: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 120,
+    paddingHorizontal: spacing.md,
     borderWidth: 1,
     borderColor: 'gray',
-    borderRadius: 5,
-    marginRight: 5,
+    borderRadius: radius.sm,
+    marginEnd: spacing.sm,
     backgroundColor: '#e2e9ff',
-    color: 'black',
+    color: colors.text,
   },
-  reply: {
-    flexDirection: 'row',
-    alignItems: 'center', // Vertically align the items
-    padding: 5,
-  },
-  submitButton: {
+  send: {
+    width: 48,
+    height: 44,
+    borderRadius: radius.sm,
     backgroundColor: '#4940db',
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-    borderRadius: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  submitText: {
-    color: 'white',
+  sendDisabled: { opacity: 0.5 },
+  closed: {
+    padding: spacing.md,
     textAlign: 'center',
-  },
-  background: {
-    height: '100%',
-    width: '100%',
-    resizeMode: 'cover',
+    color: colors.text,
+    backgroundColor: '#b9c7f4',
   },
 });

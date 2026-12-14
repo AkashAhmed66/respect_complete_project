@@ -1,31 +1,17 @@
-import { StyleSheet, Text, View } from 'react-native'
-import React, { useContext, useEffect } from 'react'
-import Surveys from '../components/Surveys'
-import HappySurveys from '../components/HappySurveys'
-import { useNavigation } from '@react-navigation/native'
-import ChangeProfileContext from '../context/ChangeProfileContext'
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import React, { useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useNotificationCounts } from '../context/NotificationCountsContext';
+import HappySurveys from '../components/HappySurveys';
 
-const HappySurvey = () => {
-  const navigation = useNavigation();
-  const a = useContext(ChangeProfileContext)
+/** The satisfaction surveys list; opening it clears the survey badge. */
+export default function HappySurvey() {
+  const { flush } = useNotificationCounts();
 
-  useEffect(() => {
-    const unsubscribe = navigation.addListener('focus', async () => {
-      navigation.setOptions({ tabBarBadge: null });
-      await AsyncStorage.setItem('ticket', JSON.stringify(0));
-      a.flushCounter('survey_count')
-    });
-    return unsubscribe;
-  }, [navigation]);
-  
-  return (
-    <View>
-      <HappySurveys />
-    </View>
-  )
+  useFocusEffect(
+    useCallback(() => {
+      flush('survey');
+    }, [flush]),
+  );
+
+  return <HappySurveys />;
 }
-
-export default HappySurvey
-
-const styles = StyleSheet.create({})
