@@ -2,18 +2,20 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\VisibleToUser;
 use Illuminate\Database\Eloquent\Model;
 
 class Notice extends Model
 {
-    use HasFactory;
+    use VisibleToUser;
+
     protected $table = 'notices';
-    protected $fillable = [
-        'title',
-        'description',
-        'date',
-        'imageUrl',
-        'author'
-    ];
+
+    // Read-only here: the admin dashboard owns writes to this table.
+    protected $guarded = ['*'];
+
+    protected function casts(): array
+    {
+        return ['factory_id' => 'integer'];
+    }
 }

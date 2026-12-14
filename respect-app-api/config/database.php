@@ -54,6 +54,13 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // Read replicas: set DB_READ_HOST (comma separated) to send SELECTs there. 'sticky' makes a request
+            // that just wrote read from the primary, so users never see stale data right after a write.
+            ...(env('DB_READ_HOST') ? [
+                'read' => ['host' => array_map('trim', explode(',', env('DB_READ_HOST')))],
+                'write' => ['host' => [env('DB_HOST', '127.0.0.1')]],
+                'sticky' => true,
+            ] : []),
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],

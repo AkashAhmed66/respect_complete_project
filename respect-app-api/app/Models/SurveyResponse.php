@@ -2,18 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/** One recorded answer to a quiz question. */
 class SurveyResponse extends Model
 {
-    use HasFactory;
     protected $table = 'survey_responses';
-    protected $fillable = [
-        'user_id',
-        'factory_id',
-        'question_id',
-        'survey_id',
-        'answer'
-    ];
+
+    protected $fillable = ['user_id', 'factory_id', 'survey_id', 'question_id', 'answer'];
 }

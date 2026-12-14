@@ -2,22 +2,26 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\VisibleToUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** A quiz ("Quiz & Learn"). */
 class Survey extends Model
 {
-    use HasFactory;
+    use VisibleToUser;
+
     protected $table = 'surveys';
-    protected $fillable = [
-        'title',
-        'date',
-        'imageUrl',
-        'author',
-    ];
+
+    protected $guarded = ['*'];
+
+    protected function casts(): array
+    {
+        return ['factory_id' => 'integer'];
+    }
+
     public function questions(): HasMany
     {
-        return $this->hasMany(Question::class, 'surveyId');
+        return $this->hasMany(Question::class, 'surveyId')->orderBy('id');
     }
 }

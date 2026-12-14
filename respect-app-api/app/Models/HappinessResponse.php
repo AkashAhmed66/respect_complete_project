@@ -2,17 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/** One recorded answer to a satisfaction-survey question. */
 class HappinessResponse extends Model
 {
-    use HasFactory;
     protected $table = 'happiness_responses';
-    protected $fillable = [
-        'user_id',
-        'happiness_reason',
-        'happiness_level',
-        'detail'
-    ];
+
+    protected $fillable = ['user_id', 'factory_id', 'survey_id', 'question_id', 'answer'];
 }

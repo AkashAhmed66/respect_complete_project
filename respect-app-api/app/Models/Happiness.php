@@ -2,18 +2,26 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\VisibleToUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** A satisfaction ("happiness") survey. */
 class Happiness extends Model
 {
-    use HasFactory;
+    use VisibleToUser;
+
     protected $table = 'happiness';
 
-    public function happyQuestions(): HasMany
+    protected $guarded = ['*'];
+
+    protected function casts(): array
     {
-        return $this->hasMany(HappyQuestions::class, 'happy_id');
+        return ['factory_id' => 'integer'];
     }
 
+    public function questions(): HasMany
+    {
+        return $this->hasMany(HappyQuestion::class, 'happy_id')->orderBy('id');
+    }
 }
