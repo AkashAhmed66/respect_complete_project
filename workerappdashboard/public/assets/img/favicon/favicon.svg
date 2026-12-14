@@ -1,0 +1,11 @@
+  <svg width="120" height="120" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <!-- Main vertical stroke of "R" -->
+    <rect x="10" y="10" width="20" height="80" fill="#666cff" />
+    <rect x="10" y="0" width="25" height="20" fill="#666cff" />  
+    <!-- Curved part of "R" -->
+    <path d="M30 10 Q70 10, 30 40 T30 70" fill="none" stroke="#666cff" stroke-width="20" />
+    <path d="M30 10 Q70 10, 30 40 T30 70" fill="none" stroke="" stroke-width="20" />
+    
+    <!-- Diagonal leg of "R" -->
+    <path d="M30 50 L80 90" stroke="#666cff" stroke-width="20" stroke-linecap="round" />
+  </svg>

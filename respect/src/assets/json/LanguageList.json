@@ -1,0 +1,42 @@
+[
+    {
+        "id": "1",
+        "name": "english",
+        "nativename": "en"
+    },
+    {
+        "id": "2",
+        "name": "bangla",
+        "nativename": "bn"
+    },
+    {
+        "id": "3",
+        "name": "hindi",
+        "nativename": "hi"
+    },
+    {
+        "id": "4",
+        "name": "urdu",
+        "nativename": "ud"
+    },
+    {
+        "id": "5",
+        "name": "sinhala",
+        "nativename": "sl"
+    },
+    {
+        "id": "6",
+        "name": "chinese",
+        "nativename": "cn"
+    },
+    {
+        "id": "7",
+        "name": "vietnamese",
+        "nativename": "vm"
+    },
+    {
+        "id": "8",
+        "name": "khmer",
+        "nativename": "kr"
+    }
+]

@@ -1,0 +1,37 @@
+{
+    "questions": [
+        {
+            "question": "আপনি আপনার সুপারভাইজার / লাইন ম্যানেজার এর ব্যবহারে কতটুকু সন্তুষ্ট? (How satisfied are you with your supervisor's behaviour?)",
+            "option1": "খুব সন্তুষ্ট (very satisfied)",
+            "option2": "সন্তুষ্ট (satisfied)",
+            "option3": "নিরপেক্ষ (neutral)",
+            "option4": "অসন্তুষ্ট (dissatisfied)",
+            "option5": "খুবই অসন্তুষ্ট (very dissatisfied) "
+        },
+        {
+            "question": "আপনি আপনার প্রতিষ্ঠানের কর্ম ঘন্টা (working hour) নিয়ে কতটুকু সন্তুষ্ট? (How satisfied are you with the factory's working hours?)",
+            "option1": "খুব সন্তুষ্ট (very satisfied)",
+            "option2": "সন্তুষ্ট (satisfied)",
+            "option3": "নিরপেক্ষ (neutral)",
+            "option4": "অসন্তুষ্ট (dissatisfied)",
+            "option5": "খুবই অসন্তুষ্ট (very dissatisfied) "
+        },
+        {
+            "question": "আপনি আপনার প্রতিষ্ঠানের প্রদেয় বেতন ভাতাদি ও সুযোগ সুবিধা নিয়ে কতটুকু সন্তুষ্ট? (How satisfied are you with the wages and benefits?)",
+            "option1": "খুব সন্তুষ্ট (very satisfied)",
+            "option2": "সন্তুষ্ট (satisfied)",
+            "option3": "নিরপেক্ষ (neutral)",
+            "option4": "অসন্তুষ্ট (dissatisfied)",
+            "option5": "খুবই অসন্তুষ্ট (very dissatisfied) "
+        },
+        {
+            "question": "আপনি আপনার প্রতিষ্ঠানের উপর সার্বিকভাবে কতটুকু সন্তুষ্ট? (How satisfied are you overall with the organization?)",
+            "option1": "খুব সন্তুষ্ট (very satisfied)",
+            "option2": "সন্তুষ্ট (satisfied)",
+            "option3": "নিরপেক্ষ (neutral)",
+            "option4": "অসন্তুষ্ট (dissatisfied)",
+            "option5": "খুবই অসন্তুষ্ট (very dissatisfied) "
+        }     
+    ]
+}
+  

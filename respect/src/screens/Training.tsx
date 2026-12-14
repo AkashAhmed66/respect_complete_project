@@ -1,0 +1,29 @@
+import { StyleSheet, Text, View } from 'react-native'
+import React, { useContext, useEffect } from 'react'
+import Trainings from '../components/Trainings'
+import { useNavigation } from '@react-navigation/native';
+import ChangeProfileContext from '../context/ChangeProfileContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const Training = () => {
+  const navigation = useNavigation();
+  const a = useContext(ChangeProfileContext)
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', async () => {
+      navigation.setOptions({ tabBarBadge: null });
+      await AsyncStorage.setItem('ticket', JSON.stringify(0));
+      a.flushCounter('training_count')
+    });
+    return unsubscribe;
+  }, [navigation]);
+  return (
+    <View>
+        <Trainings />
+    </View>
+  )
+}
+
+export default Training
+
+const styles = StyleSheet.create({})
