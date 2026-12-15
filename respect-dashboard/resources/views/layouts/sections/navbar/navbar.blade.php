@@ -50,7 +50,7 @@ $navbarDetached = ($navbarDetached ?? '');
           <div class="navbar-nav align-items-center">
             <div class="nav-item d-flex align-items-center gap-2 text-truncate">
               <i class="ri-building-2-line ri-20px text-body-secondary" aria-hidden="true"></i>
-              <span class="fw-medium text-heading text-truncate">{{ $navContext->factory()?->name ?? ($navContext->isPlatform() ? 'All factories' : 'No factory selected') }}</span>
+              <span class="fw-medium text-heading text-truncate">{{ $navContext->factory()?->name ?? ($navContext->isPlatform() ? 'All Factories' : 'No factory selected') }}</span>
               @if ($navContext->canSwitchFactories())
                 <a href="{{ route('factory-brand-management') }}" class="btn btn-sm btn-text-primary ms-1 d-none d-sm-inline-flex">Switch</a>
               @endif

@@ -111,4 +111,36 @@ class FactorySwitchingTest extends TestCase
 
         $this->actingAs($this->factoryAdmin)->get('/dashboard/analytics')->assertDontSee('Back to super admin');
     }
+
+    public function test_the_chooser_and_the_tutorial_use_the_standard_layout_without_a_factories_menu_item(): void
+    {
+        $this->actingAs($this->superAdmin)->get('/factory-brand-management');
+
+        $this->actingAs($this->superAdmin->fresh())->get('/dashboard/analytics')
+            ->assertOk()
+            ->assertSee('layout-menu', false)
+            ->assertSee('layout-navbar', false)
+            ->assertSee('Choose a factory')
+            ->assertDontSee('ri-list-check', false);
+
+        $this->actingAs($this->superAdmin->fresh())->get('/tutorial')
+            ->assertOk()
+            ->assertSee('layout-menu', false)
+            ->assertSee('Tutorial')
+            ->assertDontSee('href="'.url('tutorial').'" class="menu-link" target="_blank"', false);
+    }
+
+    public function test_the_tutorial_needs_a_sign_in(): void
+    {
+        $this->get('/tutorial')->assertRedirect(route('login'));
+    }
+
+    public function test_a_brand_choosing_a_factory_sees_no_factory_scoped_menu_items(): void
+    {
+        $this->actingAs($this->brand)->get('/dashboard/analytics')
+            ->assertOk()
+            ->assertSee('Choose a factory')
+            ->assertDontSee('notice-management', false)
+            ->assertDontSee('ticket-management', false);
+    }
 }

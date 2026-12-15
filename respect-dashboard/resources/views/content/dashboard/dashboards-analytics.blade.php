@@ -35,7 +35,7 @@ $configData = Helper::appClasses();
   <!-- Welcome Card -->
     @php
       $context = app(\App\Support\Tenancy\FactoryContext::class);
-      $scopeName = $currentFactory?->name ?? 'All factories';
+      $scopeName = $currentFactory?->name ?? 'All Factories';
     @endphp
     <div class="col-md-12 col-xxl-8">
       <div class="card h-100">
@@ -117,7 +117,7 @@ $configData = Helper::appClasses();
   <!--/ Sessions line chart -->
 
   <!-- Total Transactions & Report Chart -->
-  
+
   <!--/ Total Transactions & Report Chart -->
 
   <!-- Anouncement Chart -->

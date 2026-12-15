@@ -36,9 +36,8 @@ use App\Http\Controllers\People\EmployeeController;
 use App\Http\Controllers\People\FactoryAdminController;
 use App\Http\Controllers\People\UserController;
 use App\Http\Controllers\Tools\QrCodeController;
+use App\Http\Controllers\Tools\TutorialController;
 use Illuminate\Support\Facades\Route;
-
-Route::view('/tutorial', 'tutorial')->name('turotial');
 
 // The root address: the dashboard when signed in, the sign-in page otherwise. Redirecting (instead of serving the
 // page here) gives the dashboard a single address, so the sidebar's "Dashboard" item is marked active.
@@ -206,6 +205,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     Route::delete('/ticket-list/{id}', [GrievanceController::class, 'destroy'])->middleware(['grievances', 'can:grievances.delete'])->name('ticket-list.destroy');
 
     // Tools.
+    Route::get('/tutorial', TutorialController::class)->name('tutorial');
     Route::get('/qr-code', QrCodeController::class)->middleware('can:qr-code.view')->name('qr-code');
 
     // Roles & permissions.

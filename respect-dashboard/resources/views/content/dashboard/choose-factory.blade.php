@@ -1,18 +1,11 @@
 @php
   use Illuminate\Support\Facades\Crypt;
-  $customizerHidden = 'customizer-hide';
-  $user = auth()->user();
+  use Illuminate\Support\Str;
 @endphp
 
-@extends('layouts/blankLayout')
+@extends('layouts/layoutMaster')
 
 @section('title', 'Choose a factory')
-
-@section('page-style')
-  @vite([
-    'resources/assets/vendor/scss/pages/respect-entry.scss'
-  ])
-@endsection
 
 @section('page-script')
   <script>
@@ -39,103 +32,84 @@
 @endsection
 
 @section('content')
-  <div class="rx-entry">
-    <header class="rx-topbar">
-      <a href="{{ url('/') }}" class="rx-wordmark">
-        <span class="app-brand-logo">@include('_partials.macros', ['width' => 25, 'withbg' => 'var(--bs-primary)'])</span>
-        <span>{{ config('variables.templateName') }}</span>
-      </a>
-
-      <div class="rx-topbar-actions">
-        @if ($canOpenPlatform)
-          <a href="{{ route('super.admin') }}" class="btn btn-sm btn-label-primary">
-            <i class="ri-arrow-left-line me-1" aria-hidden="true"></i>Back to super admin
-          </a>
-        @elseif ($canGoBack)
-          <a href="{{ route('factory-back') }}" class="btn btn-sm btn-label-primary">
-            <i class="ri-arrow-left-line me-1" aria-hidden="true"></i>Back to dashboard
-          </a>
-        @endif
-        <div class="rx-user">
-          <div>
-            <strong>{{ $user->name }}</strong>
-            <span>{{ $user->role?->name ?? 'User' }}</span>
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-4 mb-6">
+    <div class="rx-head-text">
+      <h4 class="mb-1">Choose a factory</h4>
+      <p class="mb-0 text-body-secondary">Open a factory to manage its content and see its reports. You can switch again from the top bar.</p>
+    </div>
+    <div class="d-flex flex-nowrap align-items-center gap-3 flex-shrink-0">
+      @if ($factories->count() > 1)
+        <div class="rx-search-box">
+          <label for="factory-search" class="visually-hidden">Search factories</label>
+          <div class="input-group input-group-merge">
+            <span class="input-group-text"><i class="ri-search-line" aria-hidden="true"></i></span>
+            <input type="search" id="factory-search" class="form-control" placeholder="Search by name or location" autocomplete="off">
           </div>
-          <form method="POST" action="{{ route('logout') }}" class="m-0">
-            @csrf
-            <button type="submit" class="btn btn-sm btn-outline-secondary">
-              <i class="ri-logout-box-r-line me-1" aria-hidden="true"></i>Sign out
-            </button>
-          </form>
         </div>
-      </div>
-    </header>
-
-    <main class="rx-chooser">
-      <div class="rx-chooser-head">
-        <div>
-          <h1>Choose a factory</h1>
-          <p>Open a factory to manage its content and see its reports. You can switch again from the dashboard.</p>
-        </div>
-        @if ($factories->count() > 1)
-          <div class="rx-search">
-            <label for="factory-search" class="visually-hidden">Search factories</label>
-            <div class="input-group input-group-merge">
-              <span class="input-group-text"><i class="ri-search-line" aria-hidden="true"></i></span>
-              <input type="search" id="factory-search" class="form-control" placeholder="Search by name or location" autocomplete="off">
-            </div>
-          </div>
-        @endif
-      </div>
-
+      @endif
       @if ($canOpenPlatform)
-        <a href="{{ route('super.admin') }}" class="rx-platform">
-          <svg class="rx-platform-thread" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
-            <path class="rx-stitch rx-stitch-draw" d="M0 80 C 90 20, 180 110, 300 30" />
-          </svg>
-          <div class="position-relative">
-            <h2>Platform overview</h2>
-            <p>Figures and content across all {{ $factories->count() }} factories, and the factory and brand settings.</p>
-          </div>
-          <i class="ri-arrow-right-line" aria-hidden="true"></i>
+        <a href="{{ route('super.admin') }}" class="btn btn-label-primary text-nowrap">
+          <i class="ri-arrow-left-line me-1" aria-hidden="true"></i>Back to super admin
+        </a>
+      @elseif ($canGoBack)
+        <a href="{{ route('factory-back') }}" class="btn btn-label-primary text-nowrap">
+          <i class="ri-arrow-left-line me-1" aria-hidden="true"></i>Back to dashboard
         </a>
       @endif
-
-      @if ($factories->isEmpty())
-        <div class="rx-empty">
-          <h2>No factories assigned yet</h2>
-          <p>Ask a Respect administrator to assign a factory to your account, then sign in again.</p>
-        </div>
-      @else
-        <div class="rx-factory-grid">
-          @foreach ($factories as $factory)
-            <a href="{{ route('brand.setFactoryId', Crypt::encryptString($factory->id)) }}"
-               class="rx-factory"
-               data-factory-search="{{ \Illuminate\Support\Str::lower($factory->name.' '.$factory->location) }}">
-              <img src="{{ $factory->imageUrl ? asset('images/'.$factory->imageUrl) : asset('images/factory.jpg') }}" alt="" loading="lazy">
-              <div class="rx-factory-body">
-                <h3>{{ $factory->name }}</h3>
-                <span class="rx-factory-meta">
-                  <i class="ri-map-pin-line" aria-hidden="true"></i>
-                  {{ $factory->location ?: 'No location given' }}
-                </span>
-                <div class="rx-factory-foot">
-                  @if ((int) $factory->suspand === 1)
-                    <span class="badge bg-label-danger">Suspended</span>
-                  @else
-                    <span class="rx-factory-workers">{{ number_format((int) $factory->number_of_workers) }} workers</span>
-                  @endif
-                  <span>Open <i class="ri-arrow-right-s-line" aria-hidden="true"></i></span>
-                </div>
-              </div>
-            </a>
-          @endforeach
-        </div>
-        <div id="factory-no-match" class="rx-empty mt-4" hidden>
-          <h2>No factory matches "<span id="factory-no-match-term"></span>"</h2>
-          <p>Check the spelling, or search by location instead.</p>
-        </div>
-      @endif
-    </main>
+    </div>
   </div>
+
+  @if ($canOpenPlatform)
+    <a href="{{ route('super.admin') }}" class="card bg-label-primary mb-6 text-decoration-none rx-card-link">
+      <div class="card-body d-flex align-items-center justify-content-between gap-4">
+        <div class="d-flex align-items-center gap-4">
+          <span class="avatar avatar-lg"><span class="avatar-initial rounded bg-primary"><i class="ri-global-line ri-24px"></i></span></span>
+          <div>
+            <h5 class="mb-1 text-heading">Platform overview</h5>
+            <p class="mb-0 text-body">Figures and content across all {{ $factories->count() }} factories, and the factory and brand settings.</p>
+          </div>
+        </div>
+        <i class="ri-arrow-right-line ri-24px text-primary" aria-hidden="true"></i>
+      </div>
+    </a>
+  @endif
+
+  @if ($factories->isEmpty())
+    <div class="card">
+      <div class="card-body text-center py-10">
+        <h5 class="mb-1">No factories assigned yet</h5>
+        <p class="mb-0 text-body-secondary">Ask a Respect administrator to assign a factory to your account, then sign in again.</p>
+      </div>
+    </div>
+  @else
+    <div class="row g-6">
+      @foreach ($factories as $factory)
+        <div class="col-xl-3 col-lg-4 col-md-6" data-factory-search="{{ Str::lower($factory->name.' '.$factory->location) }}">
+          <a href="{{ route('brand.setFactoryId', Crypt::encryptString($factory->id)) }}" class="card h-100 text-decoration-none rx-card-link">
+            <img class="card-img-top rx-factory-image" src="{{ $factory->imageUrl ? asset('images/'.$factory->imageUrl) : asset('images/factory.jpg') }}" alt="" loading="lazy">
+            <div class="card-body d-flex flex-column">
+              <h5 class="mb-1 text-heading">{{ $factory->name }}</h5>
+              <span class="text-body-secondary mb-4">
+                <i class="ri-map-pin-line me-1" aria-hidden="true"></i>{{ $factory->location ?: 'No location given' }}
+              </span>
+              <div class="d-flex align-items-center justify-content-between mt-auto">
+                @if ((int) $factory->suspand === 1)
+                  <span class="badge bg-label-danger">Suspended</span>
+                @else
+                  <span class="text-body-secondary">{{ number_format((int) $factory->number_of_workers) }} workers</span>
+                @endif
+                <span class="text-primary fw-medium">Open<i class="ri-arrow-right-s-line" aria-hidden="true"></i></span>
+              </div>
+            </div>
+          </a>
+        </div>
+      @endforeach
+    </div>
+    <div id="factory-no-match" class="card mt-6" hidden>
+      <div class="card-body text-center py-10">
+        <h5 class="mb-1">No factory matches "<span id="factory-no-match-term"></span>"</h5>
+        <p class="mb-0 text-body-secondary">Check the spelling, or search by location instead.</p>
+      </div>
+    </div>
+  @endif
 @endsection

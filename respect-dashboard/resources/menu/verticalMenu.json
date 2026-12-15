@@ -12,14 +12,16 @@
       "name": "Notice",
       "icon": "menu-icon tf-icons ri-notification-line",
       "slug": "notice-management",
-      "permission": "notices.view"
+      "permission": "notices.view",
+      "context": "scoped"
     },
     {
       "url": "tips-management",
       "name": "Tips",
       "icon": "menu-icon tf-icons ri-graduation-cap-line",
       "slug": "tips-management",
-      "permission": "tips.view"
+      "permission": "tips.view",
+      "context": "scoped"
     },
     {
       "url": "survey-management",
@@ -29,7 +31,8 @@
         "survey-management",
         "question-other"
       ],
-      "permission": "quizzes.view"
+      "permission": "quizzes.view",
+      "context": "scoped"
     },
     {
       "url": "ticket-management",
@@ -40,14 +43,16 @@
         "app-chat"
       ],
       "feature": "grievances",
-      "permission": "grievances.view"
+      "permission": "grievances.view",
+      "context": "scoped"
     },
     {
       "url": "training-management",
       "name": "Training",
       "icon": "menu-icon tf-icons ri-presentation-line",
       "slug": "training-management",
-      "permission": "trainings.view"
+      "permission": "trainings.view",
+      "context": "scoped"
     },
     {
       "url": "happiness-management",
@@ -58,7 +63,8 @@
         "happy-question-management",
         "survey-report"
       ],
-      "permission": "surveys.view"
+      "permission": "surveys.view",
+      "context": "scoped"
     },
     {
       "url": "factory-management",
@@ -94,16 +100,6 @@
       "icon": "menu-icon tf-icons ri-shake-hands-line",
       "slug": "brand-management",
       "permission": "brands.view"
-    },
-    {
-      "url": "factory-brand-management",
-      "name": "Factories",
-      "icon": "menu-icon tf-icons ri-list-check",
-      "slug": "factory-brand-management",
-      "permission": [
-        "factories.access-all",
-        "factories.access-assigned"
-      ]
     },
     {
       "url": "roles",

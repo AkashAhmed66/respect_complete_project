@@ -10,7 +10,8 @@ use App\Support\Tenancy\FactoryContext;
  * Each item may declare:
  *   "permission": "notices.view" or ["a", "b"] (any of them)
  *   "feature":    "grievances" (hidden while the current factory has Ticket Access off, except for super admins)
- *   "context":    "factory" (only inside a factory) or "platform" (only in the platform-wide view)
+ *   "context":    "factory" (only inside a factory), "platform" (only in the platform-wide view) or
+ *                 "scoped" (needs a factory or the platform view; hidden while a brand has not chosen a factory)
  */
 class Menu
 {
@@ -41,6 +42,7 @@ class Menu
         return match ($item->context ?? null) {
             'factory' => (int) $this->context->id() > 0,
             'platform' => $this->context->isPlatform(),
+            'scoped' => $this->context->id() !== null,
             default => true,
         };
     }
