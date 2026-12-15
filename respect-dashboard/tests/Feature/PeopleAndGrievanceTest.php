@@ -143,7 +143,7 @@ class PeopleAndGrievanceTest extends TestCase
     {
         $this->actingAs($this->factoryAdmin)->get('/dashboard/analytics')
             ->assertOk()
-            ->assertSee('Welcome back')
+            ->assertSee('Here is how Demo Garments Ltd is doing')
             ->assertSee('Demo Garments Ltd');
 
         $this->actingAs($this->factoryAdmin)->getJson('/get-graph-data')
@@ -180,7 +180,7 @@ class PeopleAndGrievanceTest extends TestCase
         $this->actingAs($this->factoryAdmin);
 
         // No menu item, no dashboard card.
-        $this->get('/dashboard/analytics')->assertOk()->assertDontSee('ticket-management')->assertDontSee('salesCountryChartGrievances');
+        $this->get('/dashboard/analytics')->assertOk()->assertDontSee('ticket-management')->assertDontSee('chart-trend');
         $this->getJson('/get-graph-data')->assertOk()->assertJsonPath('ticket_count', 0);
 
         // Every page and action is refused.

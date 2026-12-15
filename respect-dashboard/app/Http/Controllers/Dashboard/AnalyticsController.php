@@ -27,10 +27,11 @@ class AnalyticsController extends Controller
             'success' => true,
             'currentFactory' => $this->context->factory(),
             'showGrievances' => $this->context->grievancesEnabled(),
-        ] + $this->stats());
+            'stats' => $this->stats(),
+        ]);
     }
 
-    /** Chart data for resources/assets/js/dashboards-analytics.js. */
+    /** The same figures as JSON (the page itself embeds them). */
     public function graphData(): JsonResponse
     {
         return response()->json($this->stats());
@@ -44,6 +45,10 @@ class AnalyticsController extends Controller
         if (! $this->context->grievancesEnabled()) {
             $stats['ticket_count'] = 0;
             $stats['resolved_ticket'] = 0;
+            $stats['open_ticket'] = 0;
+            $stats['topics'] = [];
+            $stats['trend']['opened'] = array_fill(0, count($stats['trend']['labels']), 0);
+            $stats['trend']['resolved'] = $stats['trend']['opened'];
         }
 
         return $stats;

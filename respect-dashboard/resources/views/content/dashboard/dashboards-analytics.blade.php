@@ -1,214 +1,209 @@
 @php
-$configData = Helper::appClasses();
+  use Illuminate\Support\Str;
+
+  $configData = Helper::appClasses();
+  $context = app(\App\Support\Tenancy\FactoryContext::class);
+  $platform = $stats['platform'];
+  $scopeName = $currentFactory?->name ?? 'All factories';
+  $workers = (int) $stats['user_count'];
+  $pct = fn ($part, $whole) => $whole > 0 ? min(100, (int) round($part / $whole * 100)) : 0;
+  $hour = now()->setTimezone($context->timezone())->hour;
+  $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
+  $firstName = Str::before(trim(auth()->user()->name), ' ');
+  $resolvedRate = $pct($stats['resolved_ticket'], $stats['ticket_count']);
+  $contentTotal = array_sum($stats['content']);
+  $peopleHint = $stats['male'].' men · '.$stats['female'].' women'.($stats['other'] > 0 ? ' · '.$stats['other'].' not specified' : '');
 @endphp
 @extends('layouts/layoutMaster')
 
 @section('title', 'Dashboard - Analytics')
+
 @section('vendor-style')
 @vite([
-  'resources/assets/vendor/libs/apex-charts/apex-charts.scss',
-  'resources/assets/vendor/libs/swiper/swiper.scss'
-])
-@endsection
-
-@section('page-style')
-<!-- Page -->
-@vite([
-  'resources/assets/vendor/scss/pages/cards-statistics.scss',
-  'resources/assets/vendor/scss/pages/cards-analytics.scss'
+  'resources/assets/vendor/libs/apex-charts/apex-charts.scss'
 ])
 @endsection
 
 @section('vendor-script')
 @vite([
-  'resources/assets/vendor/libs/apex-charts/apexcharts.js',
-  'resources/assets/vendor/libs/swiper/swiper.js'
+  'resources/assets/vendor/libs/apex-charts/apexcharts.js'
 ])
 @endsection
 
 @section('page-script')
-@vite(['resources/assets/js/dashboards-analytics.js'])
+<script>
+  window.dashboardData = @json($stats, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+  window.dashboardOptions = @json(['showGrievances' => $showGrievances], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+</script>
+@vite(['resources/assets/js/dashboard-overview.js'])
 @endsection
 
 @section('content')
 <div class="row g-6 pb-6">
-  <!-- Welcome Card -->
-    @php
-      $context = app(\App\Support\Tenancy\FactoryContext::class);
-      $scopeName = $currentFactory?->name ?? 'All Factories';
-    @endphp
-    <div class="col-md-12 col-xxl-8">
-      <div class="card h-100">
-        <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-4">
-          <div>
-            <h4 class="card-title mb-2">Welcome back, <span class="fw-bold">{{ auth()->user()->name }}</span></h4>
-            <p class="mb-1">You are signed in as <span class="fw-medium">{{ auth()->user()->role?->name ?? 'User' }}</span>.</p>
-            <p class="mb-0 text-body-secondary">
-              Showing figures for <span class="fw-medium text-heading">{{ $scopeName }}</span>@if($currentFactory?->location), {{ $currentFactory->location }}@endif.
-            </p>
-          </div>
+
+  <!-- Welcome -->
+  <div class="col-12">
+    <div class="card rx-hero">
+      <div class="card-body d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-5">
+        <div>
+          <span class="badge bg-label-primary mb-3"><i class="ri-building-2-line me-1" aria-hidden="true"></i>{{ $scopeName }}@if($currentFactory?->location) · {{ $currentFactory->location }}@endif</span>
+          <h4 class="mb-1">{{ $greeting }}, {{ $firstName }}</h4>
+          <p class="mb-0 text-body-secondary">
+            Here is how {{ $platform ? 'the platform' : $scopeName }} is doing, {{ now()->setTimezone($context->timezone())->format('l, j F') }}.
+          </p>
+        </div>
+        <div class="d-flex flex-wrap gap-3">
+          @can('notices.manage')
+            <a href="{{ route('notice-management') }}" class="btn btn-primary"><i class="ri-megaphone-line me-1" aria-hidden="true"></i>Publish a notice</a>
+          @endcan
+          @if ($showGrievances)
+            @can('grievances.view')
+              <a href="{{ route('ticket-management') }}" class="btn btn-outline-primary">
+                <i class="ri-ticket-line me-1" aria-hidden="true"></i>Grievances
+                @if ($stats['open_ticket'] > 0)
+                  <span class="badge rounded-pill bg-danger ms-1">{{ $stats['open_ticket'] }}</span>
+                @endif
+              </a>
+            @endcan
+          @endif
           @if ($context->canSwitchFactories())
-            <a href="{{ route('choose-factory') }}" class="btn btn-outline-primary flex-shrink-0">
-              <i class="ri-swap-line me-1_5"></i>Switch factory
-            </a>
+            <a href="{{ route('choose-factory') }}" class="btn btn-outline-secondary"><i class="ri-swap-line me-1" aria-hidden="true"></i>Switch factory</a>
           @endif
         </div>
       </div>
     </div>
-    <!--/ Welcome Card -->
+  </div>
 
-    <!-- Statistics Total Order -->
-    @can('factories.view')
-    <div class="col-xxl-2 col-sm-6">
-      <div class="card h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-            <div class="avatar">
-              <div class="avatar-initial bg-label-primary rounded-3">
-                <div class="ri-building-3-line ri-26px"></div>
-              </div>
-            </div>
-          </div>
-          <div class="card-info mt-5">
-            <h5 class="mb-1">{{$factory_count}}</h5>
-            <p>Total Factories</p>
-            {{-- <div class="badge bg-label-secondary rounded-pill">This Month</div> --}}
-          </div>
+  <!-- Headline figures -->
+  <div class="col-12">
+    <div class="row g-6">
+      @if ($platform)
+        <div class="col-sm-6 col-xl">
+          @include('content.dashboard._kpi', ['icon' => 'ri-building-2-line', 'tone' => 'primary', 'label' => 'Factories', 'value' => number_format($stats['factory_count']), 'hint' => 'On the platform', 'href' => route('factory-management')])
         </div>
+        <div class="col-sm-6 col-xl">
+          @include('content.dashboard._kpi', ['icon' => 'ri-group-line', 'tone' => 'info', 'label' => 'Workers', 'value' => number_format($workers), 'hint' => $peopleHint])
+        </div>
+        @if ($showGrievances)
+          <div class="col-sm-6 col-xl">
+            @include('content.dashboard._kpi', ['icon' => 'ri-ticket-line', 'tone' => 'warning', 'label' => 'Open grievances', 'value' => number_format($stats['open_ticket']), 'hint' => $stats['ticket_count'].' raised in total', 'href' => route('ticket-management')])
+          </div>
+          <div class="col-sm-6 col-xl">
+            @include('content.dashboard._kpi', ['icon' => 'ri-checkbox-circle-line', 'tone' => 'success', 'label' => 'Resolution rate', 'value' => $resolvedRate.'%', 'hint' => $stats['resolved_ticket'].' of '.$stats['ticket_count'].' resolved', 'progress' => $resolvedRate])
+          </div>
+        @endif
+        <div class="col-sm-6 col-xl">
+          @include('content.dashboard._kpi', ['icon' => 'ri-article-line', 'tone' => 'secondary', 'label' => 'Content published', 'value' => number_format($contentTotal), 'hint' => 'Notices, tips, training, quizzes, surveys'])
+        </div>
+      @else
+        <div class="col-sm-6 col-xl">
+          @include('content.dashboard._kpi', ['icon' => 'ri-group-line', 'tone' => 'primary', 'label' => 'Workers', 'value' => number_format($workers), 'hint' => $peopleHint])
+        </div>
+        <div class="col-sm-6 col-xl">
+          @include('content.dashboard._kpi', [
+            'icon' => 'ri-megaphone-line', 'tone' => 'info', 'label' => 'Notice reach', 'value' => $pct($stats['notice_seen'], $workers).'%',
+            'hint' => $stats['latest']['notice'] ? $stats['notice_seen'].' of '.$workers.' read “'.Str::limit($stats['latest']['notice'], 28).'”' : 'No notice published yet',
+            'progress' => $pct($stats['notice_seen'], $workers),
+          ])
+        </div>
+        <div class="col-sm-6 col-xl">
+          @include('content.dashboard._kpi', [
+            'icon' => 'ri-medal-line', 'tone' => 'warning', 'label' => 'Quiz participation', 'value' => $pct($stats['survey_seen'], $workers).'%',
+            'hint' => $stats['latest']['quiz'] ? $stats['survey_seen'].' of '.$workers.' took “'.Str::limit($stats['latest']['quiz'], 26).'”' : 'No quiz published yet',
+            'progress' => $pct($stats['survey_seen'], $workers),
+          ])
+        </div>
+        <div class="col-sm-6 col-xl">
+          @include('content.dashboard._kpi', [
+            'icon' => 'ri-emotion-happy-line', 'tone' => 'success', 'label' => 'Survey participation', 'value' => $pct($stats['happy_seen'], $workers).'%',
+            'hint' => $stats['latest']['survey'] ? $stats['happy_seen'].' of '.$workers.' answered “'.Str::limit($stats['latest']['survey'], 22).'”' : 'No survey published yet',
+            'progress' => $pct($stats['happy_seen'], $workers),
+          ])
+        </div>
+        @if ($showGrievances)
+          <div class="col-sm-6 col-xl">
+            @include('content.dashboard._kpi', ['icon' => 'ri-ticket-line', 'tone' => 'danger', 'label' => 'Open grievances', 'value' => number_format($stats['open_ticket']), 'hint' => $stats['resolved_ticket'].' of '.$stats['ticket_count'].' resolved ('.$resolvedRate.'%)', 'progress' => $resolvedRate, 'href' => route('ticket-management')])
+          </div>
+        @endif
+      @endif
+    </div>
+  </div>
+
+  <!-- Grievances -->
+  @if ($showGrievances)
+    <div class="col-xl-8">
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-1">Grievances over time</h5>
+          <p class="mb-0 text-body-secondary small">Raised and resolved each month, last 6 months</p>
+        </div>
+        <div class="card-body pt-0"><div id="chart-trend" class="rx-chart"></div></div>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-1">Grievance status</h5>
+          <p class="mb-0 text-body-secondary small">All grievances raised so far</p>
+        </div>
+        <div class="card-body pt-0"><div id="chart-status" class="rx-chart"></div></div>
+      </div>
+    </div>
+  @endif
+
+  <!-- Engagement / factories, workforce -->
+  @if ($platform)
+    <div class="col-xl-8">
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-1">Factories at a glance</h5>
+          <p class="mb-0 text-body-secondary small">Workers and open grievances, largest factories first</p>
+        </div>
+        <div class="card-body pt-0"><div id="chart-factories" class="rx-chart"></div></div>
       </div>
     </div>
   @else
-    <div class="col-xxl-2 col-sm-6">
+    <div class="col-xl-7">
       <div class="card h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-            <div class="avatar">
-              <div class="avatar-initial bg-label-primary rounded-3">
-                <div class="ri-empathize-fill ri-26px"></div>
-              </div>
-            </div>
-          </div>
-          <div class="card-info mt-5">
-            <h5 class="mb-1">{{$user_count}}</h5>
-            <p>Total Employee</p>
-            <div class="badge bg-label-secondary rounded-pill">{{ $scopeName }}</div>
-          </div>
+        <div class="card-header">
+          <h5 class="mb-1">Engagement with the latest content</h5>
+          <p class="mb-0 text-body-secondary small">Share of workers who opened the most recent item of each kind</p>
         </div>
+        <div class="card-body pt-0"><div id="chart-engagement" class="rx-chart"></div></div>
       </div>
     </div>
-  @endcan
-  <!--/ Statistics Total Order -->
-
-  <!-- Sessions line chart -->
-  <div class="col-xxl-2 col-sm-6">
-    <div class="card h-100">
-      <div class="card-header pb-0">
-        <span class="d-block card-subtitle">Gender Equality</span>
-        <div class="d-flex align-items-center mb-1 flex-wrap">
-          {{-- <h5 class="mb-0 me-1"></h5> --}}
-          {{-- <p class="mb-0 text-success">+62%</p> --}}
-        </div>
-      </div>
-      <div class="card-body">
-        <div id="sessions"></div>
-      </div>
-    </div>
-  </div>
-  <!--/ Sessions line chart -->
-
-  <!-- Total Transactions & Report Chart -->
-
-  <!--/ Total Transactions & Report Chart -->
-
-  <!-- Anouncement Chart -->
-  <div class="col-12 col-xxl-4 col-md-6">
+  @endif
+  <div class="col-xl-{{ $platform ? 4 : 5 }}">
     <div class="card h-100">
       <div class="card-header">
-        <div class="d-flex justify-content-between">
-          <h5 class="mb-1"><a href="{{route('notice-management')}}">Notice</a></h5>
-        </div>
+        <h5 class="mb-1">Workforce</h5>
+        <p class="mb-0 text-body-secondary small">Workers by gender</p>
       </div>
-      <div class="card-body">
-        <div id="overviewChartAnouncement"></div>
-      </div>
+      <div class="card-body pt-0"><div id="chart-gender" class="rx-chart"></div></div>
     </div>
   </div>
-  <!--/ Anouncement Chart -->
 
-    <!-- Tips Chart -->
-    <div class="col-12 col-xxl-4 col-md-6">
+  <!-- Content, topics -->
+  <div class="col-xl-{{ $showGrievances ? 6 : 12 }}">
+    <div class="card h-100">
+      <div class="card-header">
+        <h5 class="mb-1">Content published</h5>
+        <p class="mb-0 text-body-secondary small">Items workers can see in the app</p>
+      </div>
+      <div class="card-body pt-0"><div id="chart-content" class="rx-chart"></div></div>
+    </div>
+  </div>
+  @if ($showGrievances)
+    <div class="col-xl-6">
       <div class="card h-100">
         <div class="card-header">
-          <div class="d-flex justify-content-between">
-            <h5 class="mb-1"><a href="{{route('tips-management')}}">Tips</a></h5>
-          </div>
+          <h5 class="mb-1">What workers raise most</h5>
+          <p class="mb-0 text-body-secondary small">Top grievance topics</p>
         </div>
-        <div class="card-body">
-          <div id="overviewChartTips"></div>
-        </div>
+        <div class="card-body pt-0"><div id="chart-topics" class="rx-chart"></div></div>
       </div>
     </div>
-    <!--/ Tips Chart -->
+  @endif
 
-    <!-- Quiz Chart -->
-    <div class="col-12 col-xxl-4 col-md-6">
-      <div class="card h-100">
-        <div class="card-header">
-          <div class="d-flex justify-content-between">
-            <h5 class="mb-1"><a href="{{route('survey-management')}}">Quiz & learn</a></h5>
-          </div>
-        </div>
-        <div class="card-body">
-          <div id="overviewChartQuiz"></div>
-        </div>
-      </div>
-    </div>
-    <!--/ Quiz Chart -->
-
-    <!-- Grievances Chart -->
-    @if ($showGrievances)
-    <div class="col-12 col-xxl-4 col-md-6">
-      <div class="card h-100">
-        <div class="card-header">
-          <div class="d-flex justify-content-between">
-            <h5 class="mb-1"><a href="{{route('ticket-management')}}">Grievances</a></h5>
-          </div>
-        </div>
-        <div class="card-body">
-          <div id="salesCountryChartGrievances"></div>
-        </div>
-      </div>
-    </div>
-    @endif
-    <!--/ Grievances Chart -->
-
-    <!-- Training Chart -->
-    <div class="col-12 col-xxl-4 col-md-6">
-      <div class="card h-100">
-        <div class="card-header">
-          <div class="d-flex justify-content-between">
-            <h5 class="mb-1"><a href="{{route('training-management')}}">Training</a></h5>
-          </div>
-        </div>
-        <div class="card-body">
-          <div id="salesCountryChartTraining"></div>
-        </div>
-      </div>
-    </div>
-    <!--/ Training Chart -->
-    <!-- Satisfactory Survey Chart -->
-    <div class="col-12 col-xxl-4 col-md-6">
-      <div class="card h-100">
-        <div class="card-header">
-          <div class="d-flex justify-content-between">
-            <h5 class="mb-1"><a href="{{route('happiness-management')}}">Survey</a></h5>
-          </div>
-        </div>
-        <div class="card-body">
-          <div id="overviewChartSatisfactory"></div>
-        </div>
-      </div>
-    </div>
-    <!--/ Satisfactory Survey Chart -->
 </div>
 @endsection
