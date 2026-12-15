@@ -113,18 +113,22 @@
   }
 
   /**
-   * One engagement card: a gradient ring with the share in the middle, and a line saying how many workers it is
-   * and which item it refers to.
+   * One engagement card. Each kind has its own chart, all fed by the same two numbers (workers who did it, workers who
+   * have not yet); under the chart a line says how many workers that is and which item it refers to.
    */
-  function gauge({ id, seen, tone, verb, noun, latest }) {
+  function engagement({ id, seen, verb, noun, latest, chart }) {
     const el = document.getElementById(id);
     if (!el) return;
     if (!latest) {
       emptyState(el, 'No ' + noun + ' published yet');
       return;
     }
-    const value = pct(seen, workers);
-    const chart = document.createElement('div');
+    if (workers === 0) {
+      emptyState(el, 'No workers added yet');
+      return;
+    }
+    const figures = { seen, pending: Math.max(0, workers - seen), value: pct(seen, workers) };
+    const mount = document.createElement('div');
     const meta = document.createElement('div');
     meta.className = 'rx-gauge-meta';
     const count = document.createElement('strong');
@@ -132,34 +136,146 @@
     const title = document.createElement('span');
     title.textContent = latest;
     meta.append(count, title);
-    el.replaceChildren(chart, meta);
+    el.replaceChildren(mount, meta);
+    new ApexCharts(mount, chart(figures)).render();
+  }
 
-    new ApexCharts(chart, {
+  const track = { background: color.border, opacity: 0.45, strokeWidth: '100%' };
+  const gradient = tone => ({
+    type: 'gradient',
+    gradient: { shade: 'light', type: 'horizontal', gradientToColors: [light[tone]], stops: [0, 100] }
+  });
+  const bigPercent = (offsetY, size) => ({
+    offsetY,
+    fontSize: size,
+    fontWeight: 600,
+    color: color.heading,
+    formatter: v => v + '%'
+  });
+
+  const latest = data.latest || {};
+
+  // Notice: a gradient ring.
+  engagement({
+    id: 'chart-notice',
+    seen: data.notice_seen,
+    verb: 'read',
+    noun: 'notice',
+    latest: latest.notice,
+    chart: ({ value }) => ({
       ...base('radialBar', 250),
       series: [value],
-      labels: [verb.charAt(0).toUpperCase() + verb.slice(1)],
-      colors: [tone],
-      fill: { type: 'gradient', gradient: { shade: 'light', type: 'horizontal', gradientToColors: [light[tone]], stops: [0, 100] } },
+      labels: ['Read'],
+      colors: [color.primary],
+      fill: gradient(color.primary),
       stroke: { lineCap: 'round' },
       plotOptions: {
         radialBar: {
           hollow: { size: '64%' },
-          track: { background: color.border, opacity: 0.45, strokeWidth: '100%' },
-          dataLabels: {
-            name: { offsetY: 24, fontSize: '13px', color: color.muted },
-            value: { offsetY: -14, fontSize: '32px', fontWeight: 600, color: color.heading, formatter: v => v + '%' }
-          }
+          track,
+          dataLabels: { name: { offsetY: 24, fontSize: '13px', color: color.muted }, value: bigPercent(-14, '32px') }
         }
       }
-    }).render();
-  }
+    })
+  });
 
-  const latest = data.latest || {};
-  gauge({ id: 'chart-notice', seen: data.notice_seen, tone: color.primary, verb: 'read', noun: 'notice', latest: latest.notice });
-  gauge({ id: 'chart-tips', seen: data.tips_seen, tone: color.info, verb: 'learnt', noun: 'tip', latest: latest.tips });
-  gauge({ id: 'chart-quiz', seen: data.survey_seen, tone: color.warning, verb: 'took it', noun: 'quiz', latest: latest.quiz });
-  gauge({ id: 'chart-training', seen: data.training_seen, tone: color.danger, verb: 'attended', noun: 'training', latest: latest.training });
-  gauge({ id: 'chart-survey', seen: data.happy_seen, tone: color.success, verb: 'answered', noun: 'survey', latest: latest.survey });
+  // Tips: one 100% bar, learnt against not yet.
+  engagement({
+    id: 'chart-tips',
+    seen: data.tips_seen,
+    verb: 'learnt',
+    noun: 'tip',
+    latest: latest.tips,
+    chart: ({ seen, pending, value }) => ({
+      ...base('bar', 250),
+      chart: { ...base('bar', 250).chart, stacked: true, stackType: '100%' },
+      series: [
+        { name: 'Learnt', data: [seen] },
+        { name: 'Not yet', data: [pending] }
+      ],
+      colors: [color.info, color.border],
+      title: { text: value + '%', align: 'center', margin: 0, offsetY: 28, style: { fontSize: '32px', fontWeight: 600, color: color.heading } },
+      subtitle: { text: 'learnt', align: 'center', offsetY: 66, style: { fontSize: '13px', color: color.muted } },
+      plotOptions: { bar: { horizontal: true, barHeight: '30%', borderRadius: 14, borderRadiusApplication: 'around', borderRadiusWhenStacked: 'all' } },
+      stroke: { show: true, width: 3, colors: [dark ? theme.cardColor : '#fff'] },
+      xaxis: { categories: [''], labels: { show: false }, axisBorder: { show: false }, axisTicks: { show: false } },
+      yaxis: { show: false },
+      grid: { show: false, padding: { top: 24 } },
+      legend: { ...base().legend, position: 'bottom' },
+      tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: v => whole(v) + ' workers' } }
+    })
+  });
+
+  // Quiz & learn: a half-circle speedometer.
+  engagement({
+    id: 'chart-quiz',
+    seen: data.survey_seen,
+    verb: 'took it',
+    noun: 'quiz',
+    latest: latest.quiz,
+    chart: ({ value }) => ({
+      ...base('radialBar', 250),
+      series: [value],
+      labels: ['Took it'],
+      colors: [color.warning],
+      fill: gradient(color.warning),
+      stroke: { lineCap: 'round' },
+      grid: { padding: { top: 0, bottom: 0, left: 0, right: 0 } },
+      plotOptions: {
+        radialBar: {
+          startAngle: -90,
+          endAngle: 90,
+          offsetY: 70,
+          hollow: { size: '56%' },
+          track: { ...track, margin: 0 },
+          dataLabels: { name: { offsetY: 6, fontSize: '13px', color: color.muted }, value: bigPercent(-26, '32px') }
+        }
+      }
+    })
+  });
+
+  // Training: two rounded columns, attended against pending.
+  engagement({
+    id: 'chart-training',
+    seen: data.training_seen,
+    verb: 'attended',
+    noun: 'training',
+    latest: latest.training,
+    chart: ({ seen, pending }) => ({
+      ...base('bar', 250),
+      series: [{ name: 'Workers', data: [seen, pending] }],
+      colors: [color.danger, light[color.danger]],
+      plotOptions: { bar: { distributed: true, borderRadius: 12, borderRadiusApplication: 'end', columnWidth: '44%', dataLabels: { position: 'top' } } },
+      fill: { type: 'gradient', gradient: { shade: 'light', type: 'vertical', opacityFrom: 1, opacityTo: 0.75 } },
+      dataLabels: { enabled: true, offsetY: -22, style: { fontSize: '14px', fontWeight: 600, colors: [color.heading] } },
+      xaxis: { categories: ['Attended', 'Pending'], axisBorder: { show: false }, axisTicks: { show: false } },
+      yaxis: { show: false, min: 0, tickAmount: 3 },
+      legend: { show: false },
+      grid: { ...base().grid, padding: { top: 24, left: 8, right: 8 }, xaxis: { lines: { show: false } } }
+    })
+  });
+
+  // Survey: two tiles sized by how many answered and how many have not.
+  engagement({
+    id: 'chart-survey',
+    seen: data.happy_seen,
+    verb: 'answered',
+    noun: 'survey',
+    latest: latest.survey,
+    chart: ({ seen, pending }) => {
+      const tiles = [{ x: 'Answered', y: seen }, { x: 'Not yet', y: pending }].filter(tile => tile.y > 0);
+      return {
+      ...base('treemap', 250),
+      series: [{ data: tiles }],
+      colors: tiles.map(tile => (tile.x === 'Answered' ? color.success : color.secondary)),
+      plotOptions: { treemap: { distributed: true, enableShades: false, borderRadius: 10 } },
+      stroke: { show: true, width: 4, colors: [dark ? theme.cardColor : '#fff'] },
+      dataLabels: { enabled: true, style: { fontSize: '15px', fontWeight: 600 }, formatter: (text, opts) => text + ': ' + whole(opts.value) },
+      legend: { show: false },
+      tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: v => whole(v) + ' workers' } }
+      };
+    }
+  });
 
   if (options.showGrievances) {
     // Resolved versus still open.
