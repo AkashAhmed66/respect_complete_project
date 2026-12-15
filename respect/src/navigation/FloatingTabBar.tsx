@@ -218,6 +218,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.divider,
     ...shadow.raised,
+    shadowOpacity: 0.07,
+    shadowRadius: 12,
+    elevation: 3,
   },
   clip: {
     ...StyleSheet.absoluteFillObject,
