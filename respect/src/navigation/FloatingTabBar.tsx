@@ -15,8 +15,8 @@ const ICONS: Record<string, string> = {
 };
 
 const BAR_HEIGHT = 62;
-const ICON_PILL_WIDTH = 58;
-const ICON_PILL_HEIGHT = 30;
+const ICON_PILL_WIDTH = 36;
+const ICON_PILL_HEIGHT = 36;
 const ICON_SIZE = 22;
 const GAP_BELOW = 8;
 
