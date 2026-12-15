@@ -98,8 +98,9 @@ $configData = Helper::appClasses();
       <img src="{{ asset('images/qrcode/qrcode.jpg') }}" alt="QR code to get the Respect app" width="72" height="72" loading="lazy">
       <div>
         <strong>Get the app</strong>
-        <span>Scan with your phone</span>
+        <span>Scan to install</span>
       </div>
+      <div class="rx-store ms-auto" title="Available on Google Play">@include('_partials.play-store-icon', ['size' => 26])</div>
     </div>
   @endif
 </aside>

@@ -209,3 +209,7 @@
     display: none;
   }
 }
+
+.rx-sidebar-qr .rx-store {
+  flex: none;
+}

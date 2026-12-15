@@ -189,6 +189,20 @@
   }
 }
 
+.rx-store {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--rx-line);
+  color: var(--rx-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
 .rx-brand-footer {
   color: var(--rx-muted);
   font-size: 0.875rem;

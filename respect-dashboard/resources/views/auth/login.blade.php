@@ -74,6 +74,10 @@
             <h3>Get the Respect app</h3>
             <p>Workers: scan the code with your phone's camera to install the app and share your voice.</p>
           </div>
+          <div class="rx-store" aria-label="Available on Google Play">
+            @include('_partials.play-store-icon', ['size' => 36])
+            <span>Google Play</span>
+          </div>
         </div>
       @endif
 
