@@ -1,7 +1,7 @@
 # Respect API
 
 Laravel 11 JSON API for the Respect worker mobile app (notices, tips, trainings, quizzes, satisfaction surveys,
-grievance tickets with chat, profile). It shares one database with the admin dashboard (`../workerappdashboard`),
+grievance tickets with chat, profile). It shares one database with the admin dashboard (`../respect-dashboard`),
 which publishes all content.
 
 | Doc | What |

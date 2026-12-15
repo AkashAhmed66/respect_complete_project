@@ -1,7 +1,7 @@
 # Respect API – architecture, scaling and operations
 
 Laravel 11 / PHP 8.2 JSON API for the Respect worker mobile app. It shares **one MySQL/MariaDB database with the
-admin dashboard** (`workerappdashboard`), which writes all content (notices, tips, trainings, surveys, happiness
+admin dashboard** (`respect-dashboard`), which writes all content (notices, tips, trainings, surveys, happiness
 surveys, factories, users) directly into the tables. The API only *reads* content and *writes* worker-generated data
 (responses, tickets, chat messages, seen markers, badges, profile).
 

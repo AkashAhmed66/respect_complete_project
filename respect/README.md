@@ -2,7 +2,7 @@
 
 React Native (0.84, React 19, TypeScript) app for factory employees: notices, tips, trainings, quiz and
 satisfaction surveys, grievance tickets with admin chat, profile, and 8 languages. It talks to the Laravel API in
-`../respect-app-api`; content is published from the admin portal in `../workerappdashboard`.
+`../respect-app-api`; content is published from the admin portal in `../respect-dashboard`.
 
 ## Run it
 
