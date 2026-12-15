@@ -76,6 +76,7 @@ return [
         ],
         'Tools' => [
             'qr-code.view' => 'Open the app download QR code',
+            'tutorials.manage' => 'Add, rename (reorder) and delete tutorial videos',
         ],
         'Administration' => [
             'roles.manage' => 'Manage roles and their permissions',

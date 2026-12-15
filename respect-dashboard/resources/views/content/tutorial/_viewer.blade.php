@@ -3,7 +3,13 @@
     <div class="card-body text-center py-10">
       <i class="ri-film-line ri-48px text-body-secondary mb-2"></i>
       <h5 class="mb-1">No tutorial videos yet</h5>
-      <p class="mb-0 text-body-secondary">Videos placed in <code>public/videos</code> appear here.</p>
+      <p class="mb-0 text-body-secondary">
+        @if ($canManage)
+          Use <strong>Add video</strong> to upload the first lesson.
+        @else
+          Lessons will appear here once they are added.
+        @endif
+      </p>
     </div>
   </div>
 @else
@@ -39,12 +45,28 @@
         </div>
         <div class="list-group list-group-flush rx-lessons">
           @foreach ($lessons as $lesson)
-            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-3"
-                    data-lesson data-url="{{ $lesson['url'] }}" data-title="{{ $lesson['title'] }}">
+            {{-- A div, not a button: the manage buttons inside must not be nested in another button. --}}
+            <div class="list-group-item list-group-item-action d-flex align-items-center gap-3" role="button" tabindex="0"
+                 data-lesson data-url="{{ $lesson['url'] }}" data-title="{{ $lesson['title'] }}">
               <span class="rx-lesson-number">{{ $lesson['number'] }}</span>
               <span class="flex-grow-1 text-start">{{ $lesson['title'] }}</span>
-              <i class="ri-play-circle-line ri-22px rx-lesson-play" aria-hidden="true"></i>
-            </button>
+              @if ($canManage)
+                <span class="d-flex flex-shrink-0 gap-1">
+                  <button type="button" class="btn btn-icon btn-sm btn-text-secondary rounded-pill" data-bs-toggle="modal" data-bs-target="#rename-video-modal"
+                          data-rename data-file="{{ $lesson['file'] }}" data-position="{{ $lesson['position'] }}" data-title="{{ $lesson['title'] }}"
+                          aria-label="Rename or move {{ $lesson['title'] }}" title="Rename or move">
+                    <i class="ri-edit-line ri-20px" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn btn-icon btn-sm btn-text-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#delete-video-modal"
+                          data-delete data-file="{{ $lesson['file'] }}" data-title="{{ $lesson['title'] }}"
+                          aria-label="Delete {{ $lesson['title'] }}" title="Delete">
+                    <i class="ri-delete-bin-7-line ri-20px" aria-hidden="true"></i>
+                  </button>
+                </span>
+              @else
+                <i class="ri-play-circle-line ri-22px rx-lesson-play" aria-hidden="true"></i>
+              @endif
+            </div>
           @endforeach
         </div>
       </div>

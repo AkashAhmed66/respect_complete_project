@@ -3,34 +3,25 @@
 namespace App\Http\Controllers\Tools;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\File;
+use App\Services\TutorialVideos;
 use Illuminate\View\View;
 
 /**
- * The tutorial videos in public/videos. Public: signed-in dashboard users see it inside the dashboard layout,
- * everyone else gets a standalone page branded for the portal.
+ * The tutorial videos. Public: signed-in dashboard users see it inside the dashboard layout, everyone else gets
+ * a standalone page branded for the portal. Super admins also get the controls to manage the videos.
  */
 class TutorialController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(TutorialVideos $videos): View
     {
-        $directory = public_path('videos');
-        $files = File::isDirectory($directory) ? File::files($directory) : [];
+        $user = auth()->user();
+        $inDashboard = (bool) $user?->can('dashboard.access');
 
-        // File names start with the lesson number ("3. Grievance Mechanism.mp4"), so sort naturally on the name.
-        usort($files, fn ($a, $b) => strnatcasecmp($a->getFilename(), $b->getFilename()));
-
-        $lessons = collect($files)
-            ->filter(fn ($file) => strtolower($file->getExtension()) === 'mp4')
-            ->values()
-            ->map(fn ($file, int $index) => [
-                'number' => $index + 1,
-                'title' => trim(preg_replace('/^\d+\s*[.\-)]\s*/', '', $file->getFilenameWithoutExtension())),
-                'url' => asset('videos/'.rawurlencode($file->getFilename())),
-            ]);
-
-        $inDashboard = auth()->user()?->can('dashboard.access');
-
-        return view($inDashboard ? 'content.tutorial.index' : 'content.tutorial.public', ['lessons' => $lessons]);
+        return view($inDashboard ? 'content.tutorial.index' : 'content.tutorial.public', [
+            'lessons' => $videos->lessons(),
+            'canManage' => $inDashboard && $user->can('tutorials.manage'),
+            'nextPosition' => $videos->nextPosition(),
+            'maxUploadMb' => (int) floor($videos->maxUploadBytes() / 1024 ** 2),
+        ]);
     }
 }

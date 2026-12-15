@@ -37,6 +37,7 @@ use App\Http\Controllers\People\FactoryAdminController;
 use App\Http\Controllers\People\UserController;
 use App\Http\Controllers\Tools\QrCodeController;
 use App\Http\Controllers\Tools\TutorialController;
+use App\Http\Controllers\Tools\TutorialVideoController;
 use Illuminate\Support\Facades\Route;
 
 // The root address: the dashboard when signed in, the sign-in page otherwise. Redirecting (instead of serving the
@@ -207,6 +208,11 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     Route::delete('/ticket-list/{id}', [GrievanceController::class, 'destroy'])->middleware(['grievances', 'can:grievances.delete'])->name('ticket-list.destroy');
 
     // Tools.
+    Route::middleware('can:tutorials.manage')->prefix('tutorial/videos')->name('tutorial.videos.')->group(function () {
+        Route::post('/', [TutorialVideoController::class, 'store'])->name('store');
+        Route::patch('/', [TutorialVideoController::class, 'rename'])->name('rename');
+        Route::delete('/', [TutorialVideoController::class, 'destroy'])->name('destroy');
+    });
     Route::get('/qr-code', QrCodeController::class)->middleware('can:qr-code.view')->name('qr-code');
 
     // Roles & permissions.

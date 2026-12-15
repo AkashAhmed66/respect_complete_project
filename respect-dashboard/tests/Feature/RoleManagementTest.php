@@ -67,7 +67,7 @@ class RoleManagementTest extends TestCase
         $this->actingAs($this->superAdmin)->put('/roles/'.Role::SUPER_ADMIN, ['name' => 'Root', 'permissions' => []])->assertForbidden();
         $this->actingAs($this->superAdmin)->delete('/roles/'.Role::SUPER_ADMIN)->assertSessionHas('error');
 
-        $this->assertSame(31, Role::query()->findOrFail(Role::SUPER_ADMIN)->permissions()->count());
+        $this->assertSame($this->catalogueSize(), Role::query()->findOrFail(Role::SUPER_ADMIN)->permissions()->count());
     }
 
     public function test_nobody_can_take_role_management_away_from_their_own_role(): void
@@ -111,6 +111,12 @@ class RoleManagementTest extends TestCase
     public function test_the_permission_catalogue_resyncs(): void
     {
         $this->artisan('permissions:sync')->assertSuccessful();
-        $this->assertSame(31, \App\Models\Permission::query()->count());
+        $this->assertSame($this->catalogueSize(), \App\Models\Permission::query()->count());
+    }
+
+    /** How many permissions the catalogue (config/permissions.php) defines. */
+    private function catalogueSize(): int
+    {
+        return collect(config('permissions.groups'))->flatten(1)->count();
     }
 }

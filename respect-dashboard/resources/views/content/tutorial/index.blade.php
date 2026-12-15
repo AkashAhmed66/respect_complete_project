@@ -7,10 +7,32 @@
 @endsection
 
 @section('content')
-  <div class="mb-6">
-    <h4 class="mb-1">Tutorial</h4>
-    <p class="mb-0 text-body-secondary">Short video lessons on using the dashboard, from signing in to publishing content and answering grievances.</p>
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-4 mb-6">
+    <div>
+      <h4 class="mb-1">Tutorial</h4>
+      <p class="mb-0 text-body-secondary">Short video lessons on using the dashboard, from signing in to publishing content and answering grievances.</p>
+    </div>
+    @if ($canManage)
+      <button type="button" class="btn btn-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#add-video-modal">
+        <i class="ri-upload-2-line me-1" aria-hidden="true"></i>Add video
+      </button>
+    @endif
   </div>
 
+  @if (session('success'))
+    <div class="alert alert-success" role="status">{{ session('success') }}</div>
+  @endif
+  @if ($errors->any())
+    <div class="alert alert-danger" role="alert">
+      @foreach ($errors->all() as $error)
+        <div>{{ $error }}</div>
+      @endforeach
+    </div>
+  @endif
+
   @include('content.tutorial._viewer')
+
+  @if ($canManage)
+    @include('content.tutorial._manage')
+  @endif
 @endsection
