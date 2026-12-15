@@ -35,7 +35,9 @@ class FactoryStats
         $inScope = fn (Builder $query, string $column = 'factory_id') => $platform ? $query : $query->where($column, $factoryId);
 
         $members = fn () => $inScope($this->workers());
-        $latest = fn (string $model) => $platform ? null : $model::query()->where('factory_id', $factoryId)->latest()->first();
+        // The latest item of each kind: the factory's own, or in the platform view the platform-wide ones (factory 0).
+        $latest = fn (string $model) => $model::query()->where('factory_id', $platform ? 0 : $factoryId)->latest()->first();
+        $responses = fn (Builder $query) => $platform ? $query : $query->where('factory_id', $factoryId);
 
         $notice = $latest(Notice::class);
         $tip = $latest(Tips::class);
@@ -63,13 +65,13 @@ class FactoryStats
             'tips_seen' => $seen('tips', $tip),
             'training_seen' => $seen('training', $training),
             'survey_seen' => $quiz
-                ? SurveyResponse::query()->where('factory_id', $factoryId)->where('survey_id', $quiz->id)->count()
+                ? $responses(SurveyResponse::query())->where('survey_id', $quiz->id)->count()
                 : 0,
             'ticket_count' => $tickets,
             'resolved_ticket' => $resolved,
             'open_ticket' => $tickets - $resolved,
             'happy_seen' => $survey
-                ? HappyResponses::query()->where('factory_id', $factoryId)->where('survey_id', $survey->id)->distinct()->count('user_id')
+                ? $responses(HappyResponses::query())->where('survey_id', $survey->id)->distinct()->count('user_id')
                 : 0,
             // What the engagement figures refer to, so the dashboard can say "latest notice: Holiday".
             'latest' => [

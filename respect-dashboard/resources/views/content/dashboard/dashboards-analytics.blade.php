@@ -24,6 +24,13 @@
 ])
 @endsection
 
+@section('page-style')
+@vite([
+  'resources/assets/vendor/scss/pages/cards-statistics.scss',
+  'resources/assets/vendor/scss/pages/cards-analytics.scss'
+])
+@endsection
+
 @section('vendor-script')
 @vite([
   'resources/assets/vendor/libs/apex-charts/apexcharts.js'
@@ -35,7 +42,7 @@
   window.dashboardData = @json($stats, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
   window.dashboardOptions = @json(['showGrievances' => $showGrievances], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 </script>
-@vite(['resources/assets/js/dashboard-overview.js'])
+@vite(['resources/assets/js/dashboards-analytics.js', 'resources/assets/js/dashboard-overview.js'])
 @endsection
 
 @section('content')
@@ -43,32 +50,14 @@
 
   <!-- Welcome -->
   <div class="col-12">
-    <div class="card rx-hero">
-      <div class="card-body d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-5">
+    <div class="card">
+      <div class="card-body">
         <div>
           <span class="badge bg-label-primary mb-3"><i class="ri-building-2-line me-1" aria-hidden="true"></i>{{ $scopeName }}@if($currentFactory?->location) · {{ $currentFactory->location }}@endif</span>
           <h4 class="mb-1">{{ $greeting }}, {{ $firstName }}</h4>
           <p class="mb-0 text-body-secondary">
             Here is how {{ $platform ? 'the platform' : $scopeName }} is doing, {{ now()->setTimezone($context->timezone())->format('l, j F') }}.
           </p>
-        </div>
-        <div class="d-flex flex-wrap gap-3">
-          @can('notices.manage')
-            <a href="{{ route('notice-management') }}" class="btn btn-primary"><i class="ri-megaphone-line me-1" aria-hidden="true"></i>Publish a notice</a>
-          @endcan
-          @if ($showGrievances)
-            @can('grievances.view')
-              <a href="{{ route('ticket-management') }}" class="btn btn-outline-primary">
-                <i class="ri-ticket-line me-1" aria-hidden="true"></i>Grievances
-                @if ($stats['open_ticket'] > 0)
-                  <span class="badge rounded-pill bg-danger ms-1">{{ $stats['open_ticket'] }}</span>
-                @endif
-              </a>
-            @endcan
-          @endif
-          @if ($context->canSwitchFactories())
-            <a href="{{ route('choose-factory') }}" class="btn btn-outline-secondary"><i class="ri-swap-line me-1" aria-hidden="true"></i>Switch factory</a>
-          @endif
         </div>
       </div>
     </div>
@@ -204,6 +193,22 @@
       </div>
     </div>
   @endif
+
+
+  <!-- Latest content and participation (the dashboard's original charts) -->
+  <div class="col-12">
+    <h5 class="mb-0 mt-2">Latest content and participation</h5>
+    <p class="mb-0 text-body-secondary small">How workers responded to the most recent notice, tip, training, quiz and survey</p>
+  </div>
+  @include('content.dashboard._chart-card', ['title' => 'Gender Equality', 'id' => 'sessions'])
+  @include('content.dashboard._chart-card', ['title' => 'Notice', 'id' => 'overviewChartAnouncement', 'href' => route('notice-management'), 'can' => 'notices.view'])
+  @include('content.dashboard._chart-card', ['title' => 'Tips', 'id' => 'overviewChartTips', 'href' => route('tips-management'), 'can' => 'tips.view'])
+  @include('content.dashboard._chart-card', ['title' => 'Quiz & learn', 'id' => 'overviewChartQuiz', 'href' => route('survey-management'), 'can' => 'quizzes.view'])
+  @if ($showGrievances)
+    @include('content.dashboard._chart-card', ['title' => 'Grievances', 'id' => 'salesCountryChartGrievances', 'href' => route('ticket-management'), 'can' => 'grievances.view'])
+  @endif
+  @include('content.dashboard._chart-card', ['title' => 'Training', 'id' => 'salesCountryChartTraining', 'href' => route('training-management'), 'can' => 'trainings.view'])
+  @include('content.dashboard._chart-card', ['title' => 'Survey', 'id' => 'overviewChartSatisfactory', 'href' => route('happiness-management'), 'can' => 'surveys.view'])
 
 </div>
 @endsection
