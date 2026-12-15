@@ -42,21 +42,28 @@
   <div class="rx-entry">
     <header class="rx-topbar">
       <a href="{{ url('/') }}" class="rx-wordmark">
-        <span class="app-brand-logo">@include('_partials.macros', ['width' => 10, 'withbg' => 'var(--bs-primary)'])</span>
+        <span class="app-brand-logo">@include('_partials.macros', ['width' => 25, 'withbg' => 'var(--bs-primary)'])</span>
         <span>{{ config('variables.templateName') }}</span>
       </a>
 
-      <div class="rx-user">
-        <div>
-          <strong>{{ $user->name }}</strong>
-          <span>{{ $user->role?->name ?? 'User' }}</span>
+      <div class="rx-topbar-actions">
+        @if ($canGoBack)
+          <a href="{{ route('factory-back') }}" class="btn btn-sm btn-label-primary">
+            <i class="ri-arrow-left-line me-1" aria-hidden="true"></i>Back to dashboard
+          </a>
+        @endif
+        <div class="rx-user">
+          <div>
+            <strong>{{ $user->name }}</strong>
+            <span>{{ $user->role?->name ?? 'User' }}</span>
+          </div>
+          <form method="POST" action="{{ route('logout') }}" class="m-0">
+            @csrf
+            <button type="submit" class="btn btn-sm btn-outline-secondary">
+              <i class="ri-logout-box-r-line me-1" aria-hidden="true"></i>Sign out
+            </button>
+          </form>
         </div>
-        <form method="POST" action="{{ route('logout') }}" class="m-0">
-          @csrf
-          <button type="submit" class="btn btn-sm btn-outline-light">
-            <i class="ri-logout-box-r-line me-1" aria-hidden="true"></i>Sign out
-          </button>
-        </form>
       </div>
     </header>
 

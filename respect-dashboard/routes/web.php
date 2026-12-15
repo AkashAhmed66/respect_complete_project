@@ -40,11 +40,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/tutorial', 'tutorial')->name('turotial');
 
+// The root address: the dashboard when signed in, the sign-in page otherwise. Redirecting (instead of serving the
+// page here) gives the dashboard a single address, so the sidebar's "Dashboard" item is marked active.
+Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard-analytics' : 'login'));
+
 Route::middleware(['auth', 'dashboard'])->group(function () {
 
     // Home: analytics, or the factory chooser while picking a factory.
     Route::middleware('can:analytics.view')->group(function () {
-        Route::get('/', [AnalyticsController::class, 'index']);
         Route::get('/dashboard/analytics', [AnalyticsController::class, 'index'])->name('dashboard-analytics');
         Route::get('/get-graph-data', [AnalyticsController::class, 'graphData'])->name('graph-data');
     });
@@ -52,6 +55,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     // Switching factory (super admins, group admins, brands).
     Route::get('/factory-brand-management', [FactorySwitchController::class, 'chooser'])->name('factory-brand-management');
     Route::get('/brand-factory/{factory}', [FactorySwitchController::class, 'enter'])->name('brand.setFactoryId');
+    Route::get('/factory-back', [FactorySwitchController::class, 'back'])->name('factory-back');
     Route::get('/super-admin', [FactorySwitchController::class, 'platform'])->name('super.admin');
 
     // The signed-in user's own account.

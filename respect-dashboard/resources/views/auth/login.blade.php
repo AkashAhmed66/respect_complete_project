@@ -41,7 +41,7 @@
       </svg>
 
       <a href="{{ url('/') }}" class="rx-wordmark">
-        <span class="app-brand-logo">@include('_partials.macros', ['width' => 10, 'withbg' => 'var(--bs-primary)'])</span>
+        <span class="app-brand-logo">@include('_partials.macros', ['width' => 25, 'withbg' => 'var(--bs-primary)'])</span>
         <span>{{ config('variables.templateName') }}</span>
       </a>
 
@@ -74,7 +74,7 @@
     <main class="rx-form-side">
       <div class="rx-form">
         <a href="{{ url('/') }}" class="rx-wordmark rx-form-logo">
-          <span class="app-brand-logo">@include('_partials.macros', ['width' => 10, 'withbg' => 'var(--bs-primary)'])</span>
+          <span class="app-brand-logo">@include('_partials.macros', ['width' => 25, 'withbg' => 'var(--bs-primary)'])</span>
           <span>{{ config('variables.templateName') }}</span>
         </a>
 

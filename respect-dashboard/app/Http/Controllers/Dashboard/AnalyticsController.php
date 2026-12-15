@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Organisation\FactorySwitchController;
 use App\Services\Analytics\FactoryStats;
 use App\Support\Tenancy\FactoryContext;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +23,7 @@ class AnalyticsController extends Controller
             return view('content.dashboard.choose-factory', [
                 'factories' => $this->context->accessibleFactories(),
                 'canOpenPlatform' => $this->context->canAccessAll(),
+                'canGoBack' => $this->context->canAccessAll() || session()->has(FactorySwitchController::PREVIOUS_FACTORY),
             ]);
         }
 

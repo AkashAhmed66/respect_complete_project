@@ -82,4 +82,21 @@ class FactorySwitchingTest extends TestCase
     {
         $this->actingAs($this->brand)->get('/super-admin')->assertForbidden();
     }
+
+    public function test_the_root_address_goes_to_the_dashboard_or_the_sign_in_page(): void
+    {
+        $this->get('/')->assertRedirect(route('login'));
+        $this->actingAs($this->superAdmin)->get('/')->assertRedirect(route('dashboard-analytics'));
+    }
+
+    public function test_back_leaves_the_chooser_for_the_previous_factory(): void
+    {
+        $this->actingAs($this->superAdmin)->get('/brand-factory/'.Crypt::encryptString($this->factory->id));
+        $this->actingAs($this->superAdmin->fresh())->get('/factory-brand-management');
+        $this->actingAs($this->superAdmin->fresh())->get('/dashboard/analytics')->assertSee('Back to dashboard');
+
+        $this->actingAs($this->superAdmin->fresh())->get('/factory-back')->assertRedirect(route('dashboard-analytics'));
+        $this->assertSame($this->factory->id, (int) $this->superAdmin->fresh()->factory_id);
+        $this->assertFalse($this->superAdmin->fresh()->is_choosing_factory);
+    }
 }
