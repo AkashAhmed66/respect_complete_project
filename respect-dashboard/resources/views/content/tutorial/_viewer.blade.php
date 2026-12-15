@@ -52,7 +52,7 @@
               <span class="flex-grow-1 text-start">{{ $lesson['title'] }}</span>
               @if ($canManage)
                 <span class="d-flex flex-shrink-0 gap-1">
-                  <button type="button" class="btn btn-icon btn-sm btn-text-secondary rounded-pill" data-bs-toggle="modal" data-bs-target="#rename-video-modal"
+                  <button type="button" class="btn btn-icon btn-sm btn-text-secondary rounded-pill" data-bs-toggle="offcanvas" data-bs-target="#rename-video-panel"
                           data-rename data-file="{{ $lesson['file'] }}" data-position="{{ $lesson['position'] }}" data-title="{{ $lesson['title'] }}"
                           aria-label="Rename or move {{ $lesson['title'] }}" title="Rename or move">
                     <i class="ri-edit-line ri-20px" aria-hidden="true"></i>

@@ -13,7 +13,7 @@
       <p class="mb-0 text-body-secondary">Short video lessons on using the dashboard, from signing in to publishing content and answering grievances.</p>
     </div>
     @if ($canManage)
-      <button type="button" class="btn btn-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#add-video-modal">
+      <button type="button" class="btn btn-primary text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#add-video-panel">
         <i class="ri-upload-2-line me-1" aria-hidden="true"></i>Add video
       </button>
     @endif
