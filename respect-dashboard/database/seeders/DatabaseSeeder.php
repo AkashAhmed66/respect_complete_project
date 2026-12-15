@@ -2,22 +2,22 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * Minimal demo data: enough to log into the dashboard and the mobile app and
+ * see every feature once. All passwords are dev-only (see CREDENTIALS.md).
+ */
 class DatabaseSeeder extends Seeder
 {
-  /**
-   * Seed the application's database.
-   */
-  public function run(): void
-  {
-    User::factory(10)->create();
-
-    User::factory()->create([
-      'name' => 'Test User',
-      'email' => 'test@example.com',
-    ]);
-  }
+    public function run(): void
+    {
+        $this->call([
+            RoleSeeder::class,
+            OrganisationSeeder::class,
+            UserSeeder::class,
+            ContentSeeder::class,
+            WorkerActivitySeeder::class,
+        ]);
+    }
 }
