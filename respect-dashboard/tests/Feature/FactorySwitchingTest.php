@@ -93,10 +93,22 @@ class FactorySwitchingTest extends TestCase
     {
         $this->actingAs($this->superAdmin)->get('/brand-factory/'.Crypt::encryptString($this->factory->id));
         $this->actingAs($this->superAdmin->fresh())->get('/factory-brand-management');
-        $this->actingAs($this->superAdmin->fresh())->get('/dashboard/analytics')->assertSee('Back to dashboard');
+        $this->actingAs($this->superAdmin->fresh())->get('/dashboard/analytics')->assertSee('Back to super admin');
 
         $this->actingAs($this->superAdmin->fresh())->get('/factory-back')->assertRedirect(route('dashboard-analytics'));
         $this->assertSame($this->factory->id, (int) $this->superAdmin->fresh()->factory_id);
         $this->assertFalse($this->superAdmin->fresh()->is_choosing_factory);
+    }
+
+    public function test_a_super_admin_inside_a_factory_can_go_back_to_the_super_admin_view(): void
+    {
+        $this->actingAs($this->superAdmin)->get('/brand-factory/'.Crypt::encryptString($this->factory->id));
+
+        $this->actingAs($this->superAdmin->fresh())->get('/dashboard/analytics')
+            ->assertOk()
+            ->assertSee('Back to super admin')
+            ->assertSee(route('super.admin'));
+
+        $this->actingAs($this->factoryAdmin)->get('/dashboard/analytics')->assertDontSee('Back to super admin');
     }
 }

@@ -54,6 +54,11 @@ $navbarDetached = ($navbarDetached ?? '');
               @if ($navContext->canSwitchFactories())
                 <a href="{{ route('factory-brand-management') }}" class="btn btn-sm btn-text-primary ms-1 d-none d-sm-inline-flex">Switch</a>
               @endif
+              @if (! $navContext->isPlatform() && $navContext->canAccessAll())
+                <a href="{{ route('super.admin') }}" class="btn btn-sm btn-label-primary ms-1 d-none d-sm-inline-flex">
+                  <i class="ri-arrow-left-line me-1" aria-hidden="true"></i>Back to super admin
+                </a>
+              @endif
             </div>
           </div>
           <!-- /Current factory -->
@@ -119,6 +124,13 @@ $navbarDetached = ($navbarDetached ?? '');
                   <i class="ri-lock-password-line ri-22px me-3"></i><span class="align-middle">Password</span>
                 </a>
               </li>
+              @if (! $navContext->isPlatform() && $navContext->canAccessAll())
+                <li>
+                  <a class="dropdown-item" href="{{ route('super.admin') }}">
+                    <i class="ri-arrow-left-line ri-22px me-3"></i><span class="align-middle">Back to super admin</span>
+                  </a>
+                </li>
+              @endif
               @if ($navContext->canSwitchFactories())
                 <li>
                   <a class="dropdown-item" href="{{ route('factory-brand-management') }}">
