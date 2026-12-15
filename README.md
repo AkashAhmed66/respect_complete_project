@@ -166,8 +166,25 @@ The API (step 5) must be running.
 
 ### Android
 
-1. Start an emulator from Android Studio (Device Manager), or plug in a device with USB debugging on.
-2. Install, create the app's settings file, and start Metro:
+**Run every command in this section from the `respect` folder, not the repository root.** The root has no
+`package.json`; there `npx react-native` downloads an unrelated copy and prints "react-native depends on
+@react-native-community/cli". The app's own copy is installed by `npm install` below.
+
+1. Make `adb` available (once). It lives in the Android SDK's `platform-tools` folder, which Android Studio does
+   not add to `PATH`. For the current terminal:
+
+   ```powershell
+   $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+   $env:Path += ";$env:ANDROID_HOME\platform-tools"
+   adb version        # prints "Android Debug Bridge version ..."
+   ```
+
+   To keep it for every new terminal, add the same folder to your user `Path` and set `ANDROID_HOME` in
+   Windows *Settings → System → About → Advanced system settings → Environment Variables*, then open a new terminal.
+2. Start an emulator from Android Studio (Device Manager), or from a terminal:
+   `& "$env:ANDROID_HOME\emulator\emulator.exe" -avd Pixel_6_Pro` (list yours with `emulator -list-avds`).
+   Wait until the home screen shows, and check `adb devices` lists it as `device`.
+3. Install, create the app's settings file, and start Metro:
 
 ```powershell
 cd C:\projects\test\worker\respect
@@ -176,7 +193,7 @@ copy .env.example .env
 npx react-native start
 ```
 
-In a second terminal:
+In a second terminal (with `adb` on its `PATH`, as in step 1):
 
 ```powershell
 cd C:\projects\test\worker\respect
@@ -316,6 +333,8 @@ $env:DB_DATABASE="respect_test"; php artisan migrate:fresh --force; Remove-Item 
 | `Unknown database 'respect'` | Run the `CREATE DATABASE` command from step 3 |
 | `Table ... doesn't exist` in the API | Run `php artisan migrate --seed` in **the dashboard**, not the API |
 | Employee cannot sign in to the dashboard | Intended: workers use the mobile app only |
+| `npx react-native` asks to install `react-native@...` or says it depends on `@react-native-community/cli` | You are not in the `respect` folder. `cd C:\projects\test\worker\respect`, run `npm install`, and try again |
+| `adb` is not recognized | Add the SDK's `platform-tools` folder to `PATH` (step 1 of the Android instructions in section 6) |
 | App shows "network error" on the emulator | Start the API with `--host=0.0.0.0 --port=8000`; check http://localhost:8000/api/v1/health on the PC |
 | App shows "network error" on a physical phone | Set `DEV_API_URL_OVERRIDE` in `respect/.env` (step 6), then restart Metro with `--reset-cache` |
 | App still calls the old address after editing `respect/.env` | Restart Metro with `npx react-native start --reset-cache`, then reload the app |

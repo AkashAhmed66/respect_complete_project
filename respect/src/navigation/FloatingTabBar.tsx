@@ -14,11 +14,11 @@ const ICONS: Record<string, string> = {
   More: 'menu',
 };
 
-const BAR_HEIGHT = 72;
-const ICON_PILL_WIDTH = 60;
-const ICON_PILL_HEIGHT = 34;
-const ICON_SIZE = 24;
-const GAP_BELOW = 10;
+const BAR_HEIGHT = 62;
+const ICON_PILL_WIDTH = 58;
+const ICON_PILL_HEIGHT = 30;
+const ICON_SIZE = 22;
+const GAP_BELOW = 8;
 
 /** True while the on-screen keyboard is open (the bar steps aside so forms stay usable). */
 function useKeyboardVisible(): boolean {
@@ -41,8 +41,9 @@ function useKeyboardVisible(): boolean {
 }
 
 /**
- * A floating tab bar: a rounded, lifted bar inset from the screen edges. The active tab gets a
- * filled pill with a white icon; every tab keeps its text label, so nothing depends on icons alone.
+ * A floating tab bar: a white capsule inset from the screen edges on a transparent strip. The active tab
+ * gets a light, fully rounded pill behind a primary-coloured icon; every tab keeps its text label, so
+ * nothing depends on icons alone.
  */
 export function FloatingTabBar({
   state,
@@ -107,7 +108,7 @@ export function FloatingTabBar({
                   <Icon
                     name={ICONS[route.name] ?? 'circle'}
                     size={ICON_SIZE}
-                    color={focused ? colors.onPrimary : colors.textMuted}
+                    color={focused ? colors.primary : colors.textMuted}
                   />
                   {badgeValue > 0 ? (
                     <View style={styles.badge}>
@@ -134,9 +135,9 @@ export function FloatingTabBar({
 }
 
 const styles = StyleSheet.create({
-  // The strip around the bar matches the screens, so the bar reads as floating on the page.
+  // Transparent: only the capsule itself is drawn, so it reads as floating over the page.
   wrap: {
-    backgroundColor: colors.canvas,
+    backgroundColor: 'transparent',
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
   },
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.sm,
     backgroundColor: colors.surface,
-    borderRadius: radius.xl + 8,
+    borderRadius: BAR_HEIGHT / 2,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.divider,
     ...shadow.raised,
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
   itemContent: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: 2,
   },
   iconPill: {
     width: ICON_PILL_WIDTH,
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
   activeFill: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: ICON_PILL_HEIGHT / 2,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primarySoft,
   },
   badge: { position: 'absolute', top: -6, end: 2 },
   label: { marginTop: 2, fontWeight: '600' },

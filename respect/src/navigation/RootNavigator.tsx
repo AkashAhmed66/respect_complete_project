@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { colors } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { ScreenLoader } from '../components/ui';
 import { getOnboardingSeen, setOnboardingSeen } from '../storage/preferences';
@@ -7,6 +8,12 @@ import AuthStack from './AuthStack';
 import MainTabs from './MainTabs';
 import OnboardingStack from './OnboardingStack';
 import { flushPendingPush, navigationRef } from './navigationRef';
+
+/** Screens sit on the canvas colour, so the strip around the floating tab bar shows it too. */
+const navTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: colors.canvas },
+};
 
 /** Signed out → login flow; signed in → the one-time intro, then the main tabs. */
 export default function RootNavigator() {
@@ -38,7 +45,11 @@ export default function RootNavigator() {
   }
 
   return (
-    <NavigationContainer ref={navigationRef} onReady={flushPendingPush}>
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navTheme}
+      onReady={flushPendingPush}
+    >
       {status !== 'signedIn' ? (
         <AuthStack />
       ) : seen ? (
