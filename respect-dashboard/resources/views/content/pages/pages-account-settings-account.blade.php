@@ -21,8 +21,6 @@
   'resources/assets/vendor/libs/@form-validation/popular.js',
   'resources/assets/vendor/libs/@form-validation/bootstrap5.js',
   'resources/assets/vendor/libs/@form-validation/auto-focus.js',
-  'resources/assets/vendor/libs/cleavejs/cleave.js',
-  'resources/assets/vendor/libs/cleavejs/cleave-phone.js',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.js'
 ])
 @endsection
@@ -39,31 +37,22 @@
       <ul class="nav nav-pills flex-column flex-md-row mb-6 gap-2 gap-lg-0">
         <li class="nav-item"><a class="nav-link active" href="javascript:void(0);"><i class="ri-group-line me-2"></i>Account</a></li>
         <li class="nav-item"><a class="nav-link" href="{{url('pages/account-settings-security')}}"><i class="ri-lock-line me-2"></i>Security</a></li>
-        {{-- <li class="nav-item"><a class="nav-link" href="{{url('pages/account-settings-billing')}}"><i class="ri-bookmark-line me-2"></i>Billing & Plans</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{url('pages/account-settings-notifications')}}"><i class="ri-notification-4-line me-2"></i>Notifications</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{url('pages/account-settings-connections')}}"><i class="ri-link-m me-2"></i>Connections</a></li> --}}
       </ul>
     </div>
     <div class="card mb-6">
       <!-- Account -->
     <form id="formAccountSettings" method="post" action="{{route('edit-profile')}}" enctype="multipart/form-data">
-      <meta name="csrf-token" content="{{ csrf_token() }}">
       @csrf
       <div class="card-body">
         <div class="d-flex align-items-start align-items-sm-center gap-6">
-          <img src={{asset('images/'.$user->imageUrl)}} alt="user-avatar" class="d-block w-px-100 h-px-100 rounded-4" id="uploadedAvatar" />
+          <img src="{{ $user->imageUrl ? asset('images/'.$user->imageUrl) : asset('images/user.jpg') }}" alt="Your profile photo" class="d-block w-px-100 h-px-100 rounded-4" id="uploadedAvatar" />
           <div class="button-wrapper">
             <label for="upload" class="btn btn-primary me-3 mb-4" tabindex="0">
               <span class="d-none d-sm-block">Upload new photo</span>
               <i class="ri-upload-2-line d-block d-sm-none"></i>
-              <input type="file" id="upload" name='upload' class="account-file-input" hidden accept="image/png, image/jpeg">
+              <input type="file" id="upload" name='upload' class="account-file-input" hidden accept="image/png, image/jpeg, image/gif, image/webp">
             </label>
-            {{-- <button type="button" class="btn btn-outline-danger account-image-reset mb-4">
-              <i class="ri-refresh-line d-block d-sm-none"></i>
-              <span class="d-none d-sm-block">Reset</span>
-            </button> --}}
-
-            <div>Allowed JPG, GIF or PNG. Max size of 800K</div>
+            <div>JPG, PNG, GIF or WebP, up to 5 MB.</div>
           </div>
         </div>
       </div>
@@ -72,51 +61,46 @@
             <div class="col-md-6">
               <div class="form-floating form-floating-outline">
                 <input class="form-control" type="text" id="fullName" name="fullName" value="{{$user->name}}" autofocus />
-                <label for="firstName">Full Name</label>
-              </div>
-            </div>
-            {{-- <div class="col-md-6">
-              <div class="form-floating form-floating-outline">
-                <input class="form-control" type="text" name="lastName" id="lastName" value="Doe" />
-                <label for="lastName">Last Name</label>
-              </div>
-            </div> --}}
-            <div class="col-md-6">
-              <div class="form-floating form-floating-outline">
-                <input class="form-control" type="text" id="email" name="email" value="{{$user->email}}" placeholder="john.doe@example.com" />
-                <label for="email">E-mail</label>
+                <label for="fullName">Full name</label>
               </div>
             </div>
             <div class="col-md-6">
               <div class="form-floating form-floating-outline">
-                <input type="text" class="form-control" id="factory_name" name="factory_name" value="{{$user->factory_name}}"/>
-                <label for="organization">Factory Name</label>
+                <input class="form-control" type="email" id="email" value="{{$user->email}}" readonly aria-describedby="email-help" />
+                <label for="email">Email</label>
+              </div>
+              <div id="email-help" class="form-text">Ask an administrator to change your sign-in email.</div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating form-floating-outline">
+                <input type="text" class="form-control" id="factory_name" name="factory_name" maxlength="255" value="{{$user->factory_name}}"/>
+                <label for="factory_name">Factory name</label>
               </div>
             </div>
             <div class="col-md-6">
               <div class="input-group input-group-merge">
                 <div class="form-floating form-floating-outline">
-                  <input type="text" id="phone" name="phone" class="form-control" value="{{$user->phone}}"/>
-                  <label for="phoneNumber">Phone Number</label>
+                  <input type="tel" id="phone" name="phone" class="form-control" maxlength="15" value="{{$user->phone}}"/>
+                  <label for="phone">Phone number</label>
                 </div>
               </div>
             </div>
             <div class="col-md-6">
               <div class="form-floating form-floating-outline">
-                <input type="text" class="form-control" id="designation" name="designation" value="{{$user->designation}}"/>
-                <label for="address">Designation</label>
+                <input type="text" class="form-control" id="designation" name="designation" maxlength="100" value="{{$user->designation}}"/>
+                <label for="designation">Designation</label>
               </div>
             </div>
             <div class="col-md-6">
               <div class="form-floating form-floating-outline">
-                <input class="form-control" type="text" id="department" name="department" value="{{$user->department}}"/>
-                <label for="state">Department</label>
+                <input class="form-control" type="text" id="department" name="department" maxlength="100" value="{{$user->department}}"/>
+                <label for="department">Department</label>
               </div>
             </div>
             <div class="col-md-6">
               <div class="form-floating form-floating-outline">
-                <input type="text" class="form-control" id="countryCode" name="countryCode" maxlength="6" value="{{$user->countryCode}}"/>
-                <label for="zipCode">Country Code</label>
+                <input type="text" class="form-control" id="countryCode" name="countryCode" maxlength="4" placeholder="+880" value="{{$user->countryCode}}"/>
+                <label for="countryCode">Country code</label>
               </div>
             </div>
             <div class="col-md-6">
@@ -124,8 +108,9 @@
                 <select id="gender" name='gender' class="select2 form-select">
                   <option value="male" {{ $user->gender == 'male' ? 'selected' : '' }}>Male</option>
                   <option value="female" {{ $user->gender == 'female' ? 'selected' : '' }}>Female</option>
+                  <option value="other" {{ $user->gender == 'other' ? 'selected' : '' }}>Other</option>
                 </select>
-                <label for="country">Gender</label>
+                <label for="gender">Gender</label>
               </div>
             </div>
           </div>

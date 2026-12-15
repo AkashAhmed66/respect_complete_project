@@ -1,11 +1,10 @@
 @php
-  $configData = Helper::appClasses();
   $customizerHidden = 'customizer-hide';
 @endphp
 
-@extends('layouts/layoutMaster')
+@extends('layouts/blankLayout')
 
-@section('title', 'Login - Page')
+@section('title', 'Sign in')
 
 @section('vendor-style')
   @vite([
@@ -15,7 +14,7 @@
 
 @section('page-style')
   @vite([
-    'resources/assets/vendor/scss/pages/page-auth.scss'
+    'resources/assets/vendor/scss/pages/respect-entry.scss'
   ])
 @endsection
 
@@ -34,107 +33,99 @@
 @endsection
 
 @section('content')
-  <div class="position-relative">
-    <div class="authentication-wrapper authentication-basic container-p-y p-4 p-sm-0">
-      <div class="authentication-inner py-6">
+  <div class="rx-entry rx-login">
+    <aside class="rx-brand" aria-label="About Respect">
+      <svg class="rx-brand-thread" viewBox="0 0 500 900" preserveAspectRatio="none" aria-hidden="true">
+        <path class="rx-stitch rx-stitch-draw" d="M-20 140 C 180 120, 300 260, 520 220" />
+        <path class="rx-stitch" d="M-20 760 C 160 700, 340 860, 520 780" opacity="0.6" />
+      </svg>
 
-        <!-- Login -->
-        <div class="card p-md-7 p-1">
-          <!-- Logo -->
-          <div class="app-brand justify-content-center mt-5">
-            <a href="{{url('/')}}" class="app-brand-link gap-2">
-              <span class="app-brand-logo demo">@include('_partials.macros',["width"=>10,"withbg"=>'var(--bs-primary)'])</span>
-              <span class="app-brand-text demo text-heading fw-semibold">{{config('variables.templateName')}}</span>
-            </a>
-          </div>
-          <!-- /Logo -->
+      <a href="{{ url('/') }}" class="rx-wordmark">
+        <span class="app-brand-logo">@include('_partials.macros', ['width' => 10, 'withbg' => 'var(--bs-primary)'])</span>
+        <span>{{ config('variables.templateName') }}</span>
+      </a>
 
-          <div class="card-body mt-1">
-            <h5 class="mb-1">Welcome to Employee App - {{config('variables.templateName')}} !!!</h5>
-            <p class="mb-5">Please sign-in to your account and start the adventure</p>
-            @if (session('suspand'))
-              <div class="alert alert-danger card">
-                {{ session('suspand') }}
-              </div>
-            @endif
-            @if (session('employee'))
-              <div class="alert alert-danger card">
-                {{ session('employee') }}
-              </div>
-            @endif
-            @if ($errors->any())
-              <div class="alert alert-danger">
-                      @foreach ($errors->all() as $error)
-                          {{ $error }}
-                      @endforeach
-              </div>
-          @endif
-            <form id="formAuthentication" class="mb-5" action="{{route('login')}}" method="POST">
-              @csrf
-              <div class="form-floating form-floating-outline mb-5">
-                <input type="text" class="form-control" id="email" name="email" placeholder="Enter your email or username" autofocus>
-                <label for="email">Email or Username</label>
-              </div>
-              <div class="mb-5">
-                <div class="form-password-toggle">
-                  <div class="input-group input-group-merge">
-                    <div class="form-floating form-floating-outline">
-                      <input type="password" id="password" class="form-control" name="password" placeholder="&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;" aria-describedby="password" />
-                      <label for="password">Password</label>
-                    </div>
-                    <span class="input-group-text cursor-pointer"><i class="ri-eye-off-line"></i></span>
-                  </div>
-                </div>
-              </div>
-              <div class="mb-5 d-flex justify-content-between mt-5">
-                <div class="form-check mt-2">
-                  <input class="form-check-input" type="checkbox" id="remember-me">
-                  <label class="form-check-label" for="remember-me">
-                    Remember Me
-                  </label>
-                </div>
-                <a href="{{route('password.request')}}" class="float-end mb-1 mt-2">
-                  <span>Forgot Password?</span>
-                </a>
-              </div>
-              <div class="mb-5">
-                <button class="btn btn-primary d-grid w-100" type="submit">Sign in</button>
-              </div>
-            </form>
+      <div class="rx-brand-copy">
+        <h1>Every voice on the factory floor, heard and answered.</h1>
+        <svg class="rx-stitch-rule" viewBox="0 0 120 8" aria-hidden="true">
+          <path class="rx-stitch" d="M2 4 H118" />
+        </svg>
+        <p>The admin portal for the Respect worker app. Reach every department, answer every grievance and see how your people are doing.</p>
 
-            {{-- <p class="text-center">
-              <span>New on our platform?</span>
-              <a href="{{url('auth/register-basic')}}">
-                <span>Create an account</span>
-              </a>
-            </p>
-
-            <div class="divider my-5">
-              <div class="divider-text">or</div>
-            </div>
-
-            <div class="d-flex justify-content-center gap-2">
-              <a href="javascript:;" class="btn btn-icon rounded-circle btn-text-facebook">
-                <i class="tf-icons ri-facebook-fill"></i>
-              </a>
-
-              <a href="javascript:;" class="btn btn-icon rounded-circle btn-text-twitter">
-                <i class="tf-icons ri-twitter-fill"></i>
-              </a>
-
-              <a href="javascript:;" class="btn btn-icon rounded-circle btn-text-github">
-                <i class="tf-icons ri-github-fill"></i>
-              </a>
-
-              <a href="javascript:;" class="btn btn-icon rounded-circle btn-text-google-plus">
-                <i class="tf-icons ri-google-fill"></i>
-              </a>
-            </div> --}}
-          </div>
-        </div>
-        <!-- /Login -->
-        <img alt="mask" src="{{asset('assets/img/illustrations/auth-basic-login-mask-'.$configData['style'].'.png') }}" class="authentication-image d-none d-lg-block" data-app-light-img="illustrations/auth-basic-login-mask-light.png" data-app-dark-img="illustrations/auth-basic-login-mask-dark.png" />
+        <ul class="rx-capabilities">
+          <li>
+            <i class="ri-megaphone-line" aria-hidden="true"></i>
+            <div><strong>Share what matters</strong><span>Notices, tips and training reach the right departments on their phones.</span></div>
+          </li>
+          <li>
+            <i class="ri-chat-heart-line" aria-hidden="true"></i>
+            <div><strong>Answer grievances</strong><span>Reply to workers and keep each conversation on record until it is resolved.</span></div>
+          </li>
+          <li>
+            <i class="ri-bar-chart-box-line" aria-hidden="true"></i>
+            <div><strong>Measure wellbeing</strong><span>Run quizzes and satisfaction surveys, then read the results by factory.</span></div>
+          </li>
+        </ul>
       </div>
-    </div>
+
+      <p class="rx-brand-footer mb-0">&copy; {{ date('Y') }} {{ config('variables.creatorName') }}</p>
+    </aside>
+
+    <main class="rx-form-side">
+      <div class="rx-form">
+        <a href="{{ url('/') }}" class="rx-wordmark rx-form-logo">
+          <span class="app-brand-logo">@include('_partials.macros', ['width' => 10, 'withbg' => 'var(--bs-primary)'])</span>
+          <span>{{ config('variables.templateName') }}</span>
+        </a>
+
+        <h2>Sign in</h2>
+        <p class="rx-lede">Use the email and password your administrator gave you.</p>
+
+        @foreach (['suspand', 'employee'] as $flash)
+          @if (session($flash))
+            <div class="alert alert-danger" role="alert">{{ session($flash) }}</div>
+          @endif
+        @endforeach
+        @if (session('status'))
+          <div class="alert alert-success" role="status">{{ session('status') }}</div>
+        @endif
+        @if ($errors->any())
+          <div class="alert alert-danger" role="alert">
+            @foreach ($errors->all() as $error)
+              <div>{{ $error }}</div>
+            @endforeach
+          </div>
+        @endif
+
+        <form id="formAuthentication" action="{{ route('login') }}" method="POST" novalidate>
+          @csrf
+          <div class="form-floating form-floating-outline mb-5">
+            <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}" placeholder="name@company.com" autocomplete="username" autofocus required>
+            <label for="email">Email</label>
+          </div>
+          <div class="mb-4">
+            <div class="form-password-toggle">
+              <div class="input-group input-group-merge">
+                <div class="form-floating form-floating-outline">
+                  <input type="password" id="password" class="form-control" name="password" placeholder="Password" autocomplete="current-password" required>
+                  <label for="password">Password</label>
+                </div>
+                <span class="input-group-text cursor-pointer" role="button" tabindex="0" aria-label="Show or hide the password"><i class="ri-eye-off-line"></i></span>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-5">
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" id="remember" name="remember" value="1" @checked(old('remember'))>
+              <label class="form-check-label" for="remember">Keep me signed in</label>
+            </div>
+            <a href="{{ route('password.request') }}">Forgot password?</a>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Sign in</button>
+        </form>
+
+        <p class="rx-note">Employees use the Respect mobile app. This portal is for factory admins, brands and the Respect team.</p>
+      </div>
+    </main>
   </div>
 @endsection

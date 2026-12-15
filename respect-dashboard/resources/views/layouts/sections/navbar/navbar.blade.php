@@ -39,65 +39,31 @@ $navbarDetached = ($navbarDetached ?? '');
       @endif
 
       <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
+        @php
+          $navUser = auth()->user();
+          $navContext = app(\App\Support\Tenancy\FactoryContext::class);
+          $navAvatar = $navUser?->imageUrl ? asset('images/'.$navUser->imageUrl) : asset('images/user.jpg');
+        @endphp
 
-        @if(!isset($menuHorizontal))
-        <!-- Search -->
-        <div class="navbar-nav align-items-center">
-          <div class="nav-item navbar-search-wrapper mb-0">
-            <a class="nav-item nav-link search-toggler fw-normal px-0" href="javascript:void(0);">
-              <i class="ri-search-line ri-22px scaleX-n1-rtl me-3"></i>
-              <span class="d-none d-md-inline-block text-muted">Search (Ctrl+/)</span>
-            </a>
+        @if ($navUser)
+          <!-- Current factory -->
+          <div class="navbar-nav align-items-center">
+            <div class="nav-item d-flex align-items-center gap-2 text-truncate">
+              <i class="ri-building-2-line ri-20px text-body-secondary" aria-hidden="true"></i>
+              <span class="fw-medium text-heading text-truncate">{{ $navContext->factory()?->name ?? ($navContext->isPlatform() ? 'All factories' : 'No factory selected') }}</span>
+              @if ($navContext->canSwitchFactories())
+                <a href="{{ route('factory-brand-management') }}" class="btn btn-sm btn-text-primary ms-1 d-none d-sm-inline-flex">Switch</a>
+              @endif
+            </div>
           </div>
-        </div>
-        <!-- /Search -->
+          <!-- /Current factory -->
         @endif
 
-       <ul class="navbar-nav flex-row align-items-center ms-auto">
-          @if(isset($menuHorizontal))
-            <!-- Search -->
-            <li class="nav-item navbar-search-wrapper me-1 me-xl-0">
-              <a class="nav-link btn btn-text-secondary rounded-pill search-toggler fw-normal" href="javascript:void(0);">
-                <i class="ri-search-line ri-22px scaleX-n1-rtl"></i>
-              </a>
-            </li>
-            <!-- /Search -->
-          @endif
-
-          <!-- Language -->
-          <li class="nav-item dropdown-language dropdown">
-            {{-- <a class="nav-link btn btn-text-secondary rounded-pill btn-icon dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
-              <i class='ri-translate-2 ri-22px'></i>
-            </a> --}}
-            {{-- <ul class="dropdown-menu dropdown-menu-end">
-              <li>
-                <a class="dropdown-item {{ app()->getLocale() === 'en' ? 'active' : '' }}" href="{{url('lang/en')}}" data-language="en" data-text-direction="ltr">
-                  <span class="align-middle">English</span>
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item {{ app()->getLocale() === 'fr' ? 'active' : '' }}" href="{{url('lang/fr')}}" data-language="fr" data-text-direction="ltr">
-                  <span class="align-middle">French</span>
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item {{ app()->getLocale() === 'ar' ? 'active' : '' }}" href="{{url('lang/ar')}}" data-language="ar" data-text-direction="rtl">
-                  <span class="align-middle">Arabic</span>
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item {{ app()->getLocale() === 'de' ? 'active' : '' }}" href="{{url('lang/de')}}" data-language="de" data-text-direction="ltr">
-                  <span class="align-middle">German</span>
-                </a>
-              </li>
-            </ul> --}}
-          </li>
-          <!--/ Language -->
-
+        <ul class="navbar-nav flex-row align-items-center ms-auto">
           @if($configData['hasCustomizer'] == true)
             <!-- Style Switcher -->
             <li class="nav-item dropdown-style-switcher dropdown me-1 me-xl-0">
-              <a class="nav-link btn btn-text-secondary rounded-pill btn-icon dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
+              <a class="nav-link btn btn-text-secondary rounded-pill btn-icon dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown" aria-label="Theme">
                 <i class='ri-22px'></i>
               </a>
               <ul class="dropdown-menu dropdown-menu-end dropdown-styles">
@@ -111,152 +77,17 @@ $navbarDetached = ($navbarDetached ?? '');
                     <span class="align-middle"><i class="ri-moon-clear-line ri-22px me-3"></i>Dark</span>
                   </a>
                 </li>
-                {{-- <li>
-                  <a class="dropdown-item" href="javascript:void(0);" data-theme="system">
-                    <span class="align-middle"><i class="ri-computer-line ri-22px me-3"></i>System</span>
-                  </a>
-                </li> --}}
               </ul>
             </li>
             <!-- / Style Switcher -->
           @endif
 
-          <!-- Quick links  -->
-          {{-- <li class="nav-item dropdown-shortcuts navbar-dropdown dropdown me-1 me-xl-0">
-            <a class="nav-link btn btn-text-secondary rounded-pill btn-icon dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-              <i class='ri-star-smile-line ri-22px'></i>
-            </a>
-            <div class="dropdown-menu dropdown-menu-end py-0">
-              <div class="dropdown-menu-header border-bottom py-50">
-                <div class="dropdown-header d-flex align-items-center py-2">
-                  <h6 class="mb-0 me-auto">Shortcuts</h6>
-                  <a href="javascript:void(0)" class="btn btn-text-secondary rounded-pill btn-icon dropdown-shortcuts-add" data-bs-toggle="tooltip" data-bs-placement="top" title="Add shortcuts"><i class="ri-add-line text-heading ri-24px"></i></a>
-                </div>
-              </div>
-              <div class="dropdown-shortcuts-list scrollable-container">
-                <div class="row row-bordered overflow-visible g-0">
-                  <div class="dropdown-shortcuts-item col">
-                    <span class="dropdown-shortcuts-icon rounded-circle mb-3">
-                      <i class="ri-calendar-line ri-26px text-heading"></i>
-                    </span>
-                    <a href="{{url('app/calendar')}}" class="stretched-link">Calendar</a>
-                    <small class="mb-0">Appointments</small>
-                  </div>
-                  <div class="dropdown-shortcuts-item col">
-                    <span class="dropdown-shortcuts-icon rounded-circle mb-3">
-                      <i class="ri-file-text-line ri-26px text-heading"></i>
-                    </span>
-                    <a href="{{url('app/invoice/list')}}" class="stretched-link">Invoice App</a>
-                    <small class="mb-0">Manage Accounts</small>
-                  </div>
-                </div>
-                <div class="row row-bordered overflow-visible g-0">
-                  <div class="dropdown-shortcuts-item col">
-                    <span class="dropdown-shortcuts-icon rounded-circle mb-3">
-                      <i class="ri-user-line ri-26px text-heading"></i>
-                    </span>
-                    <a href="{{url('app/user/list')}}" class="stretched-link">User App</a>
-                    <small class="mb-0">Manage Users</small>
-                  </div>
-                  <div class="dropdown-shortcuts-item col">
-                    <span class="dropdown-shortcuts-icon rounded-circle mb-3">
-                      <i class="ri-computer-line ri-26px text-heading"></i>
-                    </span>
-                    <a href="{{url('app/access-roles')}}" class="stretched-link">Role Management</a>
-                    <small class="mb-0">Permission</small>
-                  </div>
-                </div>
-                <div class="row row-bordered overflow-visible g-0">
-                  <div class="dropdown-shortcuts-item col">
-                    <span class="dropdown-shortcuts-icon rounded-circle mb-3">
-                      <i class="ri-pie-chart-2-line ri-26px text-heading"></i>
-                    </span>
-                    <a href="{{url('/')}}" class="stretched-link">Dashboard</a>
-                    <small class="mb-0">Analytics</small>
-                  </div>
-                  <div class="dropdown-shortcuts-item col">
-                    <span class="dropdown-shortcuts-icon rounded-circle mb-3">
-                      <i class="ri-settings-4-line ri-26px text-heading"></i>
-                    </span>
-                    <a href="{{url('pages/account-settings-account')}}" class="stretched-link">Setting</a>
-                    <small class="mb-0">Account Settings</small>
-                  </div>
-                </div>
-                <div class="row row-bordered overflow-visible g-0">
-                  <div class="dropdown-shortcuts-item col">
-                    <span class="dropdown-shortcuts-icon rounded-circle mb-3">
-                      <i class="ri-question-line ri-26px text-heading"></i>
-                    </span>
-                    <a href="{{url('pages/faq')}}" class="stretched-link">FAQs</a>
-                    <small class="mb-0">FAQs & Articles</small>
-                  </div>
-                  <div class="dropdown-shortcuts-item col">
-                    <span class="dropdown-shortcuts-icon rounded-circle mb-3">
-                      <i class="ri-tv-2-line ri-26px text-heading"></i>
-                    </span>
-                    <a href="{{url('modal-examples')}}" class="stretched-link">Modals</a>
-                    <small class="mb-0">Useful Popups</small>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </li> --}}
-          <!-- Quick links -->
-
-          <!-- Notification -->
-          {{-- <li class="nav-item dropdown-notifications navbar-dropdown dropdown me-4 me-xl-1">
-            <a class="nav-link btn btn-text-secondary rounded-pill btn-icon dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-              <i class="ri-notification-2-line ri-22px"></i>
-              <span class="position-absolute top-0 start-50 translate-middle-y badge badge-dot bg-danger mt-2 border"></span>
-            </a>
-            <ul class="dropdown-menu dropdown-menu-end py-0">
-              <li class="dropdown-menu-header border-bottom py-50">
-                <div class="dropdown-header d-flex align-items-center py-2">
-                  <h6 class="mb-0 me-auto">Notification</h6>
-                  <div class="d-flex align-items-center">
-                    <span class="badge rounded-pill bg-label-primary fs-xsmall me-2">8 New</span>
-                    <a href="javascript:void(0)" class="btn btn-text-secondary rounded-pill btn-icon dropdown-notifications-all" data-bs-toggle="tooltip" data-bs-placement="top" title="Mark all as read"><i class="ri-mail-open-line text-heading ri-20px"></i></a>
-                  </div>
-                </div>
-              </li>
-              <li class="dropdown-notifications-list scrollable-container">
-                <ul class="list-group list-group-flush">
-                  <li class="list-group-item list-group-item-action dropdown-notifications-item">
-                    <div class="d-flex">
-                      <div class="flex-shrink-0 me-3">
-                        <div class="avatar">
-                          <img src="{{asset('assets/img/avatars/1.png')}}" alt class="rounded-circle">
-                        </div>
-                      </div>
-                      <div class="flex-grow-1">
-                        <h6 class="small mb-1">Congratulation {{auth()->user()->name}} 🎉</h6>
-                        <small class="mb-1 d-block text-body">Welcome to Respect communication application</small>
-                        <small class="text-muted">{{auth()->user()->created_at}} </small>
-                      </div>
-                      <div class="flex-shrink-0 dropdown-notifications-actions">
-                        <a href="javascript:void(0)" class="dropdown-notifications-read"><span class="badge badge-dot"></span></a>
-                        <a href="javascript:void(0)" class="dropdown-notifications-archive"><span class="ri-close-line ri-20px"></span></a>
-                      </div>
-                    </div>
-                  </li>
-                </ul>
-              </li>
-              <li class="border-top">
-                <div class="d-grid p-4">
-                  <a class="btn btn-primary btn-sm d-flex" href="javascript:void(0);">
-                    <small class="align-middle">View all notifications</small>
-                  </a>
-                </div>
-              </li>
-            </ul>
-          </li> --}}
-          <!--/ Notification -->
-
+          @if ($navUser)
           <!-- User -->
           <li class="nav-item navbar-dropdown dropdown-user dropdown">
-            <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
+            <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown" aria-label="Account menu">
               <div class="avatar avatar-online">
-                <img src="{{ asset('images/'.auth()->user()->imageUrl) }}" alt class="rounded-circle">
+                <img src="{{ $navAvatar }}" alt="" class="rounded-circle">
               </div>
             </a>
             <ul class="dropdown-menu dropdown-menu-end">
@@ -265,18 +96,12 @@ $navbarDetached = ($navbarDetached ?? '');
                   <div class="d-flex">
                     <div class="flex-shrink-0 me-2">
                       <div class="avatar avatar-online">
-                        <img src="{{ asset('images/'.auth()->user()->imageUrl) }}"  alt class="rounded-circle">
+                        <img src="{{ $navAvatar }}" alt="" class="rounded-circle">
                       </div>
                     </div>
                     <div class="flex-grow-1">
-                      <span class="fw-medium d-block small">
-                        @if (Auth::check())
-                          {{ Auth::user()->name }}
-                        @else
-                          John Doe
-                        @endif
-                      </span>
-                      <small class="text-muted">Admin</small>
+                      <span class="fw-medium d-block small">{{ $navUser->name }}</span>
+                      <small class="text-muted">{{ $navUser->role?->name ?? 'User' }}</small>
                     </div>
                   </div>
                 </a>
@@ -286,55 +111,39 @@ $navbarDetached = ($navbarDetached ?? '');
               </li>
               <li>
                 <a class="dropdown-item" href="{{ route('pages-account-settings-account') }}">
-                  <i class="ri-user-3-line ri-22px me-3"></i><span class="align-middle">My Profile</span>
+                  <i class="ri-user-3-line ri-22px me-3"></i><span class="align-middle">My profile</span>
                 </a>
               </li>
-
-              @if (Auth::User())
+              <li>
+                <a class="dropdown-item" href="{{ route('pages-account-settings-security') }}">
+                  <i class="ri-lock-password-line ri-22px me-3"></i><span class="align-middle">Password</span>
+                </a>
+              </li>
+              @if ($navContext->canSwitchFactories())
                 <li>
-                  <div class="dropdown-divider"></div>
-                </li>
-                <li>
-                  <div class="dropdown-divider"></div>
+                  <a class="dropdown-item" href="{{ route('factory-brand-management') }}">
+                    <i class="ri-swap-line ri-22px me-3"></i><span class="align-middle">Switch factory</span>
+                  </a>
                 </li>
               @endif
               <li>
                 <div class="dropdown-divider"></div>
               </li>
-              @if (Auth::check())
-                <li>
-                  <div class="d-grid px-4 pt-2 pb-1">
-                    <a class="btn btn-sm btn-danger d-flex" href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                      <small class="align-middle">Logout</small>
-                      <i class="ri-logout-box-r-line ms-2 ri-16px"></i>
-                    </a>
-                  </div>
-                </li>
-                <form method="POST" id="logout-form" action="{{ route('logout') }}">
+              <li>
+                <form method="POST" action="{{ route('logout') }}" class="d-grid px-4 pt-2 pb-1">
                   @csrf
+                  <button type="submit" class="btn btn-sm btn-danger d-flex justify-content-center">
+                    <small class="align-middle">Sign out</small>
+                    <i class="ri-logout-box-r-line ms-2 ri-16px"></i>
+                  </button>
                 </form>
-              @else
-                <li>
-                  <div class="d-grid px-4 pt-2 pb-1">
-                    <a class="btn btn-sm btn-danger d-flex" href="{{ Route::has('login') ? route('login') : url('auth/login-basic') }}">
-                      <small class="align-middle">Login</small>
-                      <i class="ri-logout-box-r-line ms-2 ri-16px"></i>
-                    </a>
-                  </div>
-                </li>
-              @endif
+              </li>
             </ul>
           </li>
           <!--/ User -->
+          @endif
         </ul>
       </div>
-
-      <!-- Search Small Screens -->
-      <div class="navbar-search-wrapper search-input-wrapper {{ isset($menuHorizontal) ? $containerNav : '' }} d-none">
-        <input type="text" class="form-control search-input {{ isset($menuHorizontal) ? '' : $containerNav }} border-0" placeholder="Search..." aria-label="Search...">
-        <i class="ri-close-fill search-toggler cursor-pointer"></i>
-      </div>
-      <!--/ Search Small Screens -->
       @if(!isset($navbarDetached))
     </div>
     @endif

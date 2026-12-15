@@ -27,38 +27,38 @@ $configData = Helper::appClasses();
 @endsection
 
 @section('page-script')
-<script>
-  // Pass Laravel variables to JavaScript
-</script>
 @vite(['resources/assets/js/dashboards-analytics.js'])
 @endsection
 
 @section('content')
 <div class="row g-6 pb-6">
-  <!-- Gamification Card -->
+  <!-- Welcome Card -->
+    @php
+      $context = app(\App\Support\Tenancy\FactoryContext::class);
+      $scopeName = $currentFactory?->name ?? 'All factories';
+    @endphp
     <div class="col-md-12 col-xxl-8">
-      <div class="card">
-        <div class="d-flex align-items-end row">
-          <div class="col-md-6 order-2 order-md-1">
-            <div class="card-body">
-              <h4 class="card-title mb-4">Congratulations <span class="fw-bold">{{auth()->user()->name}}</span></h4>
-              <p class="mb-0">Welcome to RESPECT</p>
-              <p>You are an Admin of {{auth()->user()->factory_name}}</p>
-              {{-- <a href="javascript:;" class="btn btn-primary">View Profile</a> --}}
-            </div>
+      <div class="card h-100">
+        <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-4">
+          <div>
+            <h4 class="card-title mb-2">Welcome back, <span class="fw-bold">{{ auth()->user()->name }}</span></h4>
+            <p class="mb-1">You are signed in as <span class="fw-medium">{{ auth()->user()->role?->name ?? 'User' }}</span>.</p>
+            <p class="mb-0 text-body-secondary">
+              Showing figures for <span class="fw-medium text-heading">{{ $scopeName }}</span>@if($currentFactory?->location), {{ $currentFactory->location }}@endif.
+            </p>
           </div>
-          <div class="col-md-6 text-center text-md-end order-1 order-md-2">
-            <div class="card-body pb-0 px-0 pt-2">
-              <img src="{{asset('assets/img/illustrations/illustration-john-'.$configData['style'].'.png')}}" height="186" class="scaleX-n1-rtl" alt="View Profile" data-app-light-img="illustrations/illustration-john-light.png" data-app-dark-img="illustrations/illustration-john-dark.png">
-            </div>
-          </div>
+          @if ($context->canSwitchFactories())
+            <a href="{{ route('factory-brand-management') }}" class="btn btn-outline-primary flex-shrink-0">
+              <i class="ri-swap-line me-1_5"></i>Switch factory
+            </a>
+          @endif
         </div>
       </div>
     </div>
-    <!--/ Gamification Card -->
+    <!--/ Welcome Card -->
 
     <!-- Statistics Total Order -->
-    @if (auth()->user()->roleId == 1)
+    @can('factories.view')
     <div class="col-xxl-2 col-sm-6">
       <div class="card h-100">
         <div class="card-body">
@@ -91,12 +91,12 @@ $configData = Helper::appClasses();
           <div class="card-info mt-5">
             <h5 class="mb-1">{{$user_count}}</h5>
             <p>Total Employee</p>
-            <div class="badge bg-label-secondary rounded-pill">{{auth()->user()->factory_name}}</div>
+            <div class="badge bg-label-secondary rounded-pill">{{ $scopeName }}</div>
           </div>
         </div>
       </div>
     </div>
-  @endif
+  @endcan
   <!--/ Statistics Total Order -->
 
   <!-- Sessions line chart -->
@@ -209,24 +209,4 @@ $configData = Helper::appClasses();
     </div>
     <!--/ Satisfactory Survey Chart -->
 </div>
-{{-- <div class="row g-6 pb-6">
-</div> --}}
-{{-- <div class="row g-6">
-  @if($happy_questions)@foreach($happy_questions as $question)
-  <!-- visits By Day Chart-->
-  <div class="col-12 col-xxl-4 col-md-6">
-    <div class="card h-100">
-      <div class="card-header">
-        <div class="d-flex justify-content-between">
-          <h5 class="mb-1">{{$question->questions}}</h5>
-        </div>
-      </div>
-      <div class="card-body pt-xl-5">
-        <div id={{"visitsByDayChart".$question->id}}></div>
-      </div>
-    </div>
-  </div>
-  <!--/ visits By Day Chart-->
-  @endforeach @endif
-</div> --}}
 @endsection
