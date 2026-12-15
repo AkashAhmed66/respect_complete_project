@@ -36,8 +36,7 @@
   <div class="rx-entry rx-login">
     <aside class="rx-brand" aria-label="About Respect">
       <svg class="rx-brand-thread" viewBox="0 0 500 900" preserveAspectRatio="none" aria-hidden="true">
-        <path class="rx-stitch rx-stitch-draw" d="M-20 140 C 180 120, 300 260, 520 220" />
-        <path class="rx-stitch" d="M-20 760 C 160 700, 340 860, 520 780" opacity="0.6" />
+        <path class="rx-stitch rx-stitch-draw" d="M-20 118 C 200 98, 330 138, 520 108" />
       </svg>
 
       <a href="{{ url('/') }}" class="rx-wordmark">
@@ -67,6 +66,16 @@
           </li>
         </ul>
       </div>
+
+      @if (is_file(public_path('images/qrcode/qrcode.jpg')))
+        <div class="rx-app-card">
+          <img src="{{ asset('images/qrcode/qrcode.jpg') }}" alt="QR code to get the Respect mobile app" width="112" height="112">
+          <div>
+            <h3>Get the Respect app</h3>
+            <p>Workers: scan the code with your phone's camera to install the app and share your voice.</p>
+          </div>
+        </div>
+      @endif
 
       <p class="rx-brand-footer mb-0">&copy; {{ date('Y') }} {{ config('variables.creatorName') }}</p>
     </aside>

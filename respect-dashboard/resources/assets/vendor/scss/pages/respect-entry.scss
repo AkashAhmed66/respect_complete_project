@@ -153,6 +153,42 @@
   }
 }
 
+.rx-app-card {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  max-width: 30rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--rx-line);
+  border-radius: var(--bs-border-radius-lg, 0.75rem);
+  background: var(--rx-paper);
+  box-shadow: 0 0.25rem 1rem rgba(var(--bs-primary-rgb), 0.1);
+
+  img {
+    flex: none;
+    width: 7rem;
+    height: 7rem;
+    padding: 0.25rem;
+    border: 1px solid var(--rx-line);
+    border-radius: 0.5rem;
+    background: #fff;
+  }
+
+  h3 {
+    margin: 0 0 0.25rem;
+    color: var(--rx-heading);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: var(--rx-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+}
+
 .rx-brand-footer {
   color: var(--rx-muted);
   font-size: 0.875rem;

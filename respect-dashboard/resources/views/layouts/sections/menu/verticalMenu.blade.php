@@ -93,4 +93,13 @@ $configData = Helper::appClasses();
     @endforeach
   </ul>
 
+  @if (is_file(public_path('images/qrcode/qrcode.jpg')))
+    <div class="rx-sidebar-qr">
+      <img src="{{ asset('images/qrcode/qrcode.jpg') }}" alt="QR code to get the Respect app" width="72" height="72" loading="lazy">
+      <div>
+        <strong>Get the app</strong>
+        <span>Scan with your phone</span>
+      </div>
+    </div>
+  @endif
 </aside>
