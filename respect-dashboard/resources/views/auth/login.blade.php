@@ -103,7 +103,8 @@
             <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}" placeholder="name@company.com" autocomplete="username" autofocus required>
             <label for="email">Email</label>
           </div>
-          <div class="mb-4">
+          {{-- Each field's row needs .mb-5: pages-auth.js finds rows by that class (rowSelector) and fails without it. --}}
+          <div class="mb-5">
             <div class="form-password-toggle">
               <div class="input-group input-group-merge">
                 <div class="form-floating form-floating-outline">
