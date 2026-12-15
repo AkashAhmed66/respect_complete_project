@@ -4,60 +4,60 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use App\Support\Tenancy\FactoryContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
-use App\Models\User;
-use App\Models\Factory;
 
 class AuthenticatedSessionController extends Controller
 {
-    /**
-     * Display the login view.
-     */
     public function create(): View
     {
         return view('auth.login');
     }
 
     /**
-     * Handle an incoming authentication request.
+     * Sign in. The password is checked first; then the account must be allowed
+     * on the dashboard (`dashboard.access`) and, for people bound to one
+     * factory, that factory must not be suspended.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, FactoryContext $context): RedirectResponse
     {
-        $user = User::where('email', $request->email)->first();
-        if ($user) {
-            if ($user->id != 6) {
-                if ($user->roleId == 3) {
-                    return redirect()->route('login')->with('employee', 'Employees are not allowed to log into the dashboard');
-                }
-
-                $factory = Factory::where('id', $user->factory_id)->first();
-                if ($factory && $factory->suspand == 1) {
-                    return redirect()->route('login')->with('suspand', 'Organization is suspended. Please contact support.');
-                }
-            }
-        }
         $request->authenticate();
+
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->can('dashboard.access')) {
+            return $this->refuse($request, 'employee', 'Employees are not allowed to log into the dashboard');
+        }
+
+        if (! $context->canSwitchFactories($user) && $user->factory?->suspand == 1) {
+            return $this->refuse($request, 'suspand', 'Organization is suspended. Please contact support.');
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard-analytics', absolute: false));
     }
 
-    /**
-     * Destroy an authenticated session.
-     */
     public function destroy(Request $request): RedirectResponse
     {
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
-
-        $request->session()->flush();
-
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    private function refuse(Request $request, string $key, string $message): RedirectResponse
+    {
+        Auth::guard('web')->logout();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with($key, $message)->withInput($request->only('email'));
     }
 }

@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Http\Controllers\Grievance;
+
+use App\Exports\GrievanceExport;
+use App\Http\Controllers\Controller;
+use App\Models\Ticket;
+use App\Models\TicketResponse;
+use App\Models\User;
+use App\Services\Media\ImageStore;
+use App\Support\DataTables\DataTable;
+use App\Support\Tenancy\FactoryContext;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+/**
+ * Grievances (tickets) raised by workers in the mobile app. A factory can turn
+ * the grievance list off (`factorys.ticketAccess = 0`); the platform view
+ * always sees every factory's grievances.
+ */
+class GrievanceController extends Controller
+{
+    public const AUTO_REPLY = 'The Admin will contact you soon!';
+
+    public function __construct(
+        private readonly FactoryContext $context,
+        private readonly ImageStore $images,
+    ) {}
+
+    public function page(): View
+    {
+        $factoryId = $this->context->id();
+
+        return view('content.ticket.ticket-management', [
+            'total_user' => User::query()->factoryMembers()->where('factory_id', $factoryId)->count(),
+            'total_ticket' => Ticket::query()->where('factory_id', $factoryId)->count(),
+            'ticket_resolved' => Ticket::query()->where('factory_id', $factoryId)->where('status', 'closed')->count(),
+            'factoryName' => $this->context->factory()?->name,
+        ]);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $query = $this->context->scope(Ticket::query());
+        if (! $this->context->isPlatform() && $this->context->factory()?->ticketAccess === '0') {
+            $query->whereRaw('1 = 0');
+        }
+
+        $timezone = $this->timezone();
+
+        return DataTable::of($query)
+            ->sortable([
+                'sl' => 'id', 'ticket_number', 'topic', 'title', 'details', 'status',
+                'anonymous' => 'anonymus', 'grievanceDate' => 'created_at', 'closedDate' => 'updated_at',
+            ])
+            ->searchable(['id', 'ticket_number', 'title', 'details', 'topic', 'status'])
+            ->defaultOrder('created_at')
+            ->preparePage(fn ($tickets) => $this->loadConversations($tickets, $timezone))
+            ->transform(fn (Ticket $ticket) => $this->row($ticket, $timezone))
+            ->respond($request);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $input = $request->validate([
+            'id' => ['required', 'integer'],
+            'title' => ['required', 'string', 'max:1000'],
+            'topic' => ['required', 'string', 'max:255'],
+            'details' => ['required', 'string', 'max:4000'],
+            'image' => ImageStore::RULES,
+        ]);
+
+        $isNew = (int) $input['id'] === -1;
+        $ticket = $isNew ? new Ticket : $this->find($input['id']);
+        $ticket->title = $input['title'];
+        $ticket->topic = $input['topic'];
+        $ticket->details = $input['details'];
+        $ticket->imageUrl = $this->images->storeOr($request->file('image'), $ticket->imageUrl ?: 'ticket.jpg');
+
+        DB::transaction(function () use ($ticket, $isNew) {
+            if ($isNew) {
+                $ticket->factory_id = $this->context->id();
+            }
+            $ticket->save();
+
+            if ($isNew) {
+                $reply = new TicketResponse;
+                $reply->response = self::AUTO_REPLY;
+                $reply->ticket_id = $ticket->id;
+                $reply->from = 'admin';
+                $reply->save();
+            }
+        });
+
+        return response()->json($isNew ? 'Created' : 'Updated');
+    }
+
+    public function edit(int $id): JsonResponse
+    {
+        return response()->json($this->find($id));
+    }
+
+    public function destroy(int $id): Response
+    {
+        $ticket = $this->find($id);
+
+        DB::transaction(function () use ($ticket) {
+            TicketResponse::query()->where('ticket_id', $ticket->id)->delete();
+            $ticket->delete();
+        });
+
+        return response()->noContent();
+    }
+
+    public function export(Request $request): BinaryFileResponse
+    {
+        $query = $this->context->scope(Ticket::query());
+
+        return Excel::download(new GrievanceExport($query, $request->input('search'), $this->timezone()), 'grievances.xlsx');
+    }
+
+    private function find(int|string $id): Ticket
+    {
+        return $this->context->scope(Ticket::query())->findOrFail($id);
+    }
+
+    private function timezone(): string
+    {
+        return $this->context->isPlatform() ? 'Asia/Dhaka' : $this->context->timezone();
+    }
+
+    /**
+     * Adds `chat_history` (the conversation as text) and `needs_reply` (open,
+     * and the worker spoke last or only the automatic reply exists) to a page
+     * of tickets, with one query for the whole page.
+     */
+    private function loadConversations($tickets, string $timezone): void
+    {
+        $ids = $tickets->pluck('id');
+        $history = TicketResponse::historyByTicket($ids, $timezone);
+        $messages = TicketResponse::query()->whereIn('ticket_id', $ids)
+            ->orderBy('created_at')->orderBy('id')
+            ->get(['ticket_id', 'from'])
+            ->groupBy('ticket_id');
+
+        foreach ($tickets as $ticket) {
+            $thread = $messages->get($ticket->id, collect());
+            $ticket->chat_history = $history[$ticket->id] ?? null;
+            $ticket->needs_reply = $ticket->status === 'open'
+                && $thread->isNotEmpty()
+                && ($thread->last()->from === 'user' || $thread->count() === 1);
+        }
+    }
+
+    private function row(Ticket $ticket, string $timezone): array
+    {
+        return [
+            'id' => $ticket->id,
+            'ticket_number' => $ticket->ticket_number,
+            'encrypted' => Crypt::encryptString((string) $ticket->id),
+            'topic' => $ticket->topic,
+            'title' => $ticket->title,
+            'details' => $ticket->details,
+            'chat_history' => $ticket->chat_history,
+            'imageUrl' => $ticket->imageUrl,
+            'status' => $ticket->status,
+            'anonymous' => (int) $ticket->anonymus === 0 ? 'Y' : 'N',
+            'grievanceDate' => $ticket->created_at?->setTimezone($timezone)->format('Y-m-d H:i:s'),
+            'closedDate' => $ticket->status === 'open' ? null : $ticket->updated_at?->setTimezone($timezone)->format('Y-m-d H:i:s'),
+            'last' => $ticket->needs_reply ? 1 : 0,
+        ];
+    }
+}

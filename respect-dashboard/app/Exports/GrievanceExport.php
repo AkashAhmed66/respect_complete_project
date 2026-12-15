@@ -2,114 +2,73 @@
 
 namespace App\Exports;
 
-use App\Models\Factory;
-use App\Models\Ticket;
 use App\Models\TicketResponse;
-use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\WithTitle;
-use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\WithCustomStartCell;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
-class GrievanceExport implements FromCollection, WithHeadings, WithMapping, WithTitle, WithStyles, WithCustomStartCell
+/** Grievances with their conversation, as the grievance list shows them. */
+class GrievanceExport extends TitledSheetExport
 {
-    public function __construct(private ?string $search = null)
-    {
-    }
+    public function __construct(
+        private readonly Builder $tickets,
+        private readonly ?string $search,
+        private readonly string $timezone,
+    ) {}
 
-    public function collection()
+    public function collection(): Collection
     {
-        $factory = Factory::where('id', auth()->user()->factory_id)->first();
-        $timezone = $factory->time_zone ?? 'Asia/Dhaka';
-        $tickets = Ticket::where('factory_id', auth()->user()->factory_id)
-            ->when($this->search, fn ($query) => $query->search($this->search))
+        $tickets = $this->tickets
+            ->when($this->search, fn (Builder $query) => $query->search($this->search))
+            ->orderByDesc('created_at')
             ->get();
-        $chatHistory = TicketResponse::historyByTicket($tickets->pluck('id'), $timezone);
-        foreach($tickets as $ticket){
-            $ticket->chatHistory = $chatHistory[$ticket->id] ?? null;
-            if($ticket->status == 'open'){
-                $ticket->closed = null;
-            }else{
-                $ticket->closed = $ticket->updated_at->setTimezone($timezone)->format('Y-m-d H:i:s');
-            }
-            $ticket->startDate = $ticket->created_at->setTimezone($timezone)->format('Y-m-d H:i:s');
+
+        $history = TicketResponse::historyByTicket($tickets->pluck('id'), $this->timezone);
+        foreach ($tickets as $ticket) {
+            $ticket->chatHistory = $history[$ticket->id] ?? null;
         }
+
         return $tickets;
     }
 
-    public function headings(): array
+    protected function sheetHeading(): string
     {
-        return [
-            'Ticket No',
-            'Topic',          
-            'Title',         
-            'Details',
-            'Chat History',
-            'Status',
-            'Anonymous',
-            'Grievance Date',
-            'Closed Date'         
-        ];
-    }
-
-    public function map($user): array
-    {
-        return [
-            $user->ticket_number,
-            $user->topic,
-            $user->title,
-            $user->details,
-            $user->chatHistory ?? '-',
-            $user->status,
-            $user->anonymus == 0 ? 'Y' : 'N',
-            $user->startDate,
-            $user->closed ?? '-',
-        ];
+        return 'Grievances Information';
     }
 
     public function title(): string
     {
-        return 'Grievances List'; // Title for the sheet
+        return 'Grievances List';
     }
 
-    // Specify the starting cell for the column headers
-    public function startCell(): string
+    protected function numbered(): bool
     {
-        return 'A2'; // Start headers in the second row
+        return false;
     }
 
-    public function styles(Worksheet $sheet)
+    protected function wrapColumns(): bool
     {
-        // Add title in the first row
-        $sheet->setCellValue('A1', 'Grievances Information'); // Title in cell A1
-
-        // Merge cells for the title
-        $sheet->mergeCells('A1:I1');
-
-        // Set title style
-        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16);
-        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-
-        // Set the column headers in the second row as bold
-        $sheet->getStyle('A2:I2')->getFont()->setBold(true);
-
-        // Optional: Set row height for title and headings
-        $sheet->getRowDimension(1)->setRowHeight(20);
-        $sheet->getRowDimension(2)->setRowHeight(18);
-
-        // Prevent text overflow in all columns (A to I)
-        foreach (range('A', 'I') as $column) {
-            $sheet->getStyle($column)->getAlignment()->setWrapText(true);
-        }
-
-        // Optional: Set default column widths (adjust as needed)
-        foreach (range('A', 'I') as $column) {
-            $sheet->getColumnDimension($column)->setWidth(15);
-        }
+        return true;
     }
 
+    protected function columns(): array
+    {
+        return ['Ticket No', 'Topic', 'Title', 'Details', 'Chat History', 'Status', 'Anonymous', 'Grievance Date', 'Closed Date'];
+    }
+
+    protected function values(mixed $ticket): array
+    {
+        $format = fn ($date) => $date?->setTimezone($this->timezone)->format('Y-m-d H:i:s');
+
+        return [
+            $ticket->ticket_number,
+            $ticket->topic,
+            $ticket->title,
+            $ticket->details,
+            $ticket->chatHistory ?? '-',
+            $ticket->status,
+            (int) $ticket->anonymus === 0 ? 'Y' : 'N',
+            $format($ticket->created_at),
+            $ticket->status === 'open' ? '-' : ($format($ticket->updated_at) ?? '-'),
+        ];
+    }
 }

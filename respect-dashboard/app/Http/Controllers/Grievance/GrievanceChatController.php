@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Http\Controllers\Grievance;
+
+use App\Http\Controllers\Controller;
+use App\Models\Factory;
+use App\Models\Ticket;
+use App\Models\TicketResponse;
+use App\Models\User;
+use App\Services\FirebaseService;
+use App\Support\Tenancy\FactoryContext;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\View\View;
+
+/** The conversation between a factory and the worker who raised a grievance. */
+class GrievanceChatController extends Controller
+{
+    public function __construct(
+        private readonly FactoryContext $context,
+        private readonly FirebaseService $push,
+    ) {}
+
+    public function index(string $ticket): View
+    {
+        try {
+            $ticketId = (int) Crypt::decryptString($ticket);
+        } catch (DecryptException) {
+            abort(404);
+        }
+
+        $ticket = $this->findTicket($ticketId);
+
+        return view('content.apps.app-chat', [
+            'ticket' => $ticket,
+            'responses' => TicketResponse::with('replyTo')->where('ticket_id', $ticket->id)->orderBy('created_at')->orderBy('id')->get(),
+            'employee' => User::query()->find($ticket->user_id),
+            'time_zone' => $this->timezoneFor($ticket),
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $input = $request->validate([
+            'ticket_id' => ['required', 'integer'],
+            'message' => ['required', 'string', 'max:1000'],
+            'reply_to_id' => ['nullable', 'integer'],
+        ]);
+
+        $ticket = $this->findTicket($input['ticket_id']);
+        abort_unless($ticket->status === 'open', 422, 'This ticket is closed.');
+
+        $response = new TicketResponse;
+        $response->response = $input['message'];
+        $response->ticket_id = $ticket->id;
+        $response->from = 'admin';
+        // A reply can only quote a message of the same ticket.
+        $response->reply_to_id = TicketResponse::query()
+            ->where('ticket_id', $ticket->id)
+            ->whereKey($input['reply_to_id'] ?? 0)
+            ->value('id');
+        $response->save();
+
+        $this->push->pushChat('ViewTicketScreen', $ticket);
+
+        return response()->json(['success' => true, 'html' => $this->messageHtml($response, $ticket)]);
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        $input = $request->validate([
+            'message_id' => ['required', 'integer'],
+            'message' => ['required', 'string', 'max:1000'],
+        ]);
+        [$response, $ticket] = $this->ownMessage($input['message_id']);
+
+        $response->response = $input['message'];
+        $response->edited_at = now();
+        $response->save();
+
+        return response()->json(['success' => true, 'html' => $this->messageHtml($response, $ticket)]);
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $input = $request->validate(['message_id' => ['required', 'integer']]);
+        [$response, $ticket] = $this->ownMessage($input['message_id']);
+
+        $response->response = TicketResponse::DELETED_TEXT;
+        $response->is_deleted = true;
+        $response->save();
+
+        return response()->json(['success' => true, 'html' => $this->messageHtml($response, $ticket)]);
+    }
+
+    public function close(Request $request): RedirectResponse|JsonResponse
+    {
+        $input = $request->validate(['ticket_id' => ['required', 'integer']]);
+        $ticket = $this->findTicket($input['ticket_id']);
+
+        if ($ticket->status !== 'closed') {
+            $ticket->status = 'closed';
+            $ticket->save();
+            $this->push->pushChat('ViewTicketScreen', $ticket);
+        }
+
+        return $request->expectsJson()
+            ? response()->json(['success' => true])
+            : redirect()->route('ticket-management');
+    }
+
+    private function findTicket(int|string $id): Ticket
+    {
+        return $this->context->scope(Ticket::query())->findOrFail($id);
+    }
+
+    /**
+     * An admin message that may still be edited or deleted: on a ticket of the
+     * current context, still open, not deleted already.
+     *
+     * @return array{0: TicketResponse, 1: Ticket}
+     */
+    private function ownMessage(int $messageId): array
+    {
+        $response = TicketResponse::query()->findOrFail($messageId);
+        $ticket = $this->findTicket($response->ticket_id);
+        abort_unless($response->from === 'admin' && ! $response->is_deleted, 403);
+        abort_unless($ticket->status === 'open', 422, 'This ticket is closed.');
+
+        return [$response, $ticket];
+    }
+
+    private function timezoneFor(Ticket $ticket): string
+    {
+        return Factory::query()->whereKey($ticket->factory_id)->value('time_zone') ?: 'Asia/Dhaka';
+    }
+
+    private function messageHtml(TicketResponse $response, Ticket $ticket): string
+    {
+        return view('content.apps.partials.chat-message', [
+            'response' => $response->load('replyTo'),
+            'ticket' => $ticket,
+            'time_zone' => $this->timezoneFor($ticket),
+        ])->render();
+    }
+}

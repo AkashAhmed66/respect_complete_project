@@ -4,73 +4,116 @@
       "url": "/",
       "name": "Dashboard",
       "icon": "menu-icon tf-icons ri-home-smile-line",
-      "slug": "dashboard-analytics"
+      "slug": "dashboard-analytics",
+      "permission": "analytics.view"
     },
     {
       "url": "notice-management",
       "name": "Notice",
       "icon": "menu-icon tf-icons ri-notification-line",
-      "slug": "notice-management"
+      "slug": "notice-management",
+      "permission": "notices.view"
     },
     {
       "url": "tips-management",
       "name": "Tips",
       "icon": "menu-icon tf-icons ri-graduation-cap-line",
-      "slug": "tips-management"
+      "slug": "tips-management",
+      "permission": "tips.view"
     },
     {
       "url": "survey-management",
       "name": "Quiz & Learn",
       "icon": "menu-icon tf-icons ri-survey-line",
-      "slug": ["survey-management", "question-other"]
+      "slug": [
+        "survey-management",
+        "question-other"
+      ],
+      "permission": "quizzes.view"
     },
     {
       "url": "ticket-management",
       "name": "Grievances",
       "icon": "menu-icon tf-icons ri-ticket-line",
-      "slug": ["ticket-management", "app-chat"]
+      "slug": [
+        "ticket-management",
+        "app-chat"
+      ],
+      "permission": "grievances.view"
     },
     {
       "url": "training-management",
       "name": "Training",
       "icon": "menu-icon tf-icons ri-presentation-line",
-      "slug": "training-management"
+      "slug": "training-management",
+      "permission": "trainings.view"
     },
     {
       "url": "happiness-management",
       "name": "Survey",
       "icon": "menu-icon tf-icons ri-emotion-happy-line",
-      "slug": ["happiness-management", "happy-question-management", "survey-report"]
+      "slug": [
+        "happiness-management",
+        "happy-question-management",
+        "survey-report"
+      ],
+      "permission": "surveys.view"
     },
     {
       "url": "factory-management",
       "name": "Factory",
       "icon": "menu-icon tf-icons ri-building-3-line",
-      "slug": ["factory-management", "laravel-example-show-admins", "show-departments"]
+      "slug": [
+        "factory-management",
+        "laravel-example-show-admins",
+        "show-departments"
+      ],
+      "permission": "factories.view",
+      "context": "platform"
     },
     {
       "url": "departments-management",
       "name": "Departments",
       "icon": "menu-icon tf-icons ri-building-line",
-      "slug": "department-management"
+      "slug": "department-management",
+      "permission": "departments.view",
+      "context": "factory"
     },
     {
       "url": "show-employee",
       "name": "Employees",
       "icon": "menu-icon tf-icons ri-empathize-fill",
-      "slug": "laravel-example-show-employee"
+      "slug": "laravel-example-show-employee",
+      "permission": "employees.view",
+      "context": "factory"
     },
     {
       "url": "brand-management",
       "name": "Brands",
       "icon": "menu-icon tf-icons ri-shake-hands-line",
-      "slug": "brand-management"
+      "slug": "brand-management",
+      "permission": "brands.view"
     },
     {
       "url": "factory-brand-management",
       "name": "Factories",
       "icon": "menu-icon tf-icons ri-list-check",
-      "slug": "factory-brand-management"
+      "slug": "factory-brand-management",
+      "permission": [
+        "factories.access-all",
+        "factories.access-assigned"
+      ]
+    },
+    {
+      "url": "roles",
+      "name": "Roles & Permissions",
+      "icon": "menu-icon tf-icons ri-shield-keyhole-line",
+      "slug": [
+        "roles.index",
+        "roles.create",
+        "roles.edit"
+      ],
+      "permission": "roles.manage"
     },
     {
       "url": "tutorial",
@@ -82,7 +125,8 @@
       "url": "qr-code",
       "name": "QR Code",
       "icon": "menu-icon tf-icons ri-qr-code-line",
-      "slug": "qr-code"
-    }    
+      "slug": "qr-code",
+      "permission": "qr-code.view"
+    }
   ]
 }

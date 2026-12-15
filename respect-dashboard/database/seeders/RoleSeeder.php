@@ -2,18 +2,19 @@
 
 namespace Database\Seeders;
 
+use App\Support\Authorization\PermissionSynchronizer;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
+/** The four built-in roles and their default permissions. */
 class RoleSeeder extends Seeder
 {
-    public function run(): void
+    public function run(PermissionSynchronizer $synchronizer): void
     {
-        DB::table('roles')->insert([
-            ['roleId' => 1, 'roleName' => 'Super Admin'],
-            ['roleId' => 2, 'roleName' => 'Factory Admin'],
-            ['roleId' => 3, 'roleName' => 'Employee'],
-            ['roleId' => 4, 'roleName' => 'Visitor'],
-        ]);
+        foreach (config('permissions.system_roles') as $roleId => $role) {
+            DB::table('roles')->updateOrInsert(['roleId' => $roleId], ['roleName' => $role['name']]);
+        }
+
+        $synchronizer->sync();
     }
 }

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class TicketResponse extends Model
 {
     use HasFactory;
+
     protected $table = 'ticket_responses';
 
     /** Stored in place of the text, so apps reading `response` never show it. */
@@ -35,8 +36,8 @@ class TicketResponse extends Model
             ->get()
             ->groupBy('ticket_id')
             ->map(fn ($messages) => $messages->map(
-                fn ($m) => '[' . $m->created_at->setTimezone($timezone)->format('Y-m-d H:i:s') . '] '
-                    . ucfirst($m->from) . ': ' . $m->response
+                fn ($m) => '['.$m->created_at->setTimezone($timezone)->format('Y-m-d H:i:s').'] '
+                    .ucfirst($m->from).': '.$m->response
             )->implode("\n"))
             ->all();
     }

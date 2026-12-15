@@ -2,32 +2,18 @@
 
 namespace App\Providers;
 
+use App\Support\Navigation\Menu;
 use Illuminate\Support\Facades\View;
-use Illuminate\Routing\Route;
-
 use Illuminate\Support\ServiceProvider;
 
 class MenuServiceProvider extends ServiceProvider
 {
-  /**
-   * Register services.
-   */
-  public function register(): void
-  {
-    //
-  }
-
-  /**
-   * Bootstrap services.
-   */
-  public function boot(): void
-  {
-    $verticalMenuJson = file_get_contents(base_path('resources/menu/verticalMenu.json'));
-    $verticalMenuData = json_decode($verticalMenuJson);
-    $horizontalMenuJson = file_get_contents(base_path('resources/menu/horizontalMenu.json'));
-    $horizontalMenuData = json_decode($horizontalMenuJson);
-
-    // Share all menuData to all the views
-    $this->app->make('view')->share('menuData', [$verticalMenuData, $horizontalMenuData]);
-  }
+    /** Shares the signed-in user's menu with the layouts (vertical and horizontal use the same items). */
+    public function boot(): void
+    {
+        View::composer('layouts.sections.menu.*', function ($view) {
+            $menu = app(Menu::class)->for(auth()->user());
+            $view->with('menuData', [$menu, $menu]);
+        });
+    }
 }

@@ -1,210 +1,211 @@
 <?php
 
-use App\Http\Controllers\Auth\PasswordResetLinkController;
-use App\Http\Controllers\dashboard\Analytics;
-use App\Http\Controllers\department\DepartmentManagement;
-use App\Http\Controllers\section\SectionManagement;
-use App\Http\Controllers\laravel_example\UserManagement;
-use App\Http\Controllers\NotificationCountController;
-use App\Http\Controllers\pages\AccountSettingsAccount;
-use App\Http\Controllers\pages\AccountSettingsSecurity;
-use App\Http\Controllers\ticket\TicketManagement;
-use App\Http\Controllers\training\TrainingManagement;
-use App\Http\Middleware\PreventPostForBrands;
-use App\Http\Middleware\SuperAdminOnly;
-use GuzzleHttp\Middleware;
+/*
+|--------------------------------------------------------------------------
+| Dashboard routes
+|--------------------------------------------------------------------------
+|
+| Every page needs a signed-in user whose role grants `dashboard.access`;
+| each route then names the permission it needs (config/permissions.php).
+| Records are always limited to the factory the user is working in
+| (App\Support\Tenancy\FactoryContext). URLs and route names are used by the
+| page scripts in resources/js, so keep them stable.
+|
+*/
+
+use App\Http\Controllers\Account\AccountController;
+use App\Http\Controllers\Administration\RoleController;
+use App\Http\Controllers\Content\AttendanceExportController;
+use App\Http\Controllers\Content\NoticeController;
+use App\Http\Controllers\Content\QuizController;
+use App\Http\Controllers\Content\QuizQuestionController;
+use App\Http\Controllers\Content\SatisfactionSurveyController;
+use App\Http\Controllers\Content\SurveyQuestionController;
+use App\Http\Controllers\Content\SurveyReportController;
+use App\Http\Controllers\Content\TipController;
+use App\Http\Controllers\Content\TrainingController;
+use App\Http\Controllers\Dashboard\AnalyticsController;
+use App\Http\Controllers\Grievance\GrievanceChatController;
+use App\Http\Controllers\Grievance\GrievanceController;
+use App\Http\Controllers\Organisation\DepartmentController;
+use App\Http\Controllers\Organisation\FactoryController;
+use App\Http\Controllers\Organisation\FactorySwitchController;
+use App\Http\Controllers\Organisation\SectionController;
+use App\Http\Controllers\People\BrandController;
+use App\Http\Controllers\People\EmployeeController;
+use App\Http\Controllers\People\FactoryAdminController;
+use App\Http\Controllers\People\UserController;
+use App\Http\Controllers\Tools\QrCodeController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\happiness\HappinessManagement;
-use App\Http\Controllers\happy_question\HappyQuestionManagement;
-use App\Http\Controllers\SurveyReportController;
-use App\Http\Controllers\question\QuestionManagement;
-use App\Http\Controllers\survey\SurveyManagement;
-use App\Http\Controllers\factory\FactoryManagement;
-use App\Http\Controllers\tips\TipsManagement;
 
-Route::get('/tutorial', function(){
-  return view('tutorial');
-})->name('turotial');
+Route::view('/tutorial', 'tutorial')->name('turotial');
 
-Route::middleware('auth')->group(function () {
-  Route::get('/', [Analytics::class, 'index'])->name('dashboard-analytics');
-  Route::get('/dashboard/analytics', [Analytics::class, 'index'])->name('dashboard-analytics');
-  Route::get('/get-graph-data', [Analytics::class, 'graphData'])->name('graph-data');
-  Route::get('/get-graph-data-php', [Analytics::class, 'graphDataPhp'])->name('graph-data-php');
+Route::middleware(['auth', 'dashboard'])->group(function () {
 
-  // account setting
-  Route::get('/pages/account-settings-account', [AccountSettingsAccount::class, 'index'])->name('pages-account-settings-account');
-  Route::get('/pages/account-settings-security', [AccountSettingsSecurity::class, 'index'])->name('pages-account-settings-security');
-  Route::post('/change-profile-password', [UserManagement::class, 'changeProfilePassword'])->name(
-    'change-profile-password'
-  );
-  Route::get('/laravel/user-management', [UserManagement::class, 'UserManagement'])->middleware(SuperAdminOnly::class)->name(
-    'laravel-example-user-management'
-  );
-  Route::get('/get-single-user/{id}', [UserManagement::class, 'getSingleUser'])->name(
-    'get-single-user'
-  );
-  Route::post('/edit-profile', [UserManagement::class, 'editProfile'])->name('edit-profile');
-  Route::post('/edit-profile-picture', [UserManagement::class, 'editProfilePicture'])->name('edit-profile-picture');
-
-  Route::middleware(PreventPostForBrands::class)->group(function(){
-    //departments
-    Route::get('/departments-management', [DepartmentManagement::class, 'DepartmentManagement'])->name(
-      'department-management'
-    );
-    Route::get('/show-departments/{factoryId}', [DepartmentManagement::class, 'ShowDepartments'])->name(
-      'show-departments'
-    );
-    Route::get('/suspand-factory/{factoryId}',[\App\Http\Controllers\factory\FactoryManagement::class, 'suspand'])->middleware(SuperAdminOnly::class)->name(
-      'suspand-factory'
-    );
-    Route::get('/unsuspand-factory/{factoryId}',[\App\Http\Controllers\factory\FactoryManagement::class, 'unsuspand'])->middleware(SuperAdminOnly::class)->name(
-      'unsuspand-factory'
-    );
-    Route::resource('/department-list', DepartmentManagement::class);
-  
-    //sections
-    Route::get('/show-sections/{departmentId}', [SectionManagement::class, 'ShowDepartments'])->name(
-      'show-sections'
-    );
-    Route::resource('/section-list', SectionManagement::class);
-  
-    // admins
-    Route::get('/show-admins/{id}', [UserManagement::class, 'ShowAdmins'])->name(
-      'laravel-example-show-admins'
-    );
-    Route::get('/show-all-admins/{id}', [UserManagement::class, 'show'])->name(
-      'laravel-example-all-show-admins'
-    );
-    Route::post('/store-admin/{factoryId}', [UserManagement::class, 'storeAdmin'])->name(
-      'laravel-example-all-store-admins'
-    );
-    Route::get('/super-admin', [UserManagement::class, 'SuperAdmin'])->name(
-      'super.admin'
-    );
-  
-    // employee
-    Route::get('/show-employee', [UserManagement::class, 'ShowUsers'])->name(
-      'laravel-example-show-employee'
-    );
-    Route::get('/show-all-employee/{id}', [UserManagement::class, 'ShowAllUsers'])->name(
-      'laravel-example-all-show-employee'
-    );
-    Route::post('/store-employee/{factoryId}', [UserManagement::class, 'storeEmployee'])->name(
-      'laravel-example-all-store-employees'
-    );
-    Route::post('/export-employees', [UserManagement::class, 'import'])->name(
-      'export-employees'
-    );
-    Route::post('/delete-employees', [UserManagement::class, 'deleteUsingExcel'])->name(
-      'delete-employees'
-    );
-    Route::post('/change-employee-password', [UserManagement::class, 'chnagePassword'])->name(
-      'change-employee-password'
-    );
-  
-    // listing every user across factories is for super admins only
-    Route::get('/user-list', [UserManagement::class, 'index'])->middleware(SuperAdminOnly::class)->name('user-list.index');
-    Route::resource('/user-list', UserManagement::class)->except('index');
-  
-    // notice
-    Route::get('/notice-management', [\App\Http\Controllers\notice\NoticeManagement::class, 'NoticeManagement'])->name(
-      'notice-management'
-    );
-    Route::resource('/notice-list', \App\Http\Controllers\notice\NoticeManagement::class);
-  
-    // training
-    Route::get('/training-management', [\App\Http\Controllers\training\TrainingManagement::class, 'TrainingManagement'])->name(
-      'training-management'
-    );
-    Route::resource('/training-list', \App\Http\Controllers\training\TrainingManagement::class);
-  
-    // tips
-    Route::get('/tips-management', [\App\Http\Controllers\tips\TipsManagement::class, 'TipsManagement'])->name(
-      'tips-management'
-    );
-    Route::resource('/tips-list', \App\Http\Controllers\tips\TipsManagement::class);
-  
-    // happiness
-    Route::get(
-      '/happiness-management',
-      [\App\Http\Controllers\happiness\HappinessManagement::class, 'HappinessManagement']
-    )->name('happiness-management');
-    Route::resource('/happiness-list', \App\Http\Controllers\happiness\HappinessManagement::class);
-    
-    // ticket
-    Route::get('/ticket-management', [\App\Http\Controllers\ticket\TicketManagement::class, 'TicketManagement'])->name(
-      'ticket-management'
-    );
-    Route::resource('/ticket-list', \App\Http\Controllers\ticket\TicketManagement::class);
-  
-    // survey
-    Route::get('/survey-management', [SurveyManagement::class, 'SurveyManagement'])->name('survey-management');
-    Route::resource('/survey-list', SurveyManagement::class);
-  
-    Route::middleware(SuperAdminOnly::class)->group(function () {
-      // factory
-      Route::get('/factory-management', [\App\Http\Controllers\factory\FactoryManagement::class, 'FactoryManagement'])->name(
-        'factory-management'
-      );
-      Route::resource('/factory-list', \App\Http\Controllers\factory\FactoryManagement::class);
-      Route::post('/confirm-delete', [\App\Http\Controllers\factory\FactoryManagement::class, 'MailToSendCode'])->name(
-        'confirm-delete'
-      );
-
-      // brands
-      Route::get('/brand-management', [\App\Http\Controllers\brand\BrandManagement::class, 'BrandManagement'])->name(
-        'brand-management'
-      );
-      Route::resource('/brand-list', \App\Http\Controllers\brand\BrandManagement::class);
+    // Home: analytics, or the factory chooser while picking a factory.
+    Route::middleware('can:analytics.view')->group(function () {
+        Route::get('/', [AnalyticsController::class, 'index']);
+        Route::get('/dashboard/analytics', [AnalyticsController::class, 'index'])->name('dashboard-analytics');
+        Route::get('/get-graph-data', [AnalyticsController::class, 'graphData'])->name('graph-data');
     });
-    Route::get('/brand-factory/{id}', [\App\Http\Controllers\brand\BrandManagement::class, 'SetFactoryId'])->name('brand.setFactoryId');
-    Route::get('/factory-brand-management', [\App\Http\Controllers\brand\BrandManagement::class, 'GoToFactoryList'])->name(
-      'factory-brand-management'
-    );
-  
-    // question
-    Route::get('/question-management', [\App\Http\Controllers\question\QuestionManagement::class, 'QuestionManagement']
-    )->name('question-management');
-  
-    // happy question
-    Route::resource('/happy-question-list', \App\Http\Controllers\happy_question\HappyQuestionManagement::class);
-    Route::get('/happy-question-management/{id}', [\App\Http\Controllers\happy_question\HappyQuestionManagement::class, 'other']
-    )->name('happy-question-management');
-  
-    //chat
-    Route::get('/app/chat/{ticket_id}', [\App\Http\Controllers\apps\Chat::class, 'index'])->name('app-chat');
-    Route::post('/app/chat/store-chat', [\App\Http\Controllers\apps\Chat::class, 'store'])->name('store-chat');
-    Route::post('/app/chat/close-ticket', [\App\Http\Controllers\apps\Chat::class, 'close'])->name('close-ticket');
-    Route::post('/app/chat/update-chat', [\App\Http\Controllers\apps\Chat::class, 'update'])->name('update-chat');
-    Route::post('/app/chat/delete-chat', [\App\Http\Controllers\apps\Chat::class, 'destroy'])->name('delete-chat');
-  
-    Route::resource('/question-list', \App\Http\Controllers\question\QuestionManagement::class);
-    Route::get('/question-management-other/{id}', [\App\Http\Controllers\question\QuestionManagement::class, 'other'])->name('question-other');
-  
-    //download
-    Route::get('/download-user-excel', [UserManagement::class, 'downloadExcel'])->name('download.file');
-  
-    //exports
-    Route::get('/export-users', [UserManagement::class, 'export']);
-    Route::get('/export-grievances', [TicketManagement::class, 'export']);
-    Route::get('/download-summary/{id}/{type}/{heading}/{fileName}', [TrainingManagement::class, 'export']);
 
-    //notice counts
-    Route::post('/notification-count', [NotificationCountController::class, 'store'])->name('notification-count');
-    Route::post('/notification-count-decrease', [NotificationCountController::class, 'delete'])->name('notification-count-decrease');
+    // Switching factory (super admins, group admins, brands).
+    Route::get('/factory-brand-management', [FactorySwitchController::class, 'chooser'])->name('factory-brand-management');
+    Route::get('/brand-factory/{factory}', [FactorySwitchController::class, 'enter'])->name('brand.setFactoryId');
+    Route::get('/super-admin', [FactorySwitchController::class, 'platform'])->name('super.admin');
 
-    //qr coode 
-    Route::get('/qr-code', [NotificationCountController::class, 'generateQRCode'])->name('qr-code');
+    // The signed-in user's own account.
+    Route::get('/pages/account-settings-account', [AccountController::class, 'profile'])->name('pages-account-settings-account');
+    Route::get('/pages/account-settings-security', [AccountController::class, 'security'])->name('pages-account-settings-security');
+    Route::post('/edit-profile', [AccountController::class, 'updateProfile'])->name('edit-profile');
+    Route::post('/edit-profile-picture', [AccountController::class, 'updatePicture'])->name('edit-profile-picture');
+    Route::post('/change-profile-password', [AccountController::class, 'updatePassword'])->name('change-profile-password');
 
-    Route::get('/survey-report/{id}', [SurveyReportController::class, 'index'])->name('survey-report');
-    Route::get('/survey-report-data/{id}', [SurveyReportController::class, 'getReportData']);
-    Route::get('/survey-report/export/{id}', [SurveyReportController::class, 'export'])->name('survey.export');
+    // Factories.
+    Route::get('/factory-management', [FactoryController::class, 'page'])->middleware('can:factories.view')->name('factory-management');
+    Route::get('/factory-list', [FactoryController::class, 'index'])->middleware('can:factories.view')->name('factory-list.index');
+    Route::middleware('can:factories.manage')->group(function () {
+        Route::post('/factory-list', [FactoryController::class, 'store'])->name('factory-list.store');
+        Route::get('/factory-list/{id}/edit', [FactoryController::class, 'edit'])->name('factory-list.edit');
+        Route::delete('/factory-list/{id}', [FactoryController::class, 'destroy'])->name('factory-list.destroy');
+        Route::post('/suspand-factory/{id}', [FactoryController::class, 'suspend'])->name('suspand-factory');
+        Route::post('/unsuspand-factory/{id}', [FactoryController::class, 'unsuspend'])->name('unsuspand-factory');
+    });
+    Route::post('/confirm-delete', [FactoryController::class, 'sendDeletionCode'])
+        ->middleware('permission:factories.manage,brands.manage')->name('confirm-delete');
 
-    Route::get('/question-management/{id}', [QuestionManagement::class, 'other'])->name('question-management');
-    Route::resource('/question-list', QuestionManagement::class);
-  });
+    // Departments and sections.
+    Route::middleware('can:departments.view')->group(function () {
+        Route::get('/departments-management', [DepartmentController::class, 'page'])->name('department-management');
+        Route::get('/show-departments/{factory}', [DepartmentController::class, 'pageForFactory'])->name('show-departments');
+        Route::get('/department-list', [DepartmentController::class, 'index'])->name('department-list.index');
+        Route::get('/department-list/{factory}', [DepartmentController::class, 'show'])->name('department-list.show');
+        Route::get('/department-list/{id}/edit', [DepartmentController::class, 'edit'])->name('department-list.edit');
+
+        Route::get('/show-sections/{department}', [SectionController::class, 'page'])->name('show-sections');
+        Route::get('/section-list', [SectionController::class, 'index'])->name('section-list.index');
+        Route::get('/section-list/{department}', [SectionController::class, 'show'])->name('section-list.show');
+        Route::get('/section-list/{id}/edit', [SectionController::class, 'edit'])->name('section-list.edit');
+    });
+    Route::middleware('can:departments.manage')->group(function () {
+        Route::post('/department-list', [DepartmentController::class, 'store'])->name('department-list.store');
+        Route::delete('/department-list/{id}', [DepartmentController::class, 'destroy'])->name('department-list.destroy');
+        Route::post('/section-list', [SectionController::class, 'store'])->name('section-list.store');
+        Route::delete('/section-list/{id}', [SectionController::class, 'destroy'])->name('section-list.destroy');
+    });
+
+    // Factory admins.
+    Route::middleware('can:admins.view')->group(function () {
+        Route::get('/show-admins/{factory}', [FactoryAdminController::class, 'page'])->name('laravel-example-show-admins');
+        Route::get('/show-all-admins/{factory}', [FactoryAdminController::class, 'index'])->name('laravel-example-all-show-admins');
+    });
+    Route::post('/store-admin/{factory}', [FactoryAdminController::class, 'store'])->middleware('can:admins.manage')->name('laravel-example-all-store-admins');
+
+    // Employees.
+    Route::middleware('can:employees.view')->group(function () {
+        Route::get('/show-employee', [EmployeeController::class, 'page'])->name('laravel-example-show-employee');
+        Route::get('/show-all-employee/{factory}', [EmployeeController::class, 'index'])->name('laravel-example-all-show-employee');
+    });
+    Route::middleware('can:employees.manage')->group(function () {
+        Route::post('/store-employee/{factory}', [EmployeeController::class, 'store'])->name('laravel-example-all-store-employees');
+        Route::post('/export-employees', [EmployeeController::class, 'import'])->name('export-employees'); // name kept: it imports
+        Route::post('/delete-employees', [EmployeeController::class, 'deleteFromFile'])->name('delete-employees');
+        Route::post('/change-employee-password', [EmployeeController::class, 'changePassword'])->name('change-employee-password');
+    });
+    Route::middleware('can:employees.export')->group(function () {
+        Route::get('/export-users', [EmployeeController::class, 'export'])->name('export-users');
+        Route::get('/download-user-excel', [EmployeeController::class, 'downloadTemplate'])->name('download.file');
+    });
+
+    // People of any accessible factory (edit/delete from the admin and employee lists).
+    Route::get('/user-list/{id}/edit', [UserController::class, 'edit'])->middleware('permission:admins.view,employees.view')->name('user-list.edit');
+    Route::delete('/user-list/{id}', [UserController::class, 'destroy'])->middleware('permission:admins.manage,employees.manage')->name('user-list.destroy');
+    Route::middleware('can:users.view-all')->group(function () {
+        Route::get('/laravel/user-management', [UserController::class, 'page'])->name('laravel-example-user-management');
+        Route::get('/user-list', [UserController::class, 'index'])->name('user-list.index');
+        Route::post('/user-list', [UserController::class, 'store'])->middleware('can:employees.manage')->name('user-list.store');
+    });
+
+    // Brands.
+    Route::middleware('can:brands.view')->group(function () {
+        Route::get('/brand-management', [BrandController::class, 'page'])->name('brand-management');
+        Route::get('/brand-list', [BrandController::class, 'index'])->name('brand-list.index');
+    });
+    Route::middleware('can:brands.manage')->group(function () {
+        Route::post('/brand-list', [BrandController::class, 'store'])->name('brand-list.store');
+        Route::get('/brand-list/{id}/edit', [BrandController::class, 'edit'])->name('brand-list.edit');
+        Route::delete('/brand-list/{id}', [BrandController::class, 'destroy'])->name('brand-list.destroy');
+    });
+
+    // Published content: notices, tips, trainings, quizzes, satisfaction surveys.
+    $content = [
+        'notice' => [NoticeController::class, 'notices'],
+        'tips' => [TipController::class, 'tips'],
+        'training' => [TrainingController::class, 'trainings'],
+        'survey' => [QuizController::class, 'quizzes'],
+        'happiness' => [SatisfactionSurveyController::class, 'surveys'],
+    ];
+    foreach ($content as $module => [$controller, $permission]) {
+        Route::middleware("can:{$permission}.view")->group(function () use ($module, $controller) {
+            Route::get("/{$module}-management", [$controller, 'page'])->name("{$module}-management");
+            Route::get("/{$module}-list", [$controller, 'index'])->name("{$module}-list.index");
+            Route::get("/{$module}-list/{id}/edit", [$controller, 'edit'])->name("{$module}-list.edit");
+        });
+        Route::middleware("can:{$permission}.manage")->group(function () use ($module, $controller) {
+            Route::post("/{$module}-list", [$controller, 'store'])->name("{$module}-list.store");
+            Route::delete("/{$module}-list/{id}", [$controller, 'destroy'])->name("{$module}-list.destroy");
+        });
+    }
+    Route::get('/download-summary/{id}/{type}/{heading}/{fileName}', AttendanceExportController::class)->name('download-summary');
+
+    // Quiz questions.
+    Route::middleware('can:quizzes.view')->group(function () {
+        Route::get('/question-management/{survey}', [QuizQuestionController::class, 'page'])->name('question-management');
+        Route::get('/question-management-other/{survey}', [QuizQuestionController::class, 'page'])->name('question-other');
+        Route::get('/question-list/{survey}', [QuizQuestionController::class, 'show'])->name('question-list.show');
+        Route::get('/question-list/{id}/edit', [QuizQuestionController::class, 'edit'])->name('question-list.edit');
+    });
+    Route::middleware('can:quizzes.manage')->group(function () {
+        Route::post('/question-list', [QuizQuestionController::class, 'store'])->name('question-list.store');
+        Route::delete('/question-list/{id}', [QuizQuestionController::class, 'destroy'])->name('question-list.destroy');
+    });
+
+    // Satisfaction survey questions and report.
+    Route::middleware('can:surveys.view')->group(function () {
+        Route::get('/happy-question-management/{survey}', [SurveyQuestionController::class, 'page'])->name('happy-question-management');
+        Route::get('/happy-question-list/{survey}', [SurveyQuestionController::class, 'show'])->name('happy-question-list.show');
+        Route::get('/happy-question-list/{id}/edit', [SurveyQuestionController::class, 'edit'])->name('happy-question-list.edit');
+        Route::get('/survey-report/{id}', [SurveyReportController::class, 'index'])->name('survey-report');
+        Route::get('/survey-report-data/{id}', [SurveyReportController::class, 'data'])->name('survey-report-data');
+        Route::get('/survey-report/export/{id}', [SurveyReportController::class, 'export'])->name('survey.export');
+    });
+    Route::middleware('can:surveys.manage')->group(function () {
+        Route::post('/happy-question-list', [SurveyQuestionController::class, 'store'])->name('happy-question-list.store');
+        Route::delete('/happy-question-list/{id}', [SurveyQuestionController::class, 'destroy'])->name('happy-question-list.destroy');
+    });
+
+    // Grievances and their conversations.
+    Route::middleware('can:grievances.view')->group(function () {
+        Route::get('/ticket-management', [GrievanceController::class, 'page'])->name('ticket-management');
+        Route::get('/ticket-list', [GrievanceController::class, 'index'])->name('ticket-list.index');
+        Route::get('/ticket-list/{id}/edit', [GrievanceController::class, 'edit'])->name('ticket-list.edit');
+        Route::get('/export-grievances', [GrievanceController::class, 'export'])->name('export-grievances');
+        Route::get('/app/chat/{ticket}', [GrievanceChatController::class, 'index'])->name('app-chat');
+    });
+    Route::middleware('can:grievances.respond')->group(function () {
+        Route::post('/ticket-list', [GrievanceController::class, 'store'])->name('ticket-list.store');
+        Route::post('/app/chat/store-chat', [GrievanceChatController::class, 'store'])->name('store-chat');
+        Route::post('/app/chat/update-chat', [GrievanceChatController::class, 'update'])->name('update-chat');
+        Route::post('/app/chat/delete-chat', [GrievanceChatController::class, 'destroy'])->name('delete-chat');
+        Route::post('/app/chat/close-ticket', [GrievanceChatController::class, 'close'])->name('close-ticket');
+    });
+    Route::delete('/ticket-list/{id}', [GrievanceController::class, 'destroy'])->middleware('can:grievances.delete')->name('ticket-list.destroy');
+
+    // Tools.
+    Route::get('/qr-code', QrCodeController::class)->middleware('can:qr-code.view')->name('qr-code');
+
+    // Roles & permissions.
+    Route::resource('roles', RoleController::class)->except('show')->middleware('can:roles.manage');
 });
 
-
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';

@@ -1,67 +1,109 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Respect dashboard
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+The admin portal of Respect: factories publish notices, tips, training, quizzes and satisfaction surveys to their
+workers' phones, answer grievances, and read the results. Brands see the factories they buy from, read-only.
 
-## About Laravel
+Laravel 11, PHP 8.2, MariaDB, Blade on the Materialize template, jQuery DataTables. The dashboard **owns the shared
+database schema**: the mobile API (`../respect-app-api`) has no migrations of its own.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Local setup, accounts and passwords: [`../CREDENTIALS.md`](../CREDENTIALS.md).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```powershell
+composer install; pnpm install
+php artisan migrate:fresh --seed     # schema + small demo data set
+pnpm build                           # or: pnpm dev
+php artisan serve --port=8001
+php artisan test                     # uses the respect_dashboard_test database
+vendor/bin/pint                      # code style (Laravel preset, pint.json)
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## How it fits together
 
-## Learning Laravel
+### Tenancy: the current factory
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Everything a user sees belongs to one factory at a time. `users.factory_id` is the factory the user is working in:
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+| `factory_id` | Meaning |
+|---|---|
+| a factory id | Inside that factory: lists, figures and new content belong to it |
+| `0` | The platform-wide view (users who can enter every factory). Lists show all factories; content published here goes to every factory |
+| `null` | No factory chosen yet (brands, before they pick one) |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+`users.is_choosing_factory` sends a user to the factory chooser on their next page load.
 
-## Laravel Sponsors
+`App\Support\Tenancy\FactoryContext` is the only place that interprets this. Controllers ask it instead of reading
+`factory_id`:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+* `scope($query, $column)` limits a query to the current factory (the platform view sees everything);
+* `authorizeRecord($factoryId)` / `owns()` answer 404 for records of another factory (no IDOR);
+* `canAccess($id)`, `accessibleFactories()`, `enter()`, `showChooser()`, `enterPlatform()` drive the chooser;
+* `id()`, `factory()`, `timezone()`, `now()` give the current factory and its clock.
 
-### Premium Partners
+### Roles and permissions
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+Each user has one role (`users.roleId` → `roles.roleId`). A role grants permissions (`permission_role`). The
+built-in role ids are shared with the mobile API: 1 Super Admin, 2 Factory Admin, 3 Employee, 4 Brand. More roles
+can be added on the **Roles & Permissions** page (`/roles`, needs `roles.manage`).
 
-## Contributing
+* The catalogue of permissions is `config/permissions.php`, grouped by module. `php artisan permissions:sync`
+  writes it to the database (the migrations and `RoleSeeder` run it too) and gives the built-in roles their
+  defaults the first time.
+* The Super Admin role is locked: it always holds every permission, including new ones.
+* Every permission is a Gate ability (`AppServiceProvider`), so code checks names only:
+  `->middleware('can:notices.manage')` on routes, `permission:a,b` (any of) for shared endpoints,
+  `@can('notices.manage')` in Blade, `$user->can(...)` in PHP. **Never compare role ids** to decide access.
+* Factory reach is a permission too: `factories.access-all` (every factory and the platform view),
+  `factories.access-assigned` (the factories listed in `users.factories`), or neither (own factory only).
+* `dashboard.access` decides who may sign in at all (`EnsureDashboardAccess` signs everyone else out).
+* The sidebar (`resources/menu/verticalMenu.json`) declares `permission` and optional `context`
+  (`factory` | `platform`) per item; `App\Support\Navigation\Menu` filters it.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Code layout
 
-## Code of Conduct
+```
+app/Http/Controllers
+  Dashboard/      AnalyticsController (home + factory chooser)
+  Organisation/   factories, departments, sections, factory switching
+  People/         employees, factory admins, brands, platform user list
+  Content/        ContentController (template method) + Notice, Tip, Training, Quiz, SatisfactionSurvey;
+                  QuestionController + quiz/survey questions; survey report; attendance export
+  Grievance/      tickets and their conversation
+  Administration/ roles and permissions
+  Account/        the signed-in user's profile and password
+app/Services      FirebaseService (push), Analytics/FactoryStats, Media/ImageStore,
+                  Notifications/NotificationBadges (unread counters for the app)
+app/Support       Tenancy/FactoryContext, Authorization/PermissionSynchronizer, DataTables/DataTable,
+                  Navigation/Menu, Security/DeletionConfirmation
+resources/js      one script per management page + shared/dashboard.js (escaping, alerts, busy state)
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+* **Lists** use `App\Support\DataTables\DataTable`: server-side paging, search over whitelisted columns, sorting by
+  column *name* through a whitelist (positions or SQL in the request are ignored). Response:
+  `{draw, recordsTotal, recordsFiltered, code, data}`.
+* **Content modules** share `ContentController`: `POST {module}-list` with `id=-1` creates, any other id updates
+  (answers `"Created"` / `"Updated"`), `DELETE {module}-list/{id}` answers 204. Creating sends the push
+  notification and raises the unread badge of the targeted workers; deleting lowers it.
+* **Uploads** go through `ImageStore`: images only, 5 MB, stored under `public/images` with a random name.
+* **Deleting a factory or a brand** needs a 4-digit code that `DeletionConfirmation` mails to the signed-in user
+  (hashed in the session, 10 minutes, single use).
+* **Push**: `FirebaseService` reads the key from `FIREBASE_CREDENTIALS` (default
+  `storage/respect-79093-d096b1df81e2.json`, git-ignored). Without the file, pushes are logged and skipped.
 
-## Security Vulnerabilities
+### Upgrading an existing database
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+A database created before these migrations already has the tables of the four `2024_01_01_*` baseline migrations.
+Record them as run once, then migrate:
 
-## License
+```sql
+INSERT INTO migrations (migration, batch) VALUES
+ ('2024_01_01_000000_create_framework_tables', 1), ('2024_01_01_000100_create_organisation_tables', 1),
+ ('2024_01_01_000200_create_content_tables', 1), ('2024_01_01_000300_create_worker_activity_tables', 1);
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-# respect-dashboard
+```powershell
+php artisan migrate
+```
+
+The `2026_12_16_*` migrations add the permission tables, move the legacy "choosing a factory" flag out of
+`users.section` into `users.is_choosing_factory`, move factory admins who worked platform-wide (`factory_id = 0`)
+to a new "Group Admin" role, and add `factorys.imageUrl`.

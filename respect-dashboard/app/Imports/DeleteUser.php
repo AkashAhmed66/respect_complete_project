@@ -2,15 +2,26 @@
 
 namespace App\Imports;
 
+use App\Models\User;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use App\Models\User;
 
+/** Deletes the people of one factory listed (by `email`) in a sheet. */
 class DeleteUser implements ToModel, WithHeadingRow
 {
+    public function __construct(private readonly int $factoryId) {}
+
     public function model(array $row)
     {
-        $user = User::where('email', $row['email'])->first();
-        if($user) $user->delete();
+        if (empty($row['email'])) {
+            return null;
+        }
+
+        User::query()->factoryMembers()
+            ->where('factory_id', $this->factoryId)
+            ->where('email', trim((string) $row['email']))
+            ->delete();
+
+        return null;
     }
 }

@@ -26,24 +26,6 @@ $configData = Helper::appClasses();
 
   <ul class="menu-inner py-1">
     @foreach ($menuData[0]->menu as $menu)
-      @if($menu->name == 'Departments' && auth()->user()->roleId == 1 && auth()->user()->section == null)
-        @continue;
-      @endif
-      @if($menu->name == 'Organization' && auth()->user()->roleId != 1)
-        @continue;
-      @endif
-      @if($menu->name == 'Employees' && auth()->user()->roleId == 1  && auth()->user()->section == null)
-        @continue;
-      @endif
-      @if($menu->name == 'Brands' && auth()->user()->roleId != 1)
-        @continue;
-      @endif
-      @if($menu->name == 'Factories' && !(auth()->user()->roleId == 4 || auth()->user()->roleId == 1))
-        @continue;
-      @endif
-      @if($menu->name == 'Factory' && auth()->user()->factory_id != 0)
-        @continue;
-      @endif
       {{-- adding active and open class if child is active --}}
 
       {{-- menu headers --}}

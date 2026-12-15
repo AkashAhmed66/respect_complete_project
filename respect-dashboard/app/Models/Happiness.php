@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 class Happiness extends Model
 {
     use HasFactory;
+
     protected $table = 'happiness';
+
     protected $fillable = [
         'id',
         'factory_id',
-        'open_status'
+        'open_status',
     ];
 }

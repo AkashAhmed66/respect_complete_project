@@ -8,12 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 class Notice extends Model
 {
     use HasFactory;
+
     protected $fillable = [
         'id',
         'title',
         'description',
         'date',
         'imageUrl',
-        'author'
+        'author',
     ];
 }

@@ -50,7 +50,15 @@ dashboard, never in the API.
 | Mobile app (Phone or Email field) | Worker, Production / Sewing | phone `01700000003` or `worker@respect.test` | `Worker@12345` |
 | Mobile app | Worker, Quality | phone `01700000005` or `worker2@respect.test` | `Worker@12345` |
 
-Role ids: 1 Super Admin, 2 Factory Admin, 3 Employee, 4 Visitor/Brand. Employees cannot sign in to the dashboard.
+Built-in role ids: 1 Super Admin, 2 Factory Admin, 3 Employee, 4 Brand (shown as "Visitor" on databases seeded before
+the roles page existed). The mobile API reads the same ids. Employees cannot sign in to the dashboard.
+
+What each role may do is set on the dashboard's **Roles & Permissions** page (Super Admin only), not in code. The
+permission list lives in `respect-dashboard/config/permissions.php`; after changing it run
+`php artisan permissions:sync` (migrations and the seeder also run it).
+
+Deleting a factory or a brand asks for a 4-digit code emailed to the signed-in user. Locally `MAIL_MAILER=log`, so the
+code is in `respect-dashboard/storage/logs/laravel.log` (search for "Verification code").
 
 ## Seeded data (kept minimal)
 
@@ -90,6 +98,11 @@ The Android emulator reaches your PC at `10.0.2.2`, so the app calls `http://10.
 mysql -uroot -e "CREATE DATABASE IF NOT EXISTS respect_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 cd C:\projects\test\worker\respect-dashboard; $env:DB_DATABASE="respect_test"; php artisan migrate:fresh --force
 cd ..\respect-app-api; php vendor/bin/phpunit
+
+# Dashboard tests use their own database, respect_dashboard_test (set in phpunit.xml; the tests refuse to run on
+# any database whose name does not end in _test, because they wipe it)
+mysql -uroot -e "CREATE DATABASE IF NOT EXISTS respect_dashboard_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+cd ..\respect-dashboard; php artisan test
 ```
 
 ## Third-party keys (NOT in the repo, you must supply them)

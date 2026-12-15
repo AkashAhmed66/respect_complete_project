@@ -2,74 +2,96 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/**
+ * A person in the shared `users` table: dashboard users (admins, brands) and
+ * factory employees who use the mobile app. Access is decided by the
+ * permissions of the user's role (see config/permissions.php), never by
+ * comparing role ids.
+ */
 class User extends Authenticatable
 {
-  use HasFactory, Notifiable;
+    use HasFactory, Notifiable;
 
-  /**
-   * The attributes that are mass assignable.
-   *
-   * @var array<int, string>
-   */
-  protected $fillable = [
-    'name',
-    'email',
-    'password',
-    'imageUrl',
-  ];
+    /**
+     * Password given to accounts created by an admin (factory admins, brands,
+     * employees); they set their own through "Forgot password" or the app.
+     */
+    public const DEFAULT_PASSWORD = 'nopassword';
 
-  /**
-   * The attributes that should be hidden for serialization.
-   *
-   * @var array<int, string>
-   */
-  protected $hidden = [
-    'password',
-    'remember_token',
-  ];
-
-  /**
-   * Get the attributes that should be cast.
-   *
-   * @return array<string, string>
-   */
-  protected function casts(): array
-  {
-    return [
-      'email_verified_at' => 'datetime',
-      'password' => 'hashed',
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'imageUrl',
+        'phone',
+        'countryCode',
+        'designation',
+        'companyId',
+        'department',
+        'section',
+        'gender',
+        'factory_name',
     ];
-  }
 
-  /**
-   * Super admins (role 1) and the legacy all-factories admin (factory 0)
-   * manage every factory.
-   */
-  public function isSuperAdmin(): bool
-  {
-    return $this->roleId == 1 || ($this->roleId == 2 && $this->factory_id !== null && $this->factory_id == 0);
-  }
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
 
-  /**
-   * Whether this user may view or manage the given factory's data.
-   * Brands (role 4) only see the factories listed on their account.
-   */
-  public function canAccessFactory($factoryId): bool
-  {
-    if ($this->isSuperAdmin()) {
-      return true;
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'is_choosing_factory' => 'boolean',
+        ];
     }
 
-    if ($this->roleId == 4) {
-      $brandFactoryIds = array_map('trim', explode(',', (string) $this->factories));
-      return in_array((string) $factoryId, $brandFactoryIds, true);
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'roleId', 'roleId');
     }
 
-    return $this->factory_id !== null && $this->factory_id == $factoryId;
-  }
+    public function factory(): BelongsTo
+    {
+        return $this->belongsTo(Factory::class, 'factory_id');
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        return (bool) $this->role?->hasPermission($permission);
+    }
+
+    /** @return array<int, int> Factories listed on the account (brands, group admins). */
+    public function assignedFactoryIds(): array
+    {
+        return collect(explode(',', (string) $this->factories))
+            ->map(fn ($id) => trim($id))
+            ->filter(fn ($id) => $id !== '' && ctype_digit($id))
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * People who belong to a factory's workforce: everyone except accounts
+     * that work across factories (super admins, brands, group admins).
+     * Used for head counts and the employee and admin lists.
+     */
+    public function scopeFactoryMembers(Builder $query): Builder
+    {
+        return $query->whereNotIn('roleId', Role::idsWithAnyPermission(['factories.access-all', 'factories.access-assigned']));
+    }
+
+    /** Accounts that see the listed factories read-only (brands). */
+    public function scopeBrands(Builder $query): Builder
+    {
+        return $query->where('roleId', Role::BRAND);
+    }
 }

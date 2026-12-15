@@ -4,13 +4,15 @@ namespace App\Exports;
 
 use Illuminate\Contracts\View\View;
 use Maatwebsite\Excel\Concerns\FromView;
-use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithTitle;
 
-class SurveyReportExport implements FromView, WithTitle, ShouldAutoSize
+class SurveyReportExport implements FromView, ShouldAutoSize, WithTitle
 {
     protected $survey;
+
     protected $questions;
+
     protected $responses;
 
     public function __construct($survey, $questions, $responses)
@@ -33,4 +35,4 @@ class SurveyReportExport implements FromView, WithTitle, ShouldAutoSize
     {
         return $this->survey->title;
     }
-} 
+}

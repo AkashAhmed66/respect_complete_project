@@ -3,75 +3,100 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
+use Kreait\Firebase\Contract\Messaging;
 use Kreait\Firebase\Factory;
 use Kreait\Firebase\Messaging\CloudMessage;
-// use Kreait\Firebase\Messaging\Notification;
+use Throwable;
 
+/**
+ * Push notifications to the mobile app through Firebase Cloud Messaging.
+ *
+ * The device token lives in `users.remember_token` (written by the mobile
+ * API). Sending never breaks the dashboard action that triggered it: a
+ * missing key file or an FCM error is logged and skipped.
+ */
 class FirebaseService
 {
+    private const BATCH = 500;
+
+    private ?Messaging $messaging = null;
+
     /**
-     * Create a new class instance.
+     * Tell the audience of a piece of content (notice, tip, training, quiz,
+     * survey) that it was published: every user of its factory in one of its
+     * departments, or everyone when it was published platform-wide (factory 0).
      */
-    protected $messaging;
-
-    public function __construct()
+    public function pushNotification(string $screen, object $item): void
     {
-        $path = storage_path('respect-79093-d096b1df81e2.json');
-        $factory = (new Factory)
-            ->withServiceAccount($path);
+        $tokens = $this->audience($item)->pluck('remember_token')->filter()->unique()->values();
 
-        $this->messaging = $factory->createMessaging();
+        $body = $item->description ?? null ?: 'You have a new Survey';
+        $this->sendToTokens($tokens, (string) $item->title, (string) $body, ['screen' => $screen, 'item' => $item]);
     }
 
-    public function sendNotification($deviceToken, $title, $body, $data = [])
+    /** Tell a worker that the factory replied to their grievance. */
+    public function pushChat(string $screen, object $ticket): void
     {
-        // $notification = Notification::create($title, $body);
-
-        $message = CloudMessage::withTarget('token', $deviceToken)
-            ->withNotification(['title' => $title, 'body' => $body])
-            ->withData($data);
-
-        $this->messaging->send($message);
-    }
-
-    public function pushNotification($screen, $item)
-    {
-        $users = null;
-        if($item->factory_id == '0'){
-            $users = User::get();
-        }else{
-            $users = User::where('factory_id', $item->factory_id)->get();
-            $data = [];
-            $array = explode(',', $item->departments);
-            foreach($users as $user){
-                if (in_array($user->department, $array)) {
-                    array_push($data, $user);
-                }
-            }
-            $user = $data;
-        }
-        foreach($users as $user){
-            try {
-                if($user->remember_token == null) continue;
-                $deviceToken = $user->remember_token;
-                $description = $item->description;
-                if($description == null) $description = "You have a new Survey";
-                $this->sendNotification($deviceToken, $item->title, $description, ['screen'=>$screen, 'item'=>$item]);
-            } catch (\Exception $e) {
-                continue;
-            }
+        $token = User::query()->whereKey($ticket->user_id)->value('remember_token');
+        if ($token) {
+            $this->sendToTokens(collect([$token]), 'Admin', 'You got a reply from admin for your ticket', ['screen' => $screen, 'item' => $ticket]);
         }
     }
-    public function pushChat($screen, $item)
+
+    private function audience(object $item): Collection
     {
-        try {
-            $user = User::where('id', $item->user_id)->first();
-            if($user->remember_token != null){
-                $deviceToken = $user->remember_token;
-                $this->sendNotification($deviceToken, "Admin", "You got a reply from admin for your ticket", ['screen'=>$screen, 'item'=>$item]);
-            }
-        } catch (\Exception $e) {
+        $query = User::query()->whereNotNull('remember_token')->select(['id', 'remember_token', 'department']);
+
+        if ((string) $item->factory_id === '0') {
+            return $query->get();
+        }
+
+        $departments = collect(explode(',', (string) ($item->departments ?? '')))->map(fn ($d) => trim($d))->filter();
+
+        return $query->where('factory_id', $item->factory_id)->get()
+            ->filter(fn (User $user) => $departments->contains(trim((string) $user->department)));
+    }
+
+    private function sendToTokens(Collection $tokens, string $title, string $body, array $data): void
+    {
+        if ($tokens->isEmpty() || ! ($messaging = $this->messaging())) {
             return;
+        }
+
+        $message = CloudMessage::new()
+            ->withNotification(['title' => $title, 'body' => $body])
+            ->withData(array_map(fn ($value) => is_scalar($value) ? (string) $value : json_encode($value), $data));
+
+        foreach ($tokens->chunk(self::BATCH) as $chunk) {
+            try {
+                $messaging->sendMulticast($message, $chunk->values()->all());
+            } catch (Throwable $e) {
+                Log::warning('Push notification failed', ['error' => $e->getMessage()]);
+            }
+        }
+    }
+
+    private function messaging(): ?Messaging
+    {
+        if ($this->messaging !== null) {
+            return $this->messaging;
+        }
+
+        $credentials = config('services.firebase.credentials');
+        if (! $credentials || ! is_file($credentials)) {
+            Log::warning('Push notifications are off: Firebase credentials file not found.', ['path' => $credentials]);
+
+            return null;
+        }
+
+        try {
+            return $this->messaging = (new Factory)->withServiceAccount($credentials)->createMessaging();
+        } catch (Throwable $e) {
+            Log::warning('Push notifications are off: '.$e->getMessage());
+
+            return null;
         }
     }
 }
