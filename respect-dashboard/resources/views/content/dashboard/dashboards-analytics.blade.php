@@ -166,6 +166,7 @@ $configData = Helper::appClasses();
     <!--/ Quiz Chart -->
 
     <!-- Grievances Chart -->
+    @if ($showGrievances)
     <div class="col-12 col-xxl-4 col-md-6">
       <div class="card h-100">
         <div class="card-header">
@@ -178,6 +179,7 @@ $configData = Helper::appClasses();
         </div>
       </div>
     </div>
+    @endif
     <!--/ Grievances Chart -->
 
     <!-- Training Chart -->

@@ -20,9 +20,9 @@ use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Grievances (tickets) raised by workers in the mobile app. A factory can turn
- * the grievance list off (`factorys.ticketAccess = 0`); the platform view
- * always sees every factory's grievances.
+ * Grievances (tickets) raised by workers in the mobile app. A factory can turn dashboard access off
+ * (`factorys.ticketAccess = 0`): the `grievances` middleware then blocks every route here for its users,
+ * while super admins keep full access. Workers still submit from the app either way.
  */
 class GrievanceController extends Controller
 {
@@ -48,9 +48,6 @@ class GrievanceController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = $this->context->scope(Ticket::query());
-        if (! $this->context->isPlatform() && $this->context->factory()?->ticketAccess === '0') {
-            $query->whereRaw('1 = 0');
-        }
 
         $timezone = $this->timezone();
 

@@ -189,21 +189,21 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     });
 
     // Grievances and their conversations.
-    Route::middleware('can:grievances.view')->group(function () {
+    Route::middleware(['grievances', 'can:grievances.view'])->group(function () {
         Route::get('/ticket-management', [GrievanceController::class, 'page'])->name('ticket-management');
         Route::get('/ticket-list', [GrievanceController::class, 'index'])->name('ticket-list.index');
         Route::get('/ticket-list/{id}/edit', [GrievanceController::class, 'edit'])->name('ticket-list.edit');
         Route::get('/export-grievances', [GrievanceController::class, 'export'])->name('export-grievances');
         Route::get('/app/chat/{ticket}', [GrievanceChatController::class, 'index'])->name('app-chat');
     });
-    Route::middleware('can:grievances.respond')->group(function () {
+    Route::middleware(['grievances', 'can:grievances.respond'])->group(function () {
         Route::post('/ticket-list', [GrievanceController::class, 'store'])->name('ticket-list.store');
         Route::post('/app/chat/store-chat', [GrievanceChatController::class, 'store'])->name('store-chat');
         Route::post('/app/chat/update-chat', [GrievanceChatController::class, 'update'])->name('update-chat');
         Route::post('/app/chat/delete-chat', [GrievanceChatController::class, 'destroy'])->name('delete-chat');
         Route::post('/app/chat/close-ticket', [GrievanceChatController::class, 'close'])->name('close-ticket');
     });
-    Route::delete('/ticket-list/{id}', [GrievanceController::class, 'destroy'])->middleware('can:grievances.delete')->name('ticket-list.destroy');
+    Route::delete('/ticket-list/{id}', [GrievanceController::class, 'destroy'])->middleware(['grievances', 'can:grievances.delete'])->name('ticket-list.destroy');
 
     // Tools.
     Route::get('/qr-code', QrCodeController::class)->middleware('can:qr-code.view')->name('qr-code');

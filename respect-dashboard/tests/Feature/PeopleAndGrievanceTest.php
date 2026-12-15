@@ -167,4 +167,64 @@ class PeopleAndGrievanceTest extends TestCase
             ->assertExactJson([1]);
         $this->assertTrue(Hash::check('Another@123', $this->factoryAdmin->fresh()->password));
     }
+
+    private function turnTicketAccessOff(): void
+    {
+        DB::table('factorys')->where('id', $this->factory->id)->update(['ticketAccess' => '0']);
+    }
+
+    public function test_turning_ticket_access_off_hides_and_blocks_grievances_for_the_factory_users(): void
+    {
+        $ticket = $this->ticket($this->factory->id);
+        $this->turnTicketAccessOff();
+        $this->actingAs($this->factoryAdmin);
+
+        // No menu item, no dashboard card.
+        $this->get('/dashboard/analytics')->assertOk()->assertDontSee('ticket-management')->assertDontSee('salesCountryChartGrievances');
+        $this->getJson('/get-graph-data')->assertOk()->assertJsonPath('ticket_count', 0);
+
+        // Every page and action is refused.
+        $this->get('/ticket-management')->assertForbidden();
+        $this->get('/ticket-list')->assertForbidden();
+        $this->get('/ticket-list/'.$ticket.'/edit')->assertForbidden();
+        $this->get('/export-grievances')->assertForbidden();
+        $this->get('/app/chat/'.Crypt::encryptString($ticket))->assertForbidden();
+        $this->postJson('/app/chat/store-chat', ['ticket_id' => $ticket, 'message' => 'x'])->assertForbidden();
+        $this->postJson('/app/chat/close-ticket', ['ticket_id' => $ticket])->assertForbidden();
+        $this->deleteJson('/ticket-list/'.$ticket)->assertForbidden();
+        $this->assertSame('open', DB::table('tickets')->where('id', $ticket)->value('status'));
+    }
+
+    public function test_a_brand_working_in_a_factory_with_ticket_access_off_is_blocked_too(): void
+    {
+        $this->turnTicketAccessOff();
+        $this->brand->forceFill(['factory_id' => $this->factory->id, 'is_choosing_factory' => false])->save();
+
+        $this->actingAs($this->brand->fresh())->get('/ticket-management')->assertForbidden();
+    }
+
+    public function test_the_super_admin_still_sees_grievances_everywhere(): void
+    {
+        $ticket = $this->ticket($this->factory->id);
+        $this->turnTicketAccessOff();
+
+        // Platform view and inside the factory that turned access off.
+        foreach ([0, $this->factory->id] as $factoryId) {
+            $this->superAdmin->forceFill(['factory_id' => $factoryId, 'is_choosing_factory' => false])->save();
+            $this->actingAs($this->superAdmin->fresh());
+
+            $this->get('/dashboard/analytics')->assertOk()->assertSee('ticket-management');
+            $this->get('/ticket-management')->assertOk();
+            $this->get('/ticket-list')->assertOk();
+            $this->get('/app/chat/'.Crypt::encryptString($ticket))->assertOk()->assertSee('Blocked exit');
+        }
+    }
+
+    public function test_other_factories_keep_their_grievances_when_one_turns_access_off(): void
+    {
+        $this->turnTicketAccessOff();
+        $other = $this->makeUser(2, ['factory_id' => $this->otherFactory->id, 'email' => 'other-admin@test.test']);
+
+        $this->actingAs($other)->get('/ticket-management')->assertOk();
+    }
 }

@@ -196,6 +196,7 @@
             <option value="0">No</option>
           </select>
           <label for="factory-access">Ticket Access</label>
+          <div class="form-text">No hides Grievances from this factory's dashboard users. Workers can still submit from the app, and super admins still see everything.</div>
         </div>
         <div class="form-floating form-floating-outline mb-5">
           <input type="file" id="factory-image" name="factory-image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp"/>

@@ -61,6 +61,21 @@ class FactoryContext
         return $this->factory;
     }
 
+    /**
+     * May the signed-in user use the dashboard's grievance pages in the current context?
+     * A factory can turn Ticket Access off (`factorys.ticketAccess = '0'`), which hides grievances from every
+     * user working in that factory. Super admins (users with access to every factory) always have them, in the
+     * platform view and inside any factory. Only the dashboard is affected: workers still submit from the app.
+     */
+    public function grievancesEnabled(): bool
+    {
+        if ($this->canAccessAll()) {
+            return true;
+        }
+
+        return $this->factory()?->ticketAccess !== '0';
+    }
+
     /** Timezone used to stamp published content. */
     public function timezone(): string
     {

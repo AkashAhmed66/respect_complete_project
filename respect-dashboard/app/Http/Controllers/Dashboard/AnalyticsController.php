@@ -30,12 +30,26 @@ class AnalyticsController extends Controller
         return view('content.dashboard.dashboards-analytics', [
             'success' => true,
             'currentFactory' => $this->context->factory(),
-        ] + $this->stats->forFactory($this->context->id()));
+            'showGrievances' => $this->context->grievancesEnabled(),
+        ] + $this->stats());
     }
 
     /** Chart data for resources/assets/js/dashboards-analytics.js. */
     public function graphData(): JsonResponse
     {
-        return response()->json($this->stats->forFactory($this->context->id()));
+        return response()->json($this->stats());
+    }
+
+    /** The factory's figures; grievance totals are withheld while Ticket Access is off for its users. */
+    private function stats(): array
+    {
+        $stats = $this->stats->forFactory($this->context->id());
+
+        if (! $this->context->grievancesEnabled()) {
+            $stats['ticket_count'] = 0;
+            $stats['resolved_ticket'] = 0;
+        }
+
+        return $stats;
     }
 }

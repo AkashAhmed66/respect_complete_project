@@ -39,6 +39,7 @@
         "ticket-management",
         "app-chat"
       ],
+      "feature": "grievances",
       "permission": "grievances.view"
     },
     {

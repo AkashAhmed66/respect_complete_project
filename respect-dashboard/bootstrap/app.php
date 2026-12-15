@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureDashboardAccess;
+use App\Http\Middleware\EnsureGrievancesEnabled;
 use App\Http\Middleware\EnsureUserHasAnyPermission;
 use App\Http\Middleware\LocaleMiddleware;
 use Illuminate\Foundation\Application;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'dashboard' => EnsureDashboardAccess::class,
             'permission' => EnsureUserHasAnyPermission::class,
+            'grievances' => EnsureGrievancesEnabled::class,
         ]);
         $middleware->redirectUsersTo(fn () => route('dashboard-analytics'));
     })
