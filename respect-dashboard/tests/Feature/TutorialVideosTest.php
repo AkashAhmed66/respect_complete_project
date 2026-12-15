@@ -122,4 +122,27 @@ class TutorialVideosTest extends TestCase
         $this->assertSame(['1. Sign in.mp4', '10. Reports.mp4'], $this->files());
         $this->assertFileDoesNotExist($this->directory.DIRECTORY_SEPARATOR.'2. Employees.mp4');
     }
+
+    public function test_the_permission_is_dynamic_any_role_can_be_granted_it(): void
+    {
+        $this->actingAs($this->superAdmin)->get('/roles/create')->assertOk()->assertSee('tutorials.manage');
+
+        $this->actingAs($this->superAdmin)->post('/roles', [
+            'name' => 'Trainer',
+            'permissions' => ['dashboard.access', 'analytics.view', 'tutorials.manage'],
+        ])->assertRedirect('/roles');
+        $role = \App\Models\Role::query()->where('roleName', 'Trainer')->firstOrFail();
+        $trainer = $this->makeUser($role->roleId, ['factory_id' => $this->factory->id, 'email' => 'trainer@test.test']);
+
+        $this->actingAs($trainer)->get('/tutorial')->assertOk()->assertSee('Add video')->assertSee('data-rename data-file', false);
+        $this->actingAs($trainer)->patch('/tutorial/videos', ['file' => '10. Reports.mp4', 'position' => 3, 'title' => 'Reports'])->assertRedirect(route('tutorial'));
+        $this->actingAs($trainer)->delete('/tutorial/videos', ['file' => '3. Reports.mp4'])->assertRedirect(route('tutorial'));
+        $this->assertSame(['1. Sign in.mp4', '2. Employees.mp4'], $this->files());
+
+        // Without the permission the same role is refused, so access follows the role and nothing else.
+        $this->actingAs($this->superAdmin)->put('/roles/'.$role->roleId, [
+            'name' => 'Trainer', 'permissions' => ['dashboard.access', 'analytics.view'],
+        ])->assertRedirect('/roles');
+        $this->actingAs($trainer->fresh())->delete('/tutorial/videos', ['file' => '1. Sign in.mp4'])->assertForbidden();
+    }
 }
