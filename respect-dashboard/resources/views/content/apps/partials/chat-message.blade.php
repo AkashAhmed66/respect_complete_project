@@ -2,7 +2,7 @@
 @php
   $own = $response->from == 'admin';
   $deleted = (bool) $response->is_deleted;
-  $canAct = $ticket->status == 'open' && !$deleted;
+  $canAct = $ticket->status == 'open' && !$deleted && auth()->user()?->can('grievances.respond');
   $quote = $response->replyTo;
 @endphp
 <li class="chat-message {{ $own ? 'chat-message-right' : '' }}" id="msg-{{ $response->id }}" data-id="{{ $response->id }}">
@@ -10,7 +10,7 @@
     @unless ($own)
       <div class="user-avatar flex-shrink-0 me-4">
         <div class="avatar avatar-sm">
-          <img src="{{ asset('assets/img/avatars/4.png') }}" alt="Avatar" class="rounded-circle">
+          <span class="avatar-initial rounded-circle bg-label-secondary" title="Employee"><i class="ri-user-line"></i></span>
         </div>
       </div>
     @endunless
@@ -51,13 +51,13 @@
         @if ($response->edited_at && !$deleted)
           <small class="me-1 fst-italic">Edited</small>
         @endif
-        <small>{{ $response->created_at->setTimezone($time_zone)->format('Y-m-d H:i:s') }}</small>
+        <small>{{ $response->created_at?->setTimezone($time_zone)->format('Y-m-d H:i:s') }}</small>
       </div>
     </div>
     @if ($own)
       <div class="user-avatar flex-shrink-0 ms-4">
         <div class="avatar avatar-sm">
-          <img src="{{ asset('assets/img/avatars/1.png') }}" alt="Avatar" class="rounded-circle">
+          <span class="avatar-initial rounded-circle bg-label-primary" title="Factory"><i class="ri-shield-user-line"></i></span>
         </div>
       </div>
     @endif

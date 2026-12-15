@@ -8,11 +8,9 @@
   'resources/assets/vendor/libs/datatables-bs5/datatables.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-buttons-bs5/buttons.bootstrap5.scss',
-  'resources/assets/vendor/libs/select2/select2.scss',
   'resources/assets/vendor/libs/@form-validation/form-validation.scss',
   'resources/assets/vendor/libs/animate-css/animate.scss',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.scss',
-  'resources/assets/vendor/libs/flatpickr/flatpickr.scss',
 ])
 @endsection
 
@@ -21,14 +19,10 @@
 @vite([
   'resources/assets/vendor/libs/moment/moment.js',
   'resources/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js',
-  'resources/assets/vendor/libs/select2/select2.js',
   'resources/assets/vendor/libs/@form-validation/popular.js',
   'resources/assets/vendor/libs/@form-validation/bootstrap5.js',
   'resources/assets/vendor/libs/@form-validation/auto-focus.js',
-  'resources/assets/vendor/libs/cleavejs/cleave.js',
-  'resources/assets/vendor/libs/cleavejs/cleave-phone.js',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.js',
-  'resources/assets/vendor/libs/flatpickr/flatpickr.js',
 ])
 @endsection
 
@@ -36,13 +30,6 @@
 @section('page-script')
 @vite(['resources/js/tips-management.js'])
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Initialize Flatpickr
-    flatpickr("#add-date", {
-      enableTime: false,
-      dateFormat: "Y-m-d"
-    });
-  });
   function updateField() {
       let checkboxes = document.querySelectorAll('input[name="option"]:checked');
       let selectedValues = [];
@@ -156,58 +143,56 @@
     <h5 class="card-title mb-0">Search Filter</h5>
   </div>
   <div class="card-datatable table-responsive">
-    <table class="datatables-users table">
+    <table class="datatables-users table" data-categories='@json($categories)' data-can-manage="{{ auth()->user()->can('tips.manage') ? 1 : 0 }}">
       <thead>
         <tr>
           <th>SL</th>
-          <th>title</th>
-          <th>description</th>
-          <th>departments </th>
-          <th>date</th>
-          <th>CategoryId</th>
+          <th>Title</th>
+          <th>Description</th>
+          <th>Departments</th>
+          <th>Date</th>
+          <th>Category</th>
           <th>Link</th>
-          <th>author</th>
-          <th>action</th>
+          <th>Author</th>
+          <th>Actions</th>
         </tr>
       </thead>
     </table>
   </div>
-  <!-- Offcanvas to add new user -->
+  @can('tips.manage')
+  <!-- Offcanvas to add or edit a tip -->
   <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
     <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Tips</h5>
+      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Tip</h5>
       <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body mx-0 flex-grow-0 h-100">
       <form class="add-new-user pt-0" id="addNewTipsForm">
         <input type="hidden" name="id" id="data_id">
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="add-title" placeholder="5 Ways to Save Money at Work" name="title" aria-label="John Doe" />
-          <label for="add-user-fullname">Title</label>
+          <input type="text" class="form-control" id="add-title" placeholder="5 Ways to Save Money at Work" name="title" />
+          <label for="add-title">Title</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          {{-- <textarea id="add-description" class="form-control" name="description" rows="4" style="height: 150px;" placeholder="Description"></textarea> --}}
-          <input type="text" id="add-description" class="form-control" placeholder="Practical advice to help employees manage their finances better" aria-label="john.doe@example.com" name="description" />
-          <label for="add-user-email">Description</label>
+          <input type="text" id="add-description" class="form-control" placeholder="Practical advice to help employees manage their finances better" name="description" />
+          <label for="add-description">Description</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <select type="text" id="add-cat" class="form-control" placeholder="Category" aria-label="john.doe@example.com" name="category" >
-            <option class="form-control" value="" selected disabled>Select an option</option>
-            <option class="form-control" value="1">Financial Literacy</option>
-            <option class="form-control" value="2">Health And Well-Being</option>
-            <option class="form-control" value="3">Work Place Safety</option>
-            <option class="form-control" value="4">People Development</option>
-            <option class="form-control" value="5">Others</option>
+          <select id="add-cat" class="form-select" name="category">
+            <option value="" selected disabled>Select an option</option>
+            @foreach ($categories as $categoryId => $categoryName)
+              <option value="{{ $categoryId }}">{{ $categoryName }}</option>
+            @endforeach
           </select>
-          <label for="add-user-company">Category</label>
+          <label for="add-cat">Category</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-link" class="form-control" placeholder="Video Link" aria-label="john.doe@example.com" name="link" />
-          <label for="add-user-email">Link</label>
+          <input type="text" id="add-link" class="form-control" placeholder="https://www.youtube.com/watch?v=..." name="link" />
+          <label for="add-link">Link</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-author" class="form-control" placeholder="Financial Advisor Team" aria-label="john.doe@example.com" name="author" />
-          <label for="add-user-email">Authority</label>
+          <input type="text" id="add-author" class="form-control" placeholder="Financial Advisor Team" name="author" />
+          <label for="add-author">Authority</label>
         </div>
         <div class="checkbox-group">
           <h5>Departments</h5>
@@ -220,8 +205,8 @@
           
           @foreach($departments as $department)
           <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="option" value="{{$department->name}}" onclick="updateField()">
-            <label>
+            <input class="form-check-input" type="checkbox" name="option" id="department-{{ $loop->index }}" value="{{$department->name}}" onclick="updateField()">
+            <label class="form-check-label" for="department-{{ $loop->index }}">
               {{$department->name}}
             </label>
           </div>
@@ -230,17 +215,18 @@
         <div class="form-floating form-floating-outline mb-5">
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin" aria-label="jdoe1">
-          <label for="add-user-company">Departments</label>
+          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin">
+          <label for="departments">Departments</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="file" id="add-image" name="add-image" class="form-control"/>
-          <label for="add-user-company">Image - (512 x 512)(recommended)</label>
+          <input type="file" id="add-image" name="add-image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp"/>
+          <label for="add-image">Image - (512 x 512)(recommended)</label>
         </div>
         <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
         <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
       </form>
     </div>
   </div>
+  @endcan
 </div>
 @endsection

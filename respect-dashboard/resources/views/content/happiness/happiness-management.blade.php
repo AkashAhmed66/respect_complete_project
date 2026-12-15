@@ -1,6 +1,6 @@
 @extends('layouts/layoutMaster')
 
-@section('title', 'Satisfaction Management')
+@section('title', 'Satisfaction Surveys')
 
 <!-- Vendor Styles -->
 @section('vendor-style')
@@ -8,7 +8,6 @@
   'resources/assets/vendor/libs/datatables-bs5/datatables.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-buttons-bs5/buttons.bootstrap5.scss',
-  'resources/assets/vendor/libs/select2/select2.scss',
   'resources/assets/vendor/libs/@form-validation/form-validation.scss',
   'resources/assets/vendor/libs/animate-css/animate.scss',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.scss',
@@ -21,12 +20,9 @@
 @vite([
   'resources/assets/vendor/libs/moment/moment.js',
   'resources/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js',
-  'resources/assets/vendor/libs/select2/select2.js',
   'resources/assets/vendor/libs/@form-validation/popular.js',
   'resources/assets/vendor/libs/@form-validation/bootstrap5.js',
   'resources/assets/vendor/libs/@form-validation/auto-focus.js',
-  'resources/assets/vendor/libs/cleavejs/cleave.js',
-  'resources/assets/vendor/libs/cleavejs/cleave-phone.js',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.js',
   'resources/assets/vendor/libs/flatpickr/flatpickr.js' 
 ])
@@ -149,13 +145,13 @@
   </div>
 
 </div>
-<!-- happiness Survey List Table -->
+<!-- Satisfaction Survey List Table -->
 <div class="card">
   <div class="card-header pb-0">
     <h5 class="card-title mb-0">Search Filter</h5>
   </div>
   <div class="card-datatable table-responsive">
-    <table class="datatables-users Survey table">
+    <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('surveys.manage') ? 1 : 0 }}">
       <thead>
         <tr>
           <th>SL</th>
@@ -163,15 +159,16 @@
           <th>Departments</th>
           <th>Date</th>
           <th>End Date</th>
-          <th>Action</th>
+          <th>Actions</th>
         </tr>
       </thead>
     </table>
   </div>
-  <!-- Offcanvas to add new user -->
+  @can('surveys.manage')
+  <!-- Offcanvas to add or edit a survey -->
   <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
     <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Happiness</h5>
+      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Survey</h5>
       <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body mx-0 flex-grow-0 h-100">
@@ -179,12 +176,12 @@
         <input type="hidden" name="id" id="data_id">
         <input type="hidden" name="date" id="add-date">
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-title" class="form-control" value="Employee Satisfaction Survey - Q4 2024" placeholder="Employee Satisfaction Survey - Q4 2024" aria-label="john.doe@example.com" name="title" />
-          <label for="add-user-email">Title</label>
+          <input type="text" id="add-title" class="form-control" placeholder="Employee Satisfaction Survey - Q4 2024" name="title" />
+          <label for="add-title">Title</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="date" id="add-endDate" class="form-control" placeholder="2024-12-31" aria-label="john.doe@example.com" name="endDate" />
-          <label for="add-user-email">End Date</label>
+          <input type="date" id="add-endDate" class="form-control" placeholder="2024-12-31" name="endDate" />
+          <label for="add-endDate">End Date</label>
         </div>
 
         <div class="checkbox-group">
@@ -198,8 +195,8 @@
           
           @foreach($departments as $department)
           <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="option" value="{{$department->name}}" onclick="updateField()">
-            <label>
+            <input class="form-check-input" type="checkbox" name="option" id="department-{{ $loop->index }}" value="{{$department->name}}" onclick="updateField()">
+            <label class="form-check-label" for="department-{{ $loop->index }}">
               {{$department->name}}
             </label>
           </div>
@@ -208,13 +205,14 @@
         <div class="form-floating form-floating-outline mb-5">
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin" aria-label="jdoe1">
-          <label for="add-user-company">Departments</label>
+          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin">
+          <label for="departments">Departments</label>
         </div>
         <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
         <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
       </form>
     </div>
   </div>
+  @endcan
 </div>
 @endsection

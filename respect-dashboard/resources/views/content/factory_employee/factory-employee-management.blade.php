@@ -8,7 +8,6 @@
   'resources/assets/vendor/libs/datatables-bs5/datatables.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-buttons-bs5/buttons.bootstrap5.scss',
-  'resources/assets/vendor/libs/select2/select2.scss',
   'resources/assets/vendor/libs/@form-validation/form-validation.scss',
   'resources/assets/vendor/libs/animate-css/animate.scss',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.scss'
@@ -20,12 +19,9 @@
 @vite([
   'resources/assets/vendor/libs/moment/moment.js',
   'resources/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js',
-  'resources/assets/vendor/libs/select2/select2.js',
   'resources/assets/vendor/libs/@form-validation/popular.js',
   'resources/assets/vendor/libs/@form-validation/bootstrap5.js',
   'resources/assets/vendor/libs/@form-validation/auto-focus.js',
-  'resources/assets/vendor/libs/cleavejs/cleave.js',
-  'resources/assets/vendor/libs/cleavejs/cleave-phone.js',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.js'
 ])
 @endsection
@@ -45,7 +41,7 @@
           <div class="me-1">
             <p class="text-heading mb-1">Employee</p>
 
-            <input type="hidden" id = "factoryId" value={{$factoryId}}>
+            <input type="hidden" id="factoryId" value="{{ $factoryId }}">
 
             <div class="d-flex align-items-center">
               <h4 class="mb-1 me-2">{{$totalUser}}</h4>
@@ -107,10 +103,15 @@
 
 
 </div>
-<!-- Users List Table -->
+<!-- Employee List Table -->
 @if (session('success'))
   <div class="alert alert-success card">
     {{ session('success') }}
+  </div>
+@endif
+@if ($errors->any())
+  <div class="alert alert-danger card">
+    {{ $errors->first() }}
   </div>
 @endif
 <div class="card">
@@ -118,7 +119,7 @@
     <h5 class="card-title mb-0">Search Filter</h5>
   </div>
   <div class="card-datatable table-responsive">
-    <table class="datatables-users table">
+    <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('employees.manage') ? 1 : 0 }}" data-can-export="{{ auth()->user()->can('employees.export') ? 1 : 0 }}">
       <thead>
         <tr>
           <th>SL</th>
@@ -134,7 +135,8 @@
       </thead>
     </table>
   </div>
-  <!-- Offcanvas to add new user -->
+  @can('employees.manage')
+  <!-- Offcanvas to add or edit an employee -->
   <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
     <div class="offcanvas-header border-bottom">
       <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Employee</h5>
@@ -144,61 +146,64 @@
       <form class="add-new-user pt-0" id="addNewUserForm">
         <input type="hidden" name="id" id="user_id">
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="add-user-fullname" placeholder="John Doe" name="name" aria-label="John Doe" />
+          <input type="text" class="form-control" id="add-user-fullname" placeholder="John Doe" name="name" aria-label="Full name" />
           <label for="add-user-fullname">Full Name</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="add-user-designation" placeholder="Designation" name="designation" aria-label="John Doe" />
-          <label for="add-user-fullname">Designation</label>
+          <input type="text" class="form-control" id="add-user-designation" placeholder="Designation" name="designation" aria-label="Designation" />
+          <label for="add-user-designation">Designation</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="add-user-companyId" placeholder="NBM-2023-001" name="companyId" aria-label="John Doe" />
-          <label for="add-user-fullname">Company Id</label>
+          <input type="text" class="form-control" id="add-user-companyId" placeholder="NBM-2023-001" name="companyId" aria-label="Company id" />
+          <label for="add-user-companyId">Company Id</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <select type="text" class="form-control" id="add-user-department" placeholder="Production" name="department" aria-label="John Doe">
-            <option class="form-control" value="" selected disabled> Select an option</option>
+          <select class="form-select" id="add-user-department" name="department" aria-label="Department">
+            <option value="" selected disabled>Select an option</option>
             @foreach ($departments as $dep)
-              <option class="form-control" value="{{$dep->name}}">{{$dep->name}}</option>
+              <option value="{{ $dep->name }}">{{ $dep->name }}</option>
             @endforeach
           </select>
-          <label for="add-user-fullname">Department</label>
+          <label for="add-user-department">Department</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-user-email" class="form-control" placeholder="john.doe@example.com" aria-label="john.doe@example.com" name="email" />
+          <input type="text" class="form-control" id="add-user-section" placeholder="Sewing" name="section" aria-label="Section" />
+          <label for="add-user-section">Section</label>
+        </div>
+        <div class="form-floating form-floating-outline mb-5">
+          <input type="email" id="add-user-email" class="form-control" placeholder="john.doe@example.com" aria-label="Email" name="email" />
           <label for="add-user-email">Email</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-user-contact" class="form-control phone-mask" placeholder="+880 1748-953675" aria-label="john.doe@example.com" name="userContact" />
+          <input type="tel" id="add-user-contact" class="form-control" placeholder="+8801748953675" aria-label="Phone" name="userContact" maxlength="15" />
           <label for="add-user-contact">Phone</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <select type="text" class="form-control" id="add-user-gender" placeholder="Gender" name="gender" aria-label="John Doe">
-            <option class="form-control" value="" selected disabled> Select an option</option>
-            <option class="form-control" value="male">Male</option>
-            <option class="form-control" value="female">Female</option>
-            <option class="form-control" value="other">Other</option>
+          <select class="form-select" id="add-user-gender" name="gender" aria-label="Gender">
+            <option value="" selected disabled>Select an option</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
           </select>
-          <label for="add-user-fullname">Gender</label>
+          <label for="add-user-gender">Gender</label>
         </div>
         <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
         <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
       </form>
     </div>
   </div>
-  <!-- Offcanvas to add multiple employees -->
-  <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddMultipleUser" aria-labelledby="offcanvasAddUserLabel" style="--bs-offcanvas-width: 520px;">
+  <!-- Offcanvas to import employees from a file -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddMultipleUser" aria-labelledby="offcanvasImportLabel" style="--bs-offcanvas-width: 520px;">
     <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Import Employee</h5>
+      <h5 id="offcanvasImportLabel" class="offcanvas-title">Import Employee</h5>
       <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-      <form class="add-new-user pt-0" id="addNewUserForm" action="{{ route('export-employees')}}" method="post" enctype="multipart/form-data">
+      <form class="pt-0" id="importEmployeesForm" action="{{ route('export-employees') }}" method="post" enctype="multipart/form-data">
         @csrf
-        <input type="hidden" name="id" id="user_id">
         <div class="form-floating form-floating-outline mb-5">
-          <input required type="file" class="form-control" id="add-multiple-user" name="excel" accept=".xlsx,.xls,.csv"/>
-          <label for="add-user-excel">Excel</label>
+          <input required type="file" class="form-control" id="import-employees-file" name="excel" accept=".xlsx,.xls,.csv"/>
+          <label for="import-employees-file">Excel</label>
         </div>
         <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
         <a href="{{ asset('samples/employees-sample.xlsx') }}" download class="btn me-sm-3 me-1" style="background-color:#107C41;border-color:#107C41;color:#fff;text-decoration:none;">Download Sample File</a>
@@ -234,45 +239,47 @@
       @endif
     </div>
   </div>
+  @endcan
 </div>
-<!-- Offcanvas to deactivating multiple employees -->
-<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasDeleteMultipleUser" aria-labelledby="offcanvasAddUserLabel">
+@can('employees.manage')
+<!-- Offcanvas to delete the employees listed in a file -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasDeleteMultipleUser" aria-labelledby="offcanvasDeactivateLabel">
   <div class="offcanvas-header border-bottom">
-    <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Deactivate Employees</h5>
+    <h5 id="offcanvasDeactivateLabel" class="offcanvas-title">Deactivate Employees</h5>
     <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
   </div>
   <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-    <form class="add-new-user pt-0" id="addNewUserForm" action="{{ route('delete-employees')}}" method="post" enctype="multipart/form-data">
+    <p class="small text-muted">The accounts of the employees listed (by email) in the file are deleted.</p>
+    <form class="pt-0" id="deactivateEmployeesForm" action="{{ route('delete-employees') }}" method="post" enctype="multipart/form-data">
       @csrf
-      <input type="hidden" name="id" id="user_id">
       <div class="form-floating form-floating-outline mb-5">
-        <input required type="file" class="form-control" id="add-multiple-user" name="excel"/>
-        <label for="add-user-excel">Sample File</label>
+        <input required type="file" class="form-control" id="deactivate-employees-file" name="excel" accept=".xlsx,.xls,.csv"/>
+        <label for="deactivate-employees-file">Excel</label>
       </div>
       <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
-      <a href="{{ asset('samples/employees-sample.xlsx') }}" download class="btn me-sm-3 me-1" style="background-color:#107C41;border-color:#107C41;color:#fff;text-decoration:none;">Excel</a>
+      <a href="{{ asset('samples/employees-sample.xlsx') }}" download class="btn me-sm-3 me-1" style="background-color:#107C41;border-color:#107C41;color:#fff;text-decoration:none;">Sample File</a>
       <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
     </form>
   </div>
 </div>
-<!-- Offcanvas to deactivating multiple employees -->
-<div class="offcanvas offcanvas-end" tabindex="-1" id="changePasswordOffcanvas" aria-labelledby="offcanvasAddUserLabel">
+<!-- Offcanvas to change an employee's password -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="changePasswordOffcanvas" aria-labelledby="changePasswordLabel">
   <div class="offcanvas-header border-bottom">
-    <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Change Password</h5>
+    <h5 id="changePasswordLabel" class="offcanvas-title">Change Password</h5>
     <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
   </div>
   <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-    <form class="add-new-user pt-0" id="addNewUserForm" action="{{ route('change-employee-password')}}" method="post" enctype="multipart/form-data">
+    <form class="pt-0" id="changePasswordForm" action="{{ route('change-employee-password') }}" method="post">
       @csrf
       <input type="hidden" name="id" id="change_id">
       <div class="form-floating form-floating-outline mb-5">
-        <input type="text" id="password" class="form-control" placeholder="password" aria-label="john.doe@example.com" name="password" />
-        <label for="add-user-email">Password</label>
+        <input type="text" id="change-password" class="form-control" placeholder="At least 6 characters" aria-label="New password" name="password" minlength="6" maxlength="255" autocomplete="new-password" required />
+        <label for="change-password">New Password</label>
       </div>
       <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Change Password</button>
       <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
     </form>
   </div>
 </div>
-</div>
+@endcan
 @endsection

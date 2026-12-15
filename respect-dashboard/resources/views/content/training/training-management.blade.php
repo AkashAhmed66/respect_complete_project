@@ -8,11 +8,9 @@
   'resources/assets/vendor/libs/datatables-bs5/datatables.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-buttons-bs5/buttons.bootstrap5.scss',
-  'resources/assets/vendor/libs/select2/select2.scss',
   'resources/assets/vendor/libs/@form-validation/form-validation.scss',
   'resources/assets/vendor/libs/animate-css/animate.scss',
-  'resources/assets/vendor/libs/sweetalert2/sweetalert2.scss',
-  'resources/assets/vendor/libs/flatpickr/flatpickr.scss'
+  'resources/assets/vendor/libs/sweetalert2/sweetalert2.scss'
 ])
 @endsection
 
@@ -21,14 +19,10 @@
 @vite([
   'resources/assets/vendor/libs/moment/moment.js',
   'resources/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js',
-  'resources/assets/vendor/libs/select2/select2.js',
   'resources/assets/vendor/libs/@form-validation/popular.js',
   'resources/assets/vendor/libs/@form-validation/bootstrap5.js',
   'resources/assets/vendor/libs/@form-validation/auto-focus.js',
-  'resources/assets/vendor/libs/cleavejs/cleave.js',
-  'resources/assets/vendor/libs/cleavejs/cleave-phone.js',
-  'resources/assets/vendor/libs/sweetalert2/sweetalert2.js',
-  'resources/assets/vendor/libs/flatpickr/flatpickr.js' 
+  'resources/assets/vendor/libs/sweetalert2/sweetalert2.js'
 ])
 @endsection
 
@@ -37,13 +31,6 @@
 @vite(['resources/js/training-management.js'])
 
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Initialize Flatpickr
-    flatpickr("#training-date", {
-      enableTime: false,
-      dateFormat: "Y-m-d"
-    });
-  });
   function updateField() {
       let checkboxes = document.querySelectorAll('input[name="option"]:checked');
       let selectedValues = [];
@@ -151,13 +138,13 @@
 
 
 </div>
-<!-- Users List Table -->
+<!-- Training List Table -->
 <div class="card">
   <div class="card-header pb-0">
     <h5 class="card-title mb-0">Search Filter</h5>
   </div>
   <div class="card-datatable table-responsive">
-    <table class="datatables-users table">
+    <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('trainings.manage') ? 1 : 0 }}">
       <thead>
         <tr>
           <th>SL</th>
@@ -173,7 +160,8 @@
     </table>
   </div>
 
-  <!-- Offcanvas to add new user -->
+  @can('trainings.manage')
+  <!-- Offcanvas to add or edit a training -->
   <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
     <div class="offcanvas-header border-bottom">
       <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Training</h5>
@@ -183,20 +171,20 @@
       <form class="add-new-user pt-0" id="addNewTrainingForm">
         <input type="hidden" name="id" id="data_id">
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="training-title" placeholder="Workplace Safety Training" name="title" aria-label="John Doe" />
+          <input type="text" class="form-control" id="training-title" placeholder="Workplace Safety Training" name="title" />
           <label for="training-title">Title</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="training-description" class="form-control" placeholder="Learn essential safety protocols for manufacturing environments" aria-label="john.doe@example.com" name="description" />
-          <label for="add-user-email">Description</label>
+          <input type="text" id="training-description" class="form-control" placeholder="Learn essential safety protocols for manufacturing environments" name="description" />
+          <label for="training-description">Description</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="training-link" class="form-control" placeholder="Video Link" aria-label="john.doe@example.com" name="link" />
-          <label for="add-user-email">Video Link</label>
+          <input type="text" id="training-link" class="form-control" placeholder="https://www.youtube.com/watch?v=..." name="link" />
+          <label for="training-link">Video Link</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="training-author" name="author" class="form-control" placeholder="HR Training Department" aria-label="jdoe1" />
-          <label for="add-user-company">Authority</label>
+          <input type="text" id="training-author" name="author" class="form-control" placeholder="HR Training Department" />
+          <label for="training-author">Authority</label>
         </div>
         <div class="checkbox-group">
           <h5>Departments</h5>
@@ -209,8 +197,8 @@
 
           @foreach($departments as $department)
             <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="option" value="{{$department->name}}" onclick="updateField()">
-                <label>
+                <input class="form-check-input" type="checkbox" name="option" id="department-{{ $loop->index }}" value="{{$department->name}}" onclick="updateField()">
+                <label class="form-check-label" for="department-{{ $loop->index }}">
                     {{$department->name}}
                 </label>
             </div>
@@ -219,18 +207,19 @@
         <div class="form-floating form-floating-outline mb-5">
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin" aria-label="jdoe1">
-          <label for="add-user-company">Departments</label>
+          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin">
+          <label for="departments">Departments</label>
         </div>
 
         <div class="form-floating form-floating-outline mb-5">
-          <input type="file" id="training-image" name="training-image" class="form-control"/>
-          <label for="add-user-company">Image - (512 x 512)(recommended)</label>
+          <input type="file" id="training-image" name="training-image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp"/>
+          <label for="training-image">Image - (512 x 512)(recommended)</label>
         </div>
         <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
         <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
       </form>
     </div>
   </div>
+  @endcan
 </div>
 @endsection

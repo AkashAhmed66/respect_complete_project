@@ -3,11 +3,17 @@
 @section('title', 'Survey Report')
 
 @section('vendor-style')
-@vite(['resources/assets/vendor/libs/apex-charts/apex-charts.scss'])
+@vite([
+  'resources/assets/vendor/libs/apex-charts/apex-charts.scss',
+  'resources/assets/vendor/libs/sweetalert2/sweetalert2.scss'
+])
 @endsection
 
 @section('vendor-script')
-@vite(['resources/assets/vendor/libs/apex-charts/apexcharts.js'])
+@vite([
+  'resources/assets/vendor/libs/apex-charts/apexcharts.js',
+  'resources/assets/vendor/libs/sweetalert2/sweetalert2.js'
+])
 @endsection
 
 @section('page-script')
@@ -22,7 +28,7 @@
     </a>
 </div>
 
-<div class="row g-6" id="charts-container">
+<div class="row g-6" id="charts-container" data-survey-id="{{ $survey->id }}">
   <!-- Charts will be dynamically inserted here by survey-report.js -->
 </div>
 @endsection 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Content;
 use App\Models\NotificationQueue;
 use App\Models\Tips;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class TipController extends ContentController
@@ -78,6 +79,9 @@ class TipController extends ContentController
         return [
             'total_tips' => $this->countInFactory(),
             'tips_seen' => $latest ? NotificationQueue::seenCount('tips', $latest->id) : 0,
+            // Some legacy names end in a literal "\n".
+            'categories' => DB::table('tipscategories')->orderBy('id')->pluck('category', 'id')
+                ->map(fn ($name) => trim(str_replace('\\n', '', (string) $name))),
         ];
     }
 }

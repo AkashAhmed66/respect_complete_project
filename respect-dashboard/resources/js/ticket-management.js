@@ -1,47 +1,52 @@
 /**
- * Page User List
+ * Grievance management (ticket-management.blade.php)
  */
 
 'use strict';
 
 import { exportAllRows } from './datatable-export-all';
-
-// Datatable (jquery)
-import { stringify } from 'ajv';
+import {
+  escapeHtml,
+  urlPart,
+  setupAjax,
+  notifySuccess,
+  notifyError,
+  confirmDelete,
+  setBusy,
+  savedMessage,
+  exportCellText
+} from './shared/dashboard';
 
 $(function () {
-  // Variable declaration for table
-  var dt_user_table = $('.datatables-users'),
-    select2 = $('.select2'),
-    userView = baseUrl + 'app/user/view/account',
-    response = 'app/chat/',
-    offCanvasForm = $('#offcanvasAddUser');
+  const dtTable = $('.datatables-users'),
+    offCanvasForm = $('#offcanvasAddUser'),
+    form = document.getElementById('addNewTicketForm'),
+    mayRespond = dtTable.attr('data-can-respond') === '1',
+    mayDelete = dtTable.attr('data-can-delete') === '1',
+    factoryName = dtTable.attr('data-factory-name') || '';
 
-  if (select2.length) {
-    var $this = select2;
-    select2Focus($this);
-    $this.wrap('<div class="position-relative"></div>').select2({
-      placeholder: 'Select Country',
-      dropdownParent: $this.parent()
-    });
+  setupAjax();
+
+  function hideResponsiveModal() {
+    const dtrModal = $('.dtr-bs-modal.show');
+    if (dtrModal.length) dtrModal.modal('hide');
   }
 
-  // ajax setup
-  $.ajaxSetup({
-    headers: {
-      'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-    }
-  });
-  // Users datatable
-  if (dt_user_table.length) {
-    var dt_user = dt_user_table.DataTable({
+  const exportOptions = {
+    columns: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    format: { body: inner => exportCellText(inner) }
+  };
+
+  let dt = null;
+
+  if (dtTable.length) {
+    dt = dtTable.DataTable({
       processing: true,
       serverSide: true,
       ajax: {
         url: baseUrl + 'ticket-list'
       },
       columns: [
-        // columns according to JSON
         // Titles live here (not in the Blade <thead>) so headers always match the data.
         { data: 'sl', title: 'SL' },
         { data: 'ticket_number', title: 'Ticket No' },
@@ -55,89 +60,36 @@ $(function () {
         { data: 'closedDate', title: 'Closed Date' },
         { data: 'action', title: 'Actions', responsivePriority: 1 } // never hidden by Responsive
       ],
-
       columnDefs: [
-        { "defaultContent": "-", "targets": "_all" },
+        { defaultContent: '-', targets: '_all' },
         {
-          // Actions
           targets: 0,
           searchable: false,
           orderable: false,
-          render: function (data, type, full, meta) {
-            return data;
+          render: data => escapeHtml(data)
+        },
+        {
+          // Ticket number, marked when the worker is waiting for a reply
+          targets: 1,
+          render: function (data, type, full) {
+            const waiting =
+              String(full.last) === '1'
+                ? ' <i class="ri-chat-1-fill text-primary" title="Waiting for a reply" aria-label="Waiting for a reply"></i>'
+                : '';
+            return `<span>${escapeHtml(data)}${waiting}</span>`;
           }
         },
-         {
-           searchable: true,
-           orderable: true,
-           targets: 1,
-           render: function (data, type, full, meta) {
-             if(full['last'] == 1)return `<span>${data} <i class="ri-chat-1-fill text-primary"></i></span>`;
-             else return `<span>${data}</span>`;
-           }
-         },
-         /*{
-           // User full name
-           targets: 2,
-           responsivePriority: 4,
-           render: function (data, type, full, meta) {
-             var $name = full['title'];
-
-             // For Avatar badge
-             var stateNum = Math.floor(Math.random() * 6);
-             var states = ['success', 'danger', 'warning', 'info', 'dark', 'primary', 'secondary'];
-             var $state = states[stateNum],
-               $name = full['title'],
-               $initials = $name.match(/\b\w/g) || [],
-               $output;
-             $initials = (($initials.shift() || '') + ($initials.pop() || '')).toUpperCase();
-             $output = '<span class="avatar-initial rounded-circle bg-label-' + $state + '">' + $initials + '</span>';
-
-             // Creates full output for row
-             var $row_output =
-               '<div class="d-flex justify-content-start align-items-center user-name">' +
-               '<div class="avatar-wrapper">' +
-               '<div class="avatar avatar-sm me-3">' +
-               $output +
-               '</div>' +
-               '</div>' +
-               '<div class="d-flex flex-column">' +
-               '<a href="' +
-               userView +
-               '" class="text-truncate text-heading"><span class="fw-medium">' +
-               $name +
-               '</span></a>' +
-               '</div>' +
-               '</div>';
-             return $row_output;
-           }
-         },
-         {
-           // User email
-           targets: 3,
-           render: function (data, type, full, meta) {
-             var $email = full['email'];
-             return '<span class="user-email">' + $email + '</span>';
-           }
-         },
-         {
-           // email verify
-           targets: 4,
-           className: 'text-center',
-           render: function (data, type, full, meta) {
-             var $verified = full['email_verified_at'];
-             return `${
-               $verified
-                 ? '<i class="ri-shield-check-line ri-24px text-success"></i>'
-                 : '<i class="ri-shield-line ri-24px text-danger" ></i>'
-             }`;
-           }
-         },*/
+        {
+          targets: [2, 3, 4, 6, 7, 8, 9],
+          render: data => (data === null || data === undefined || data === '' ? '-' : escapeHtml(data))
+        },
         {
           // Chat history: keep line breaks, scroll when long
           targets: 5,
           render: function (data) {
-            return data ? $('<div style="white-space: pre-wrap; max-height: 8rem; overflow-y: auto; min-width: 16rem;">').text(data).prop('outerHTML') : data;
+            return data
+              ? `<div style="white-space: pre-wrap; max-height: 8rem; overflow-y: auto; min-width: 16rem;">${escapeHtml(data)}</div>`
+              : '-';
           }
         },
         {
@@ -146,21 +98,23 @@ $(function () {
           title: 'Actions',
           searchable: false,
           orderable: false,
-          render: function (data, type, full, meta) {
-            var idd = full['encrypted'];
-            var url = response + idd;
-            return (
-              '<div class="d-flex align-items-center gap-50">' +
-              `<button class="btn btn-sm btn-icon edit-record btn-text-secondary rounded-pill waves-effect" data-id="${full['id']}" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddUser"><i class="ri-edit-box-line ri-20px"></i></button>` +
-              `<button class="btn btn-sm btn-icon delete-record btn-text-secondary rounded-pill waves-effect" data-id="${full['id']}"><i class="ri-delete-bin-7-line ri-20px"></i></button>` +
+          render: function (data, type, full) {
+            const id = escapeHtml(full.id);
+            const chatUrl = `${baseUrl}app/chat/${urlPart(full.encrypted)}`;
+            let html = '<div class="d-flex align-items-center gap-50">';
+            if (mayRespond) {
+              html += `<button class="btn btn-sm btn-icon edit-record btn-text-secondary rounded-pill waves-effect" data-id="${id}" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddUser" title="Edit"><i class="ri-edit-box-line ri-20px"></i></button>`;
+            }
+            if (mayDelete) {
+              html += `<button class="btn btn-sm btn-icon delete-record btn-text-secondary rounded-pill waves-effect" data-id="${id}" title="Delete"><i class="ri-delete-bin-7-line ri-20px"></i></button>`;
+            }
+            html +=
               '<button class="btn btn-sm btn-icon btn-text-secondary rounded-pill waves-effect dropdown-toggle hide-arrow" data-bs-toggle="dropdown"><i class="ri-more-2-line ri-20px"></i></button>' +
-              '<div class="dropdown-menu dropdown-menu-end m-0">' + 
-              '<a href="' + url + '" class="dropdown-item">Response</a>' +
-              '<a href="#" class="dropdown-item">View</a>' +
-              '<a href="#" class="dropdown-item">Suspend</a>' + 
+              '<div class="dropdown-menu dropdown-menu-end m-0">' +
+              `<a href="${escapeHtml(chatUrl)}" class="dropdown-item">${mayRespond ? 'Response' : 'View conversation'}</a>` +
               '</div>' +
-              '</div>'
-            );
+              '</div>';
+            return html;
           }
         }
       ],
@@ -175,14 +129,13 @@ $(function () {
         '<"col-sm-12 col-md-6"p>' +
         '>',
       pageLength: 20,
-      lengthMenu: [7, 10, 20, 50, 70, 100], //for length of menu
+      lengthMenu: [7, 10, 20, 50, 70, 100],
       language: {
         sLengthMenu: '_MENU_',
         search: '',
         searchPlaceholder: 'Search',
         info: 'Displaying _START_ to _END_ of _TOTAL_ entries'
       },
-      // Buttons with Dropdown
       buttons: [
         {
           extend: 'collection',
@@ -195,25 +148,7 @@ $(function () {
               title: 'Grievance Register',
               text: '<i class="ri-file-text-line me-1" ></i>Csv',
               className: 'dropdown-item',
-              exportOptions: {
-                columns: [1, 2, 3, 4, 5, 6, 7, 8, 9],
-                // prevent avatar to be print
-                format: {
-                  body: function (inner, coldex, rowdex) {
-                    if (inner.length <= 0) return inner;
-                    var el = $.parseHTML(inner);
-                    var result = '';
-                    $.each(el, function (index, item) {
-                      if (item.classList !== undefined && item.classList.contains('user-name')) {
-                        result = result + item.lastChild.firstChild.textContent;
-                      } else if (item.innerText === undefined) {
-                        result = result + item.textContent;
-                      } else result = result + item.innerText;
-                    });
-                    return result;
-                  }
-                }
-              }
+              exportOptions
             },
             {
               extend: 'excel',
@@ -221,90 +156,33 @@ $(function () {
               title: 'Grievance Register',
               text: '<i class="ri-file-excel-line me-1"></i>Excel',
               className: 'dropdown-item',
-              exportOptions: {
-                columns: [1, 2, 3, 4, 5, 6, 7, 8, 9],
-                // prevent avatar to be display
-                format: {
-                  body: function (inner, coldex, rowdex) {
-                    if (inner.length <= 0) return inner;
-                    var el = $.parseHTML(inner);
-                    var result = '';
-                    $.each(el, function (index, item) {
-                      if (item.classList !== undefined && item.classList.contains('user-name')) {
-                        result = result + item.lastChild.firstChild.textContent;
-                      } else if (item.innerText === undefined) {
-                        result = result + item.textContent;
-                      } else result = result + item.innerText;
-                    });
-                    return result;
-                  }
-                }
-              }
+              exportOptions
             },
             {
               extend: 'pdf',
               action: exportAllRows,
               title: 'Grievance Register',
-              preTitle: dt_user_table.data('factory-name'),
+              preTitle: factoryName,
               text: '<i class="ri-file-pdf-line me-1"></i>Pdf',
               className: 'dropdown-item',
-              exportOptions: {
-                columns: [1, 2, 3, 4, 5, 6, 7, 8, 9],
-                // prevent avatar to be display
-                format: {
-                  body: function (inner, coldex, rowdex) {
-                    if (inner.length <= 0) return inner;
-                    var el = $.parseHTML(inner);
-                    var result = '';
-                    $.each(el, function (index, item) {
-                      if (item.classList !== undefined && item.classList.contains('user-name')) {
-                        result = result + item.lastChild.firstChild.textContent;
-                      } else if (item.innerText === undefined) {
-                        result = result + item.textContent;
-                      } else result = result + item.innerText;
-                    });
-                    return result;
-                  }
-                }
-              }
+              exportOptions
             }
           ]
-        },
-        // {
-        //   text: '<i class="ri-add-line ri-16px me-0 me-sm-2 align-baseline"></i><span class="d-none d-sm-inline-block">Add New Grievances</span>',
-        //   className: 'add-new btn btn-primary waves-effect waves-light',
-        //   attr: {
-        //     'data-bs-toggle': 'offcanvas',
-        //     'data-bs-target': '#offcanvasAddUser'
-        //   }
-        // }
+        }
       ],
       // For responsive popup
       responsive: {
         details: {
           display: $.fn.dataTable.Responsive.display.modal({
             header: function (row) {
-              var data = row.data();
-              return 'Details of ' + data['ticket_number'];
+              return 'Details of ' + escapeHtml(row.data().ticket_number);
             }
           }),
           type: 'column',
           renderer: function (api, rowIdx, columns) {
-            var data = $.map(columns, function (col, i) {
-              return col.title !== '' // ? Do not show row in modal popup if title is blank (for check box)
-                ? '<tr data-dt-row="' +
-                    col.rowIndex +
-                    '" data-dt-column="' +
-                    col.columnIndex +
-                    '">' +
-                    '<td>' +
-                    col.title +
-                    ':' +
-                    '</td> ' +
-                    '<td>' +
-                    col.data +
-                    '</td>' +
-                    '</tr>'
+            const data = $.map(columns, function (col) {
+              return col.title !== ''
+                ? `<tr data-dt-row="${col.rowIndex}" data-dt-column="${col.columnIndex}"><td>${col.title}:</td> <td>${col.data}</td></tr>`
                 : '';
             }).join('');
 
@@ -315,216 +193,114 @@ $(function () {
     });
   }
 
-  // Delete Record
-  $(document).on('click', '.delete-record', function () {
-    var data_id = $(this).data('id'),
-      dtrModal = $('.dtr-bs-modal.show');
+  // Delete
+  $(document).on('click', '.delete-record', async function () {
+    const id = $(this).data('id');
+    hideResponsiveModal();
 
-    // hide responsive modal in small screen
-    if (dtrModal.length) {
-      dtrModal.modal('hide');
-    }
+    const confirmed = await confirmDelete('this grievance', 'Its conversation is deleted too. This cannot be undone.');
+    if (!confirmed) return;
 
-    // sweetalert for confirmation of delete
-    Swal.fire({
-      title: 'Are you sure?',
-      text: "You won't be able to revert this!",
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Yes, delete it!',
-      customClass: {
-        confirmButton: 'btn btn-primary me-3',
-        cancelButton: 'btn btn-label-secondary'
-      },
-      buttonsStyling: false
-    }).then(function (result) {
-      if (result.value) {
-        // delete the data
-        $.ajax({
-          type: 'DELETE',
-          url: `${baseUrl}ticket-list/${data_id}`,
-          success: function () {
-            dt_user.draw();
-            // success sweetalert
-            Swal.fire({
-              icon: 'success',
-              title: 'Deleted!',
-              text: 'The user has been deleted!',
-              customClass: {
-                confirmButton: 'btn btn-success'
-              }
-            });
-          },
-          error: function (error) {
-            Swal.fire({
-              icon: 'error', 
-              title: 'Cannot Be Deleted!',
-              text: 'The entry could not be deleted!',
-              customClass: {
-                confirmButton: 'btn btn-danger' 
-              }
-            });
-          }
-        });
-      } else if (result.dismiss === Swal.DismissReason.cancel) {
-        Swal.fire({
-          title: 'Cancelled',
-          text: 'The User is not deleted!',
-          icon: 'error',
-          customClass: {
-            confirmButton: 'btn btn-success'
-          }
-        });
-      }
-    });
+    $.ajax({
+      type: 'DELETE',
+      url: `${baseUrl}ticket-list/${urlPart(id)}`,
+      headers: { Accept: 'application/json' }
+    })
+      .done(function () {
+        dt && dt.draw(false);
+        notifySuccess('Grievance deleted');
+      })
+      .fail(xhr => notifyError('Not deleted', xhr));
   });
 
-  // edit record
+  // Everything below is the edit form, only rendered for users who may respond to grievances.
+  if (!form) return;
+
+  // Edit
   $(document).on('click', '.edit-record', function () {
-    var data_id = $(this).data('id'),
-      dtrModal = $('.dtr-bs-modal.show');
+    const id = $(this).data('id');
+    hideResponsiveModal();
 
-    // hide responsive modal in small screen
-    if (dtrModal.length) {
-      dtrModal.modal('hide');
-    }
+    $('#offcanvasAddUserLabel').text('Edit Grievance');
 
-    // changing the title of offcanvas
-    $('#offcanvasAddUserLabel').html('Edit Grievances');
-
-    // get data
-    $.get(`${baseUrl}ticket-list\/${data_id}\/edit`, function (data) {
-      console.log(data);
-      $('#data_id').val(data.id);
-      $('#add-title').val(data.title);
-      $('#add-details').val(data.details);
-      $('#add-topic').val(data.topic);
-    });
+    $.get(`${baseUrl}ticket-list/${urlPart(id)}/edit`)
+      .done(function (data) {
+        $('#data_id').val(data.id);
+        $('#add-title').val(data.title);
+        $('#add-details').val(data.details);
+        $('#add-topic').val(data.topic);
+      })
+      .fail(function (xhr) {
+        offCanvasForm.offcanvas('hide');
+        notifyError('Could not load the grievance', xhr);
+      });
   });
 
-  // changing the title
-  // $('.add-new').on('click', function () {
-  //   $('#data_id').val(-1); //reseting input field
-  //   $('#offcanvasAddUserLabel').html('Add Grievances');
-  // });
-
-  // validating form and updating user's data
-  const addNewUserForm = document.getElementById('addNewUserForm');
-
-  // user form validation
-  const fv = FormValidation.formValidation(addNewTicketForm, {
+  const fv = FormValidation.formValidation(form, {
     fields: {
       title: {
         validators: {
-          notEmpty: {
-            message: 'Please enter title'
-          }
+          notEmpty: { message: 'Please enter the title' }
         }
       },
       topic: {
         validators: {
-          notEmpty: {
-            message: 'Please enter description'
-          }
+          notEmpty: { message: 'Please enter the topic' }
         }
       },
-      date: {
+      details: {
         validators: {
-          notEmpty: {
-            message: 'Please enter date'
-          }
+          notEmpty: { message: 'Please enter the details' }
         }
-      },
+      }
     },
     plugins: {
       trigger: new FormValidation.plugins.Trigger(),
       bootstrap5: new FormValidation.plugins.Bootstrap5({
-        // Use this for enabling/changing valid/invalid class
         eleValidClass: '',
-        rowSelector: function (field, ele) {
-          // field is the field name & ele is the field element
+        rowSelector: function () {
           return '.mb-5';
         }
       }),
       submitButton: new FormValidation.plugins.SubmitButton(),
-      // Submit the form when all fields are valid
-      // defaultSubmit: new FormValidation.plugins.DefaultSubmit(),
       autoFocus: new FormValidation.plugins.AutoFocus()
     }
   }).on('core.form.valid', function () {
-    // adding or updating user when form successfully validate
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth() + 1;
-    const day = now.getDate();
-    const formattedDate = `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
-
     const formData = new FormData();
-
-    formData.append('id', $('#data_id').val());
+    formData.append('id', $('#data_id').val() || -1);
     formData.append('title', $('#add-title').val());
     formData.append('topic', $('#add-topic').val());
-    formData.append('date', formattedDate);
     formData.append('details', $('#add-details').val());
 
-    const input = document.getElementById('add-imageUrl');
-    const file = input.files[0];
-    
-    if(file){
+    const fileInput = document.getElementById('add-imageUrl');
+    const file = fileInput && fileInput.files[0];
+    if (file) {
       formData.append('image', file);
     }
 
-    console.log(formData);
+    setBusy(form, true);
     $.ajax({
       data: formData,
       url: `${baseUrl}ticket-list`,
       type: 'POST',
       processData: false,
       contentType: false,
-      success: function (status) {
-        dt_user.draw();
+      headers: { Accept: 'application/json' }
+    })
+      .done(function (status) {
+        dt && dt.draw(false);
         offCanvasForm.offcanvas('hide');
-        console.log(status);
-
-        // sweetalert
-        Swal.fire({
-          icon: 'success',
-          title: `Successfully ${status}!`,
-          text: `User ${status} Successfully.`,
-          customClass: {
-            confirmButton: 'btn btn-success'
-          }
-        });
-      },
-      error: function (err) {
-        console.log('err', err)
-        offCanvasForm.offcanvas('hide');
-        Swal.fire({
-          title: 'Something went wrong!',
-          text: 'Please try again.',
-          icon: 'error',
-          customClass: {
-            confirmButton: 'btn btn-success'
-          }
-        });
-      }
-    });
+        notifySuccess(String(status).toLowerCase() === 'created' ? 'Grievance added' : 'Grievance saved', savedMessage(status, 'grievance'));
+      })
+      .fail(xhr => notifyError('Not saved', xhr))
+      .always(function () {
+        setBusy(form, false);
+        $('#add-imageUrl').val('');
+      });
   });
 
-  // clearing form data when offcanvas hidden
+  // Clear the form when the offcanvas closes
   offCanvasForm.on('hidden.bs.offcanvas', function () {
     fv.resetForm(true);
   });
-
-  const phoneMaskList = document.querySelectorAll('.phone-mask');
-
-  // Phone Number
-  if (phoneMaskList) {
-    phoneMaskList.forEach(function (phoneMask) {
-      new Cleave(phoneMask, {
-        phone: true,
-        phoneRegionCode: 'US'
-      });
-    });
-  }
 });

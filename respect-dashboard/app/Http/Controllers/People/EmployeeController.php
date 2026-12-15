@@ -98,7 +98,7 @@ class EmployeeController extends Controller
     }
 
     /** Set an employee's password (the employee change-password form). */
-    public function changePassword(Request $request): RedirectResponse
+    public function changePassword(Request $request): RedirectResponse|JsonResponse
     {
         $input = $request->validate([
             'id' => ['required', 'integer'],
@@ -109,7 +109,9 @@ class EmployeeController extends Controller
         $user->password = $input['password'];
         $user->save();
 
-        return redirect()->back()->with('success', 'Password Changed Successfully');
+        return $request->expectsJson()
+            ? response()->json(['message' => 'Password changed.'])
+            : redirect()->back()->with('success', 'Password Changed Successfully');
     }
 
     /** Create employees of the current factory from an Excel/CSV file (all rows or none). */

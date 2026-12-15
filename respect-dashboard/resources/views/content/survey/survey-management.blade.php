@@ -1,6 +1,6 @@
 @extends('layouts/layoutMaster')
 
-@section('title', 'Survey Management')
+@section('title', 'Quiz & Learn')
 
 <!-- Vendor Styles -->
 @section('vendor-style')
@@ -8,7 +8,6 @@
   'resources/assets/vendor/libs/datatables-bs5/datatables.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-buttons-bs5/buttons.bootstrap5.scss',
-  'resources/assets/vendor/libs/select2/select2.scss',
   'resources/assets/vendor/libs/@form-validation/form-validation.scss',
   'resources/assets/vendor/libs/animate-css/animate.scss',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.scss',
@@ -21,12 +20,9 @@
 @vite([
   'resources/assets/vendor/libs/moment/moment.js',
   'resources/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js',
-  'resources/assets/vendor/libs/select2/select2.js',
   'resources/assets/vendor/libs/@form-validation/popular.js',
   'resources/assets/vendor/libs/@form-validation/bootstrap5.js',
   'resources/assets/vendor/libs/@form-validation/auto-focus.js',
-  'resources/assets/vendor/libs/cleavejs/cleave.js',
-  'resources/assets/vendor/libs/cleavejs/cleave-phone.js',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.js',
   'resources/assets/vendor/libs/flatpickr/flatpickr.js' 
 ])
@@ -36,14 +32,6 @@
 @section('page-script')
 @vite(['resources/js/survey-management.js'])
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Initialize Flatpickr
-    flatpickr("#add-date", {
-      enableTime: false,
-      dateFormat: "Y-m-d"
-    });
-  });
-
   document.addEventListener('DOMContentLoaded', function() {
     // Initialize Flatpickr
     flatpickr("#add-endDate", {
@@ -157,13 +145,13 @@
   </div>
 
 </div>
-<!-- Survey List Table -->
+<!-- Quiz & Learn List Table -->
 <div class="card">
   <div class="card-header pb-0">
     <h5 class="card-title mb-0">Search Filter</h5>
   </div>
   <div class="card-datatable table-responsive">
-    <table class="datatables-users table">
+    <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('quizzes.manage') ? 1 : 0 }}">
       <thead>
         <tr>
           <th>SL</th>
@@ -177,26 +165,27 @@
       </thead>
     </table>
   </div>
-  <!-- Offcanvas to add new user -->
+  @can('quizzes.manage')
+  <!-- Offcanvas to add or edit a quiz -->
   <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
     <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Quiz & learn</h5>
+      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Quiz &amp; Learn</h5>
       <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body mx-0 flex-grow-0 h-100">
       <form class="add-new-user pt-0" id="addNewSurveyForm">
         <input type="hidden" name="id" id="data_id">
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="add-title" placeholder="Workplace Safety Knowledge Quiz" name="title" aria-label="John Doe" />
-          <label for="add-user-fullname">Title</label>
+          <input type="text" class="form-control" id="add-title" placeholder="Workplace Safety Knowledge Quiz" name="title" />
+          <label for="add-title">Title</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-endDate" class="form-control" placeholder="2024-12-31 23:59:59" aria-label="john.doe@example.com" name="endDate" />
-          <label for="add-user-email">End Date</label>
+          <input type="text" id="add-endDate" class="form-control" placeholder="2024-12-31" name="endDate" />
+          <label for="add-endDate">End Date</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-author" name="author" class="form-control" placeholder="Safety Training Department" aria-label="jdoe1" />
-          <label for="add-user-company">Authority</label>
+          <input type="text" id="add-author" name="author" class="form-control" placeholder="Safety Training Department" />
+          <label for="add-author">Authority</label>
         </div>
         <div class="checkbox-group">
           <h5>Departments</h5>
@@ -209,8 +198,8 @@
           
           @foreach($departments as $department)
           <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="option" value="{{$department->name}}" onclick="updateField()">
-            <label>
+            <input class="form-check-input" type="checkbox" name="option" id="department-{{ $loop->index }}" value="{{$department->name}}" onclick="updateField()">
+            <label class="form-check-label" for="department-{{ $loop->index }}">
               {{$department->name}}
             </label>
           </div>
@@ -219,12 +208,12 @@
         <div class="form-floating form-floating-outline mb-5">
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin" aria-label="jdoe1">
-          <label for="add-user-company">Departments</label>
+          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin">
+          <label for="departments">Departments</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="file" id="add-image" name="add-image" class="form-control"/>
-          <label for="add-user-company">Image - (512 x 512)(recommended)</label>
+          <input type="file" id="add-image" name="add-image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp"/>
+          <label for="add-image">Image - (512 x 512)(recommended)</label>
         </div>
 
         <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
@@ -232,5 +221,6 @@
       </form>
     </div>
   </div>
+  @endcan
 </div>
 @endsection

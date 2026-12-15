@@ -1,51 +1,96 @@
 /**
- * Page User List
+ * Factory management (factory-management.blade.php)
  */
 
 'use strict';
 
 import { exportAllRows } from './datatable-export-all';
-
-// Datatable (jquery)
-import { stringify } from 'ajv';
+import {
+  escapeHtml,
+  urlPart,
+  canManage,
+  setupAjax,
+  notifySuccess,
+  notifyError,
+  confirmDelete,
+  askDeletionCode,
+  setBusy,
+  savedMessage,
+  exportCellText
+} from './shared/dashboard';
 
 $(function () {
-  // Variable declaration for table
-  
-  var dt_user_table = $('.datatables-users'),
-    select2 = $('.select2'),
-    userView = 'show-admins',
-    department = 'show-departments',
-    suspand = 'suspand-factory',
-    unsuspand = 'unsuspand-factory',
-    offCanvasForm = $('#offcanvasAddUser');
+  const dtTable = $('.datatables-users'),
+    offCanvasForm = $('#offcanvasAddUser'),
+    form = document.getElementById('addNewfactoryForm'),
+    mayManage = canManage(dtTable);
 
-  if (select2.length) {
-    var $this = select2;
-    select2Focus($this);
-    $this.wrap('<div class="position-relative"></div>').select2({
-      placeholder: 'Select Country',
-      dropdownParent: $this.parent()
-    });
+  setupAjax();
+
+  function hideResponsiveModal() {
+    const dtrModal = $('.dtr-bs-modal.show');
+    if (dtrModal.length) dtrModal.modal('hide');
   }
 
-  // ajax setup
-  $.ajaxSetup({
-    headers: {
-      'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-    }
-  });
+  const exportOptions = {
+    columns: [0, 1, 2, 3, 4],
+    format: { body: inner => exportCellText(inner) }
+  };
 
-  // Users datatable
-  if (dt_user_table.length) {
-    var dt_user = dt_user_table.DataTable({
+  let dt = null;
+
+  if (dtTable.length) {
+    const buttons = [
+      {
+        extend: 'collection',
+        className: 'btn btn-outline-secondary dropdown-toggle waves-effect waves-light',
+        text: '<i class="ri-upload-2-line ri-16px me-2"></i><span class="d-none d-sm-inline-block">Export </span>',
+        buttons: [
+          {
+            extend: 'csv',
+            action: exportAllRows,
+            title: 'Factories',
+            text: '<i class="ri-file-text-line me-1" ></i>Csv',
+            className: 'dropdown-item',
+            exportOptions
+          },
+          {
+            extend: 'excel',
+            action: exportAllRows,
+            title: 'Factories',
+            text: '<i class="ri-file-excel-line me-1"></i>Excel',
+            className: 'dropdown-item',
+            exportOptions
+          },
+          {
+            extend: 'pdf',
+            action: exportAllRows,
+            title: 'Factories',
+            text: '<i class="ri-file-pdf-line me-1"></i>Pdf',
+            className: 'dropdown-item',
+            exportOptions
+          }
+        ]
+      }
+    ];
+    if (mayManage) {
+      buttons.push({
+        text: '<i class="ri-add-line ri-16px me-0 me-sm-2 align-baseline"></i><span class="d-none d-sm-inline-block">Add New Factory</span>',
+        className: 'add-new btn btn-primary waves-effect waves-light',
+        attr: {
+          'data-bs-toggle': 'offcanvas',
+          'data-bs-target': '#offcanvasAddUser'
+        }
+      });
+    }
+
+    dt = dtTable.DataTable({
       processing: true,
       serverSide: true,
       ajax: {
         url: baseUrl + 'factory-list'
       },
       columns: [
-        // columns according to JSON
         { data: 'name' },
         { data: 'location' },
         { data: 'number_of_workers' },
@@ -53,103 +98,59 @@ $(function () {
         { data: 'ticketAccess' },
         { data: 'action' }
       ],
-
       columnDefs: [
-        { "defaultContent": "-", "targets": "_all" },
+        { defaultContent: '-', targets: '_all' },
         {
-           // For Responsive
-           targets: 0,
-           render: function (data, type, full, meta) {
-            if(full['suspand'] == 1) return `${data} <i class="ri-forbid-line text-danger"></i>`;
-            else return data;
-           }
-         },
-         /*{
-           searchable: false,
-           orderable: false,
-           targets: 1,
-           /!*render: function (data, type, full, meta) {
-             return `<span>${full.fake_id}</span>`;
-           }*!/
-         },
-         {
-           // User full name
-           targets: 2,
-           responsivePriority: 4,
-           render: function (data, type, full, meta) {
-             var $name = full['title'];
-
-             // For Avatar badge
-             var stateNum = Math.floor(Math.random() * 6);
-             var states = ['success', 'danger', 'warning', 'info', 'dark', 'primary', 'secondary'];
-             var $state = states[stateNum],
-               $name = full['title'],
-               $initials = $name.match(/\b\w/g) || [],
-               $output;
-             $initials = (($initials.shift() || '') + ($initials.pop() || '')).toUpperCase();
-             $output = '<span class="avatar-initial rounded-circle bg-label-' + $state + '">' + $initials + '</span>';
-
-             // Creates full output for row
-             var $row_output =
-               '<div class="d-flex justify-content-start align-items-center user-name">' +
-               '<div class="avatar-wrapper">' +
-               '<div class="avatar avatar-sm me-3">' +
-               $output +
-               '</div>' +
-               '</div>' +
-               '<div class="d-flex flex-column">' +
-               '<a href="' +
-               userView +
-               '" class="text-truncate text-heading"><span class="fw-medium">' +
-               $name +
-               '</span></a>' +
-               '</div>' +
-               '</div>';
-             return $row_output;
-           }
-         },
-         {
-           // User email
-           targets: 3,
-           render: function (data, type, full, meta) {
-             var $email = full['email'];
-             return '<span class="user-email">' + $email + '</span>';
-           }
-         },
-         {
-           // email verify
-           targets: 4,
-           className: 'text-center',
-           render: function (data, type, full, meta) {
-             var $verified = full['email_verified_at'];
-             return `${
-               $verified
-                 ? '<i class="ri-shield-check-line ri-24px text-success"></i>'
-                 : '<i class="ri-shield-line ri-24px text-danger" ></i>'
-             }`;
-           }
-         },*/
+          // Name (+ picture, + suspended mark)
+          targets: 0,
+          render: function (data, type, full) {
+            const picture = full.imageUrl
+              ? `<img src="${baseUrl}images/${urlPart(full.imageUrl)}" alt="" class="rounded me-2" width="28" height="28" loading="lazy">`
+              : '';
+            const suspended =
+              String(full.suspand) === '1'
+                ? ' <i class="ri-forbid-line text-danger" title="Suspended" aria-hidden="true"></i><span class="visually-hidden">(suspended)</span>'
+                : '';
+            return `${picture}${escapeHtml(data)}${suspended}`;
+          }
+        },
+        {
+          targets: [1, 2, 3],
+          render: data => escapeHtml(data)
+        },
+        {
+          // Ticket access
+          targets: 4,
+          render: data => (data === null || data === undefined ? '-' : String(data) === '1' ? 'Yes' : 'No')
+        },
         {
           // Actions
           targets: -1,
           title: 'Actions',
           searchable: false,
           orderable: false,
-          render: function (data, type, full, meta) {
-            var idd = full['id'];
-            return (
-              '<div class="d-flex align-items-center gap-50">' +
-              `<button class="btn btn-sm btn-icon edit-record btn-text-secondary rounded-pill waves-effect" data-id="${full['id']}" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddUser"><i class="ri-edit-box-line ri-20px"></i></button>` +
-              `<button class="btn btn-sm btn-icon delete-record btn-text-secondary rounded-pill waves-effect" data-id="${full['id']}"><i class="ri-delete-bin-7-line ri-20px"></i></button>` +
+          render: function (data, type, full) {
+            const id = escapeHtml(full.id);
+            const path = urlPart(full.id);
+            const isSuspended = String(full.suspand) === '1';
+            let html = '<div class="d-flex align-items-center gap-50">';
+            if (mayManage) {
+              html +=
+                `<button class="btn btn-sm btn-icon edit-record btn-text-secondary rounded-pill waves-effect" data-id="${id}" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddUser" title="Edit"><i class="ri-edit-box-line ri-20px"></i></button>` +
+                `<button class="btn btn-sm btn-icon delete-record btn-text-secondary rounded-pill waves-effect" data-id="${id}" title="Delete"><i class="ri-delete-bin-7-line ri-20px"></i></button>`;
+            }
+            html +=
               '<button class="btn btn-sm btn-icon btn-text-secondary rounded-pill waves-effect dropdown-toggle hide-arrow" data-bs-toggle="dropdown"><i class="ri-more-2-line ri-20px"></i></button>' +
               '<div class="dropdown-menu dropdown-menu-end m-0">' +
-              '<a href="' + userView + '/' + idd + '" class="dropdown-item">Add Admins</a>' +
-              '<a href="' + department + '/' + idd + '" class="dropdown-item">Add Department</a>' +
-              '<a href="' + suspand + '/' + idd + '" class="dropdown-item">Suspend</a>' +
-              '<a href="' + unsuspand + '/' + idd + '" class="dropdown-item">Unsuspend</a>' +
-              '</div>' +
-              '</div>'
-            );
+              `<a href="${baseUrl}show-admins/${path}" class="dropdown-item">Add Admins</a>` +
+              `<a href="${baseUrl}show-departments/${path}" class="dropdown-item">Add Department</a>`;
+            if (mayManage) {
+              html += isSuspended
+                ? `<button type="button" class="dropdown-item unsuspend-record" data-id="${id}">Unsuspend</button>`
+                : `<button type="button" class="dropdown-item suspend-record" data-id="${id}">Suspend</button>`;
+            }
+            html += '</div></div>';
+            return html;
           }
         }
       ],
@@ -164,135 +165,27 @@ $(function () {
         '<"col-sm-12 col-md-6"p>' +
         '>',
       pageLength: 20,
-      lengthMenu: [7, 10, 20, 50, 70, 100], //for length of menu
+      lengthMenu: [7, 10, 20, 50, 70, 100],
       language: {
         sLengthMenu: '_MENU_',
         search: '',
         searchPlaceholder: 'Search',
         info: 'Displaying _START_ to _END_ of _TOTAL_ entries'
       },
-      // Buttons with Dropdown
-      buttons: [
-        {
-          extend: 'collection',
-          className: 'btn btn-outline-secondary dropdown-toggle waves-effect waves-light',
-          text: '<i class="ri-upload-2-line ri-16px me-2"></i><span class="d-none d-sm-inline-block">Export </span>',
-          buttons: [
-            {
-              extend: 'csv',
-              action: exportAllRows,
-              title: 'Factories',
-              text: '<i class="ri-file-text-line me-1" ></i>Csv',
-              className: 'dropdown-item',
-              exportOptions: {
-                columns: [1, 2, 3, 4, 5],
-                // prevent avatar to be print
-                format: {
-                  body: function (inner, coldex, rowdex) {
-                    if (inner.length <= 0) return inner;
-                    var el = $.parseHTML(inner);
-                    var result = '';
-                    $.each(el, function (index, item) {
-                      if (item.classList !== undefined && item.classList.contains('user-name')) {
-                        result = result + item.lastChild.firstChild.textContent;
-                      } else if (item.innerText === undefined) {
-                        result = result + item.textContent;
-                      } else result = result + item.innerText;
-                    });
-                    return result;
-                  }
-                }
-              }
-            },
-            {
-              extend: 'excel',
-              action: exportAllRows,
-              title: 'Factories',
-              text: '<i class="ri-file-excel-line me-1"></i>Excel',
-              className: 'dropdown-item',
-              exportOptions: {
-                columns: [1, 2, 3, 4, 5],
-                // prevent avatar to be display
-                format: {
-                  body: function (inner, coldex, rowdex) {
-                    if (inner.length <= 0) return inner;
-                    var el = $.parseHTML(inner);
-                    var result = '';
-                    $.each(el, function (index, item) {
-                      if (item.classList !== undefined && item.classList.contains('user-name')) {
-                        result = result + item.lastChild.firstChild.textContent;
-                      } else if (item.innerText === undefined) {
-                        result = result + item.textContent;
-                      } else result = result + item.innerText;
-                    });
-                    return result;
-                  }
-                }
-              }
-            },
-            {
-              extend: 'pdf',
-              action: exportAllRows,
-              title: 'Factories',
-              text: '<i class="ri-file-pdf-line me-1"></i>Pdf',
-              className: 'dropdown-item',
-              exportOptions: {
-                columns: [1, 2, 3, 4, 5],
-                // prevent avatar to be display
-                format: {
-                  body: function (inner, coldex, rowdex) {
-                    if (inner.length <= 0) return inner;
-                    var el = $.parseHTML(inner);
-                    var result = '';
-                    $.each(el, function (index, item) {
-                      if (item.classList !== undefined && item.classList.contains('user-name')) {
-                        result = result + item.lastChild.firstChild.textContent;
-                      } else if (item.innerText === undefined) {
-                        result = result + item.textContent;
-                      } else result = result + item.innerText;
-                    });
-                    return result;
-                  }
-                }
-              }
-            }
-          ]
-        },
-        {
-          text: '<i class="ri-add-line ri-16px me-0 me-sm-2 align-baseline"></i><span class="d-none d-sm-inline-block">Add New Factory</span>',
-          className: 'add-new btn btn-primary waves-effect waves-light',
-          attr: {
-            'data-bs-toggle': 'offcanvas',
-            'data-bs-target': '#offcanvasAddUser'
-          }
-        }
-      ],
+      buttons,
       // For responsive popup
       responsive: {
         details: {
           display: $.fn.dataTable.Responsive.display.modal({
             header: function (row) {
-              var data = row.data();
-              return 'Details of ' + data['name'];
+              return 'Details of ' + escapeHtml(row.data().name);
             }
           }),
           type: 'column',
           renderer: function (api, rowIdx, columns) {
-            var data = $.map(columns, function (col, i) {
-              return col.title !== '' // ? Do not show row in modal popup if title is blank (for check box)
-                ? '<tr data-dt-row="' +
-                    col.rowIndex +
-                    '" data-dt-column="' +
-                    col.columnIndex +
-                    '">' +
-                    '<td>' +
-                    col.title +
-                    ':' +
-                    '</td> ' +
-                    '<td>' +
-                    col.data +
-                    '</td>' +
-                    '</tr>'
+            const data = $.map(columns, function (col) {
+              return col.title !== ''
+                ? `<tr data-dt-row="${col.rowIndex}" data-dt-column="${col.columnIndex}"><td>${col.title}:</td> <td>${col.data}</td></tr>`
                 : '';
             }).join('');
 
@@ -303,250 +196,193 @@ $(function () {
     });
   }
 
-  // Delete Record
-  $(document).on('click', '.delete-record', function () {
-    var data_id = $(this).data('id'),
-      dtrModal = $('.dtr-bs-modal.show');
-    //send the varification email code
-    const randomNumber = Math.floor(1000 + Math.random() * 9000);
-    const formDataRand = new FormData();
-    formDataRand.append('rand', randomNumber);
-    console.log('rand', randomNumber)
+  // Delete: the server mails a code to the signed-in user and checks it on delete.
+  $(document).on('click', '.delete-record', async function () {
+    const id = $(this).data('id');
+    hideResponsiveModal();
+
+    const confirmed = await confirmDelete(
+      'this factory',
+      'This cannot be undone. A verification code will be emailed to you.'
+    );
+    if (!confirmed) return;
+
     $.ajax({
-      data: formDataRand,
       url: `${baseUrl}confirm-delete`,
       type: 'POST',
-      processData: false,
-      contentType: false,
-      success: function (status) {
-        console.log(status)
-      },
-      error: function (error) {
-        console.log(error);
-      }
-    });
-    // hide responsive modal in small screen
-    if (dtrModal.length) {
-      dtrModal.modal('hide');
-    }
+      data: { type: 'factory', id },
+      dataType: 'json'
+    })
+      .done(async function (response) {
+        const code = await askDeletionCode(response.email);
+        if (!code) return;
 
-    // sweetalert for confirmation of delete
+        $.ajax({
+          type: 'DELETE',
+          url: `${baseUrl}factory-list/${urlPart(id)}`,
+          data: { code },
+          headers: { Accept: 'application/json' }
+        })
+          .done(function () {
+            dt && dt.draw(false);
+            notifySuccess('Factory deleted');
+          })
+          .fail(xhr => notifyError('Not deleted', xhr));
+      })
+      .fail(xhr => notifyError('Could not send the verification code', xhr));
+  });
+
+  // Suspend / unsuspend
+  function changeSuspension(id, suspend) {
+    hideResponsiveModal();
     Swal.fire({
-      ttitle: 'Are you sure?',
-      text: "Please enter the verification code to confirm deletion!",
+      title: suspend ? 'Suspend this factory?' : 'Reactivate this factory?',
+      text: suspend
+        ? 'Everyone of this factory will be signed out of the dashboard.'
+        : 'People of this factory can sign in again.',
       icon: 'warning',
-      input: 'text',
-      inputPlaceholder: 'Enter 4 Digit Code',
       showCancelButton: true,
-      confirmButtonText: 'Yes, delete it!',
+      confirmButtonText: suspend ? 'Suspend' : 'Unsuspend',
+      cancelButtonText: 'Cancel',
       customClass: {
-        confirmButton: 'btn btn-primary me-3',
+        confirmButton: `btn ${suspend ? 'btn-danger' : 'btn-primary'} me-3`,
         cancelButton: 'btn btn-label-secondary'
       },
       buttonsStyling: false
     }).then(function (result) {
-      if (result.value == randomNumber) {
-        // delete the data
-        $.ajax({
-          type: 'DELETE',
-          url: `${baseUrl}factory-list/${data_id}`,
-          success: function () {
-            dt_user.draw();
-            // success sweetalert
-            Swal.fire({
-              icon: 'success',
-              title: 'Deleted!',
-              text: 'The user has been deleted!',
-              customClass: {
-                confirmButton: 'btn btn-success'
-              }
-            });
-          },
-          error: function (error) {
-            Swal.fire({
-              icon: 'error', 
-              title: 'Cannot Be Deleted!',
-              text: 'The entry could not be deleted!',
-              customClass: {
-                confirmButton: 'btn btn-danger' 
-              }
-            });
-          }
-        });
-
-      } else if (result.dismiss === Swal.DismissReason.cancel) {
-        Swal.fire({
-          title: 'Cancelled',
-          text: 'The User is not deleted!',
-          icon: 'error',
-          customClass: {
-            confirmButton: 'btn btn-success'
-          }
-        });
-      }
+      if (!result.isConfirmed) return;
+      $.ajax({
+        type: 'POST',
+        url: `${baseUrl}${suspend ? 'suspand-factory' : 'unsuspand-factory'}/${urlPart(id)}`,
+        headers: { Accept: 'application/json' },
+        dataType: 'json'
+      })
+        .done(function (response) {
+          dt && dt.draw(false);
+          notifySuccess(suspend ? 'Factory suspended' : 'Factory reactivated', (response && response.message) || '');
+        })
+        .fail(xhr => notifyError(suspend ? 'Not suspended' : 'Not reactivated', xhr));
     });
+  }
+
+  $(document).on('click', '.suspend-record', function () {
+    changeSuspension($(this).data('id'), true);
+  });
+  $(document).on('click', '.unsuspend-record', function () {
+    changeSuspension($(this).data('id'), false);
   });
 
-  // edit record
+  // Everything below is the add/edit form, only rendered for users who may manage factories.
+  if (!form) return;
+
+  // Edit
   $(document).on('click', '.edit-record', function () {
-    var data_id = $(this).data('id'),
-      dtrModal = $('.dtr-bs-modal.show');
-    
-    // hide responsive modal in small screen
-    if (dtrModal.length) {
-      dtrModal.modal('hide');
-    }
+    const id = $(this).data('id');
+    hideResponsiveModal();
 
-    // changing the title of offcanvas
-    $('#offcanvasAddUserLabel').html('Edit Factory');
+    $('#offcanvasAddUserLabel').text('Edit Factory');
 
-    // get data
-    $.get(`${baseUrl}factory-list\/${data_id}\/edit`, function (data) {
-      $('#data_id').val(data.id);
-      $('#factory-name').val(data.name);
-      $('#factory-location').val(data.location);
-      $('#factory-wokerNumbers').val(data.number_of_workers);
-      $('#factory-zone').val(data.time_zone);
-      $('#factory-access').val(data.ticketAccess);
-    });
+    $.get(`${baseUrl}factory-list/${urlPart(id)}/edit`)
+      .done(function (data) {
+        $('#data_id').val(data.id);
+        $('#factory-name').val(data.name);
+        $('#factory-location').val(data.location);
+        $('#factory-workerNumbers').val(data.number_of_workers);
+        $('#factory-zone').val(data.time_zone);
+        $('#factory-access').val(String(data.ticketAccess));
+      })
+      .fail(function (xhr) {
+        offCanvasForm.offcanvas('hide');
+        notifyError('Could not load the factory', xhr);
+      });
   });
 
-  // changing the title
-  $('.add-new').on('click', function () {
-    $('#data_id').val(-1); //reseting input field
-    $('#offcanvasAddUserLabel').html('Add Factory');
+  // Add
+  $(document).on('click', '.add-new', function () {
+    form.reset();
+    $('#data_id').val(-1);
+    $('#offcanvasAddUserLabel').text('Add Factory');
   });
 
-  // validating form and updating user's data
-  const addNewUserForm = document.getElementById('addNewUserForm');
-
-  // user form validation
-  const fv = FormValidation.formValidation(addNewfactoryForm, {
+  const fv = FormValidation.formValidation(form, {
     fields: {
       name: {
         validators: {
-          notEmpty: {
-            message: 'Please enter name'
-          }
+          notEmpty: { message: 'Please enter the name' }
         }
       },
       location: {
         validators: {
-          notEmpty: {
-            message: 'Please enter location'
-          }
+          notEmpty: { message: 'Please enter the location' }
         }
       },
-      wokerNumbers: {
+      workerNumbers: {
         validators: {
-          notEmpty: {
-            message: 'Please enter Number Of Workers'
-          }
+          notEmpty: { message: 'Please enter the number of workers' },
+          integer: { message: 'Enter a whole number' }
         }
       },
       ticketAccess: {
         validators: {
-          notEmpty: {
-            message: 'Please enter Access Token'
-          }
+          notEmpty: { message: 'Please choose the ticket access' }
         }
       },
       time_zone: {
         validators: {
-          notEmpty: {
-            message: 'Please enter Time Zone'
-          }
+          notEmpty: { message: 'Please choose the time zone' }
         }
-      },
+      }
     },
     plugins: {
       trigger: new FormValidation.plugins.Trigger(),
       bootstrap5: new FormValidation.plugins.Bootstrap5({
-        // Use this for enabling/changing valid/invalid class
         eleValidClass: '',
-        rowSelector: function (field, ele) {
-          // field is the field name & ele is the field element
+        rowSelector: function () {
           return '.mb-5';
         }
       }),
       submitButton: new FormValidation.plugins.SubmitButton(),
-      // Submit the form when all fields are valid
-      // defaultSubmit: new FormValidation.plugins.DefaultSubmit(),
       autoFocus: new FormValidation.plugins.AutoFocus()
     }
   }).on('core.form.valid', function () {
-    // adding or updating user when form successfully validate
-    // console.log($('#addNewfactoryForm').serialize());
     const formData = new FormData();
-    
-    const input = document.getElementById('factory-image');
-    const file = input.files[0];
-    
-    if(file){
+    const fileInput = document.getElementById('factory-image');
+    const file = fileInput && fileInput.files[0];
+    if (file) {
       formData.append('image', file);
     }
 
     formData.append('name', $('#factory-name').val());
-    formData.append('id', $('#data_id').val());
+    formData.append('id', $('#data_id').val() || -1);
     formData.append('location', $('#factory-location').val());
-    formData.append('workerNumbers', $('#factory-wokerNumbers').val());
+    formData.append('workerNumbers', $('#factory-workerNumbers').val());
     formData.append('time_zone', $('#factory-zone').val());
     formData.append('ticketAccess', $('#factory-access').val());
 
-    console.log(formData);
-
+    setBusy(form, true);
     $.ajax({
       data: formData,
       url: `${baseUrl}factory-list`,
       type: 'POST',
       processData: false,
       contentType: false,
-      success: function (status) {
-        dt_user.draw();
+      headers: { Accept: 'application/json' }
+    })
+      .done(function (status) {
+        dt && dt.draw(false);
         offCanvasForm.offcanvas('hide');
+        notifySuccess(String(status).toLowerCase() === 'created' ? 'Factory added' : 'Factory saved', savedMessage(status, 'factory'));
+      })
+      .fail(xhr => notifyError('Not saved', xhr))
+      .always(function () {
+        setBusy(form, false);
         $('#factory-image').val('');
-        console.log(status);
-        // sweetalert
-        Swal.fire({
-          icon: 'success',
-          title: `Successfully ${status}!`,
-          text: `User ${status} Successfully.`,
-          customClass: {
-            confirmButton: 'btn btn-success'
-          }
-        });
-      },
-      error: function (err) {
-        console.log('err', err)
-        $('#factory-image').val('');
-        offCanvasForm.offcanvas('hide');
-        Swal.fire({
-          title: 'Something went wrong!',
-          text: 'Please try again.',
-          icon: 'error',
-          customClass: {
-            confirmButton: 'btn btn-success'
-          }
-        });
-      }
-    });
-
+      });
   });
 
-  // clearing form data when offcanvas hidden
+  // Clear the form when the offcanvas closes
   offCanvasForm.on('hidden.bs.offcanvas', function () {
     fv.resetForm(true);
+    form.reset();
   });
-
-  const phoneMaskList = document.querySelectorAll('.phone-mask');
-
-  // Phone Number
-  if (phoneMaskList) {
-    phoneMaskList.forEach(function (phoneMask) {
-      new Cleave(phoneMask, {
-        phone: true,
-        phoneRegionCode: 'US'
-      });
-    });
-  }
 });

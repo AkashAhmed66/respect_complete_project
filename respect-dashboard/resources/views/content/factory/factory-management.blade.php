@@ -8,7 +8,6 @@
   'resources/assets/vendor/libs/datatables-bs5/datatables.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.scss',
   'resources/assets/vendor/libs/datatables-buttons-bs5/buttons.bootstrap5.scss',
-  'resources/assets/vendor/libs/select2/select2.scss',
   'resources/assets/vendor/libs/@form-validation/form-validation.scss',
   'resources/assets/vendor/libs/animate-css/animate.scss',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.scss'
@@ -20,12 +19,9 @@
 @vite([
   'resources/assets/vendor/libs/moment/moment.js',
   'resources/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js',
-  'resources/assets/vendor/libs/select2/select2.js',
   'resources/assets/vendor/libs/@form-validation/popular.js',
   'resources/assets/vendor/libs/@form-validation/bootstrap5.js',
   'resources/assets/vendor/libs/@form-validation/auto-focus.js',
-  'resources/assets/vendor/libs/cleavejs/cleave.js',
-  'resources/assets/vendor/libs/cleavejs/cleave-phone.js',
   'resources/assets/vendor/libs/sweetalert2/sweetalert2.js'
 ])
 @endsection
@@ -109,17 +105,17 @@
       {{ session('success') }}
   </div>
 @endif
-<!-- Users List Table -->
+<!-- Factory List Table -->
 <div class="card">
   <div class="card-header pb-0">
     <h5 class="card-title mb-0">Search Filter</h5>
   </div>
   <div class="card-datatable table-responsive">
-    <table class="datatables-users table">
+    <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('factories.manage') ? 1 : 0 }}">
       <thead>
         <tr>
-          <th>name</th>
-          <th>location</th>
+          <th>Name</th>
+          <th>Location</th>
           <th>Number Of Workers</th>
           <th>Time Zone</th>
           <th>Ticket Access</th>
@@ -129,7 +125,8 @@
     </table>
   </div>
 
-  <!-- Offcanvas to add new user -->
+  @can('factories.manage')
+  <!-- Offcanvas to add or edit a factory -->
   <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
     <div class="offcanvas-header border-bottom">
       <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Factory</h5>
@@ -139,16 +136,16 @@
       <form class="add-new-user pt-0" id="addNewfactoryForm">
         <input type="hidden" name="id" id="data_id">
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="factory-name" placeholder="NBM International LTD" name="name" aria-label="John Doe" />
+          <input type="text" class="form-control" id="factory-name" placeholder="NBM International LTD" name="name" aria-label="Factory name" />
           <label for="factory-name">Name</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="factory-location" class="form-control" placeholder="Uttara, Dhaka, Bangladesh" aria-label="john.doe@example.com" name="location" />
-          <label for="add-user-location">Location</label>
+          <input type="text" id="factory-location" class="form-control" placeholder="Uttara, Dhaka, Bangladesh" aria-label="Location" name="location" />
+          <label for="factory-location">Location</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="factory-wokerNumbers" class="form-control" placeholder="10,000" aria-label="10,000" name="wokerNumbers" />
-          <label for="add-user-wokerNumbers">Number Of Workers</label>
+          <input type="number" min="0" step="1" id="factory-workerNumbers" class="form-control" placeholder="10000" aria-label="Number of workers" name="workerNumbers" />
+          <label for="factory-workerNumbers">Number Of Workers</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
           <select id="factory-zone" class="form-select" name="time_zone" aria-label="Select Time Zone">
@@ -201,13 +198,14 @@
           <label for="factory-access">Ticket Access</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
-          <input type="file" id="factory-image" name="factory-image" class="form-control"/>
-          <label for="add-user-company">Image - (512 x 512)(recommended)</label>
+          <input type="file" id="factory-image" name="factory-image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp"/>
+          <label for="factory-image">Image - (512 x 512)(recommended)</label>
         </div>
         <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
         <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
       </form>
     </div>
   </div>
+  @endcan
 </div>
 @endsection

@@ -1,41 +1,84 @@
 /**
- * Page User List
+ * Quiz & Learn (quizzes, stored as "surveys"): list, add, edit and delete.
  */
 
 'use strict';
 
 import { exportAllRows } from './datatable-export-all';
+import {
+  escapeHtml,
+  urlPart,
+  canManage,
+  setupAjax,
+  notifySuccess,
+  notifyError,
+  confirmDelete,
+  setBusy,
+  exportCellText
+} from './shared/dashboard';
 
-// Datatable (jquery)
-import { stringify } from 'ajv';
+// Departments are stored joined with a comma and seven spaces; the mobile API splits on it.
+const DEPARTMENT_SEPARATOR = ',       ';
 
 $(function () {
-  // Variable declaration for table
-  // console.log($(this).data('id'));
-  var dt_user_table = $('.datatables-users'),
-    select2 = $('.select2'),
+  const dt_user_table = $('.datatables-users'),
     questionView = baseUrl + 'question-management-other',
-    offCanvasForm = $('#offcanvasAddUser');
+    offCanvasForm = $('#offcanvasAddUser'),
+    form = document.getElementById('addNewSurveyForm'),
+    manage = canManage(dt_user_table);
+  let dt_user;
 
-  if (select2.length) {
-    var $this = select2;
-    select2Focus($this);
-    $this.wrap('<div class="position-relative"></div>').select2({
-      placeholder: 'Select Country',
-      dropdownParent: $this.parent()
-    });
-  }
+  setupAjax();
 
-  // ajax setup
-  $.ajaxSetup({
-    headers: {
-      'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+  // Plain text cell: escaped, '-' when empty.
+  const text = data => (data === null || data === undefined || data === '' ? '-' : escapeHtml(data));
+
+  // Attendee spreadsheet; every path segment is encoded (the title is user text).
+  const attendeesUrl = full =>
+    baseUrl +
+    'download-summary/' +
+    [full.id, 'quiz', 'Quiz & Learn Summary on ' + (full.title ?? ''), 'Quiz_Summary']
+      .map(part => urlPart(String(part).replace(/[\\/]/g, '-')))
+      .join('/');
+
+  const exportButton = (extend, label, icon) => ({
+    extend: extend,
+    action: exportAllRows,
+    title: 'Quiz & Learn',
+    text: `<i class="${icon} me-1"></i>${label}`,
+    className: 'dropdown-item',
+    exportOptions: {
+      columns: [1, 2, 3, 4, 5],
+      format: { body: inner => exportCellText(inner) }
     }
   });
 
-  // Users datatable
+  const buttons = [
+    {
+      extend: 'collection',
+      className: 'btn btn-outline-secondary dropdown-toggle waves-effect waves-light',
+      text: '<i class="ri-upload-2-line ri-16px me-2"></i><span class="d-none d-sm-inline-block">Export </span>',
+      buttons: [
+        exportButton('csv', 'Csv', 'ri-file-text-line'),
+        exportButton('excel', 'Excel', 'ri-file-excel-line'),
+        exportButton('pdf', 'Pdf', 'ri-file-pdf-line')
+      ]
+    }
+  ];
+  if (manage) {
+    buttons.push({
+      text: '<i class="ri-add-line ri-16px me-0 me-sm-2 align-baseline"></i><span class="d-none d-sm-inline-block">Add New Quiz &amp; Learn</span>',
+      className: 'add-new btn btn-primary waves-effect waves-light',
+      attr: {
+        'data-bs-toggle': 'offcanvas',
+        'data-bs-target': '#offcanvasAddUser'
+      }
+    });
+  }
+
+  // Quizzes datatable
   if (dt_user_table.length) {
-    var dt_user = dt_user_table.DataTable({
+    dt_user = dt_user_table.DataTable({
       processing: true,
       serverSide: true,
       ajax: {
@@ -53,112 +96,45 @@ $(function () {
       ],
 
       columnDefs: [
-        { "defaultContent": "-", "targets": "_all" },
-        /* {
-           // For Responsive
-           className: 'control',
-           searchable: false,
-           orderable: false,
-           responsivePriority: 2,
-           targets: 0,
-           render: function (data, type, full, meta) {
-             return '';
-           }
-         },*/
-         {
-           searchable: false,
-           orderable: false,
-           targets: 0,
-           render: function (data, type, full, meta) {
-             return data;
-           }
-         },
-         /*{
-           // User full name
-           targets: 2,
-           responsivePriority: 4,
-           render: function (data, type, full, meta) {
-             var $name = full['title'];
-
-             // For Avatar badge
-             var stateNum = Math.floor(Math.random() * 6);
-             var states = ['success', 'danger', 'warning', 'info', 'dark', 'primary', 'secondary'];
-             var $state = states[stateNum],
-               $name = full['title'],
-               $initials = $name.match(/\b\w/g) || [],
-               $output;
-             $initials = (($initials.shift() || '') + ($initials.pop() || '')).toUpperCase();
-             $output = '<span class="avatar-initial rounded-circle bg-label-' + $state + '">' + $initials + '</span>';
-
-             // Creates full output for row
-             var $row_output =
-               '<div class="d-flex justify-content-start align-items-center user-name">' +
-               '<div class="avatar-wrapper">' +
-               '<div class="avatar avatar-sm me-3">' +
-               $output +
-               '</div>' +
-               '</div>' +
-               '<div class="d-flex flex-column">' +
-               '<a href="' +
-               questionView +
-               '" class="text-truncate text-heading"><span class="fw-medium">' +
-               $name +
-               '</span></a>' +
-               '</div>' +
-               '</div>';
-             return $row_output;
-           }
-         },
-         {
-           // User email
-           targets: 3,
-           render: function (data, type, full, meta) {
-             var $email = full['email'];
-             return '<span class="user-email">' + $email + '</span>';
-           }
-         },
-         {
-           // email verify
-           targets: 4,
-           className: 'text-center',
-           render: function (data, type, full, meta) {
-             var $verified = full['email_verified_at'];
-             return `${
-               $verified
-                 ? '<i class="ri-shield-check-line ri-24px text-success"></i>'
-                 : '<i class="ri-shield-line ri-24px text-danger" ></i>'
-             }`;
-           }
-         },*/
+        { defaultContent: '-', targets: '_all' },
+        {
+          // Serial number
+          targets: 0,
+          searchable: false,
+          orderable: false,
+          render: text
+        },
+        {
+          targets: [1, 2, 3, 4, 5],
+          render: text
+        },
         {
           // Actions
           targets: -1,
           title: 'Actions',
           searchable: false,
           orderable: false,
-          render: function (data, type, full, meta) {
-            var idd = full['id'];
-            var type = "quiz";
-            var heading = "Quiz & Learn Summary on " + full['title'];
-            var fileName = "Quiz_Summary";
-            var summary = 'download-summary';
-            return (
-              '<div class="d-flex align-items-center gap-50">' +
-              `<button class="btn btn-sm btn-icon edit-record btn-text-secondary rounded-pill waves-effect" data-id="${full['id']}" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddUser"><i class="ri-edit-box-line ri-20px"></i></button>` +
-              `<button class="btn btn-sm btn-icon delete-record btn-text-secondary rounded-pill waves-effect" data-id="${full['id']}" departments="${full['departments']}"><i class="ri-delete-bin-7-line ri-20px"></i></button>` +
+          render: function (data, type, full) {
+            const id = escapeHtml(full.id);
+            let html = '<div class="d-flex align-items-center gap-50">';
+            if (manage) {
+              html +=
+                `<button class="btn btn-sm btn-icon edit-record btn-text-secondary rounded-pill waves-effect" data-id="${id}" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddUser" title="Edit"><i class="ri-edit-box-line ri-20px"></i></button>` +
+                `<button class="btn btn-sm btn-icon delete-record btn-text-secondary rounded-pill waves-effect" data-id="${id}" title="Delete"><i class="ri-delete-bin-7-line ri-20px"></i></button>`;
+            }
+            html +=
               '<button class="btn btn-sm btn-icon btn-text-secondary rounded-pill waves-effect dropdown-toggle hide-arrow" data-bs-toggle="dropdown"><i class="ri-more-2-line ri-20px"></i></button>' +
               '<div class="dropdown-menu dropdown-menu-end m-0">' +
-              '<a href="' +
-              questionView + '/' + idd +
-              '" class="dropdown-item"><i class="ri-questionnaire-line me-2"></i>Add Questions</a>' +
-              '<a href="' + summary + '/' + idd + '/' + type + '/' + heading + '/' + fileName + '" class="dropdown-item"><i class="ri-download-line me-2"></i>Attendees</a>' +
+              `<a href="${escapeHtml(questionView + '/' + urlPart(full.id))}" class="dropdown-item"><i class="ri-questionnaire-line me-2"></i>${manage ? 'Add Questions' : 'Questions'}</a>` +
+              `<a href="${escapeHtml(attendeesUrl(full))}" class="dropdown-item"><i class="ri-download-line me-2"></i>Attendees</a>` +
               '</div>' +
-              '</div>'
-            );
+              '</div>';
+            return html;
           }
         }
       ],
-      order: [[2, 'desc']],
+      // Server default: newest first
+      order: [],
       dom:
         '<"card-header d-flex rounded-0 flex-wrap align-items-center justify-content-between gap-3 py-3"' +
         '<"dt-search flex-grow-1"f>' +
@@ -177,113 +153,19 @@ $(function () {
         info: 'Displaying _START_ to _END_ of _TOTAL_ entries'
       },
       // Buttons with Dropdown
-      buttons: [
-        {
-          extend: 'collection',
-          className: 'btn btn-outline-secondary dropdown-toggle waves-effect waves-light',
-          text: '<i class="ri-upload-2-line ri-16px me-2"></i><span class="d-none d-sm-inline-block">Export </span>',
-          buttons: [
-            {
-              extend: 'csv',
-              action: exportAllRows,
-              title: 'Quiz & Learn',
-              text: '<i class="ri-file-text-line me-1" ></i>Csv',
-              className: 'dropdown-item',
-              exportOptions: {
-                columns: [1, 2, 3, 4, 5],
-                // prevent avatar to be print
-                format: {
-                  body: function (inner, coldex, rowdex) {
-                    if (inner.length <= 0) return inner;
-                    var el = $.parseHTML(inner);
-                    var result = '';
-                    $.each(el, function (index, item) {
-                      if (item.classList !== undefined && item.classList.contains('user-name')) {
-                        result = result + item.lastChild.firstChild.textContent;
-                      } else if (item.innerText === undefined) {
-                        result = result + item.textContent;
-                      } else result = result + item.innerText;
-                    });
-                    return result;
-                  }
-                }
-              }
-            },
-            {
-              extend: 'excel',
-              action: exportAllRows,
-              title: 'Quiz & Learn',
-              text: '<i class="ri-file-excel-line me-1"></i>Excel',
-              className: 'dropdown-item',
-              exportOptions: {
-                columns: [1, 2, 3, 4, 5],
-                // prevent avatar to be display
-                format: {
-                  body: function (inner, coldex, rowdex) {
-                    if (inner.length <= 0) return inner;
-                    var el = $.parseHTML(inner);
-                    var result = '';
-                    $.each(el, function (index, item) {
-                      if (item.classList !== undefined && item.classList.contains('user-name')) {
-                        result = result + item.lastChild.firstChild.textContent;
-                      } else if (item.innerText === undefined) {
-                        result = result + item.textContent;
-                      } else result = result + item.innerText;
-                    });
-                    return result;
-                  }
-                }
-              }
-            },
-            {
-              extend: 'pdf',
-              action: exportAllRows,
-              title: 'Quiz & Learn',
-              text: '<i class="ri-file-pdf-line me-1"></i>Pdf',
-              className: 'dropdown-item',
-              exportOptions: {
-                columns: [1, 2, 3, 4, 5],
-                // prevent avatar to be display
-                format: {
-                  body: function (inner, coldex, rowdex) {
-                    if (inner.length <= 0) return inner;
-                    var el = $.parseHTML(inner);
-                    var result = '';
-                    $.each(el, function (index, item) {
-                      if (item.classList !== undefined && item.classList.contains('user-name')) {
-                        result = result + item.lastChild.firstChild.textContent;
-                      } else if (item.innerText === undefined) {
-                        result = result + item.textContent;
-                      } else result = result + item.innerText;
-                    });
-                    return result;
-                  }
-                }
-              }
-            }
-          ]
-        },
-        {
-          text: '<i class="ri-add-line ri-16px me-0 me-sm-2 align-baseline"></i><span class="d-none d-sm-inline-block">Add New Quiz & learn</span>',
-          className: 'add-new btn btn-primary waves-effect waves-light',
-          attr: {
-            'data-bs-toggle': 'offcanvas',
-            'data-bs-target': '#offcanvasAddUser'
-          }
-        }
-      ],
+      buttons: buttons,
       // For responsive popup
       responsive: {
         details: {
           display: $.fn.dataTable.Responsive.display.modal({
             header: function (row) {
-              var data = row.data();
-              return 'Details of ' + data['name'];
+              const data = row.data();
+              return 'Details of ' + escapeHtml(data.title);
             }
           }),
           type: 'column',
           renderer: function (api, rowIdx, columns) {
-            var data = $.map(columns, function (col, i) {
+            const data = $.map(columns, function (col) {
               return col.title !== '' // ? Do not show row in modal popup if title is blank (for check box)
                 ? '<tr data-dt-row="' +
                     col.rowIndex +
@@ -308,88 +190,55 @@ $(function () {
     });
   }
 
+  // Department checkboxes -> the read-only "departments" field
+  function updateDepartments() {
+    const field = document.getElementById('departments');
+    if (!field) return;
+    const selected = [];
+    document.querySelectorAll('input[name="option"]:checked').forEach(checkbox => selected.push(checkbox.value));
+    field.value = selected.join(DEPARTMENT_SEPARATOR);
+  }
+
+  function checkDepartments(departments) {
+    const chosen = departments ? String(departments).split(DEPARTMENT_SEPARATOR).map(name => name.trim()) : [];
+    const selectAll = document.getElementById('selectAll');
+    if (selectAll) selectAll.checked = false;
+    document.querySelectorAll('input[name="option"]').forEach(checkbox => {
+      checkbox.checked = chosen.includes(checkbox.value.trim());
+    });
+    updateDepartments();
+  }
+
   // Delete Record
   $(document).on('click', '.delete-record', function () {
-    var data_id = $(this).data('id'),
+    const data_id = $(this).data('id'),
       dtrModal = $('.dtr-bs-modal.show');
-      var departments = $(this).attr('departments');
+
     // hide responsive modal in small screen
     if (dtrModal.length) {
       dtrModal.modal('hide');
     }
 
-    // sweetalert for confirmation of delete
-    Swal.fire({
-      title: 'Are you sure?',
-      text: "You won't be able to revert this!",
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Yes, delete it!',
-      customClass: {
-        confirmButton: 'btn btn-primary me-3',
-        cancelButton: 'btn btn-label-secondary'
-      },
-      buttonsStyling: false
-    }).then(function (result) {
-      if (result.value) {
-        // delete the data
-        $.ajax({
-          type: 'DELETE',
-          url: `${baseUrl}survey-list/${data_id}`,
-          success: function () {
-            dt_user.draw();
-            // success sweetalert
-            Swal.fire({
-              icon: 'success',
-              title: 'Deleted!',
-              text: 'The user has been deleted!',
-              customClass: {
-                confirmButton: 'btn btn-success'
-              }
-            });
-            $.ajax({
-              url: `${baseUrl}notification-count-decrease`, // Replace with your actual endpoint
-              type: 'POST',
-              data: { 
-                departments: departments,
-                counter : 'quiz_count' 
-              }, // You can pass any data here
-              success: function (response) {
-                console.log('Additional AJAX response:', response);
-              },
-              error: function (error) {
-                console.log('Error in additional AJAX call:', error);
-              }
-            });
-          },
-          error: function (error) {
-            Swal.fire({
-              icon: 'error', 
-              title: 'Cannot Be Deleted!',
-              text: 'The entry could not be deleted!',
-              customClass: {
-                confirmButton: 'btn btn-danger' 
-              }
-            });
-          }
-        });
-
-      } else if (result.dismiss === Swal.DismissReason.cancel) {
-        Swal.fire({
-          title: 'Cancelled',
-          text: 'The User is not deleted!',
-          icon: 'error',
-          customClass: {
-            confirmButton: 'btn btn-success'
-          }
-        });
-      }
+    confirmDelete('this quiz', 'Its questions are deleted too. This cannot be undone.').then(function (confirmed) {
+      if (!confirmed) return;
+      $.ajax({
+        type: 'DELETE',
+        url: `${baseUrl}survey-list/${urlPart(data_id)}`,
+        success: function () {
+          dt_user.draw(false);
+          notifySuccess('Quiz deleted');
+        },
+        error: function (xhr) {
+          notifyError('Not deleted', xhr);
+        }
+      });
     });
   });
 
   // edit record
   $(document).on('click', '.edit-record', function () {
-    var data_id = $(this).data('id'),
+    if (!form) return;
+    const data_id = $(this).data('id'),
       dtrModal = $('.dtr-bs-modal.show');
 
     // hide responsive modal in small screen
@@ -398,208 +247,123 @@ $(function () {
     }
 
     // changing the title of offcanvas
-    $('#offcanvasAddUserLabel').html('Edit Quiz & learn');
-    function updateField() {
-      let checkboxes = document.querySelectorAll('input[name="option"]:checked');
-      let selectedValues = [];
-      checkboxes.forEach((checkbox) => {
-          selectedValues.push(checkbox.value);
-      });
-      document.getElementById('departments').value = selectedValues.join(",       ");      
-    }
-    function editCheckboxes(departments) {
-      var dep = departments.split(",       ");
-      let checkboxes = document.querySelectorAll('input[name="option"]');
-      document.getElementById('selectAll').checked = false;     
-      checkboxes.forEach((checkbox) => {
-          checkbox.checked = false;
-      });
-      checkboxes.forEach((checkbox) => {
-        if (dep.includes(checkbox.value)) {
-          checkbox.checked = true;
-        }
-      });
-      updateField();
-    }
+    $('#offcanvasAddUserLabel').text('Edit Quiz & Learn');
+
     // get data
-    $.get(`${baseUrl}survey-list\/${data_id}\/edit`, function (data) {
-      $('#data_id').val(data.id);
-      $('#add-title').val(data.title);
-      $('#add-description').val(data.description);
-      $('#add-date').val(data.date);
-      $('#add-endDate').val(data.endDate);
-      $('#add-author').val(data.author);
-      $('#add-imageUrl').val(data.imageUrl);
-      editCheckboxes(data.departments);
-    });
+    $.get(`${baseUrl}survey-list/${urlPart(data_id)}/edit`)
+      .done(function (data) {
+        $('#data_id').val(data.id);
+        $('#add-title').val(data.title);
+        $('#add-endDate').val(data.endDate ?? '');
+        $('#add-author').val(data.author);
+        $('#add-image').val('');
+        checkDepartments(data.departments);
+      })
+      .fail(function (xhr) {
+        offCanvasForm.offcanvas('hide');
+        notifyError('Could not load the quiz', xhr);
+      });
   });
 
   // changing the title
   $('.add-new').on('click', function () {
     $('#data_id').val(-1); //reseting input field
-    $('#offcanvasAddUserLabel').html('Add Quiz & learn');
-    let checkboxes = document.querySelectorAll('input[type="checkbox"]');
-    checkboxes.forEach((checkbox) => {
-        checkbox.checked = false;
+    $('#offcanvasAddUserLabel').text('Add Quiz & Learn');
+    document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+      checkbox.checked = false;
     });
     $('#add-title').val('');
-    $('#add-description').val('');
-    $('#add-date').val('');
     $('#add-endDate').val('');
     $('#add-author').val('');
-    $('#add-imageUrl').val('');
+    $('#add-image').val('');
     $('#departments').val('');
   });
 
-  // validating form and updating user's data
-  const addNewSurveyForm = document.getElementById('addNewSurveyForm');
-
-  // user form validation
-  const fv = FormValidation.formValidation(addNewSurveyForm, {
-    fields: {
-      title: {
-        validators: {
-          notEmpty: {
-            message: 'Please enter title'
+  // The form only exists for users who may publish quizzes.
+  if (form) {
+    const fv = FormValidation.formValidation(form, {
+      fields: {
+        title: {
+          validators: {
+            notEmpty: {
+              message: 'Please enter a title'
+            }
+          }
+        },
+        endDate: {
+          validators: {
+            notEmpty: {
+              message: 'Please enter the end date'
+            }
+          }
+        },
+        departments: {
+          validators: {
+            notEmpty: {
+              message: 'Please select at least one department'
+            }
+          }
+        },
+        author: {
+          validators: {
+            notEmpty: {
+              message: 'Please enter the authority'
+            }
           }
         }
       },
-      imageUrl: {
-        validators: {
-          notEmpty: {
-            message: 'Please enter description'
+      plugins: {
+        trigger: new FormValidation.plugins.Trigger(),
+        bootstrap5: new FormValidation.plugins.Bootstrap5({
+          // Use this for enabling/changing valid/invalid class
+          eleValidClass: '',
+          rowSelector: function () {
+            return '.mb-5';
           }
-        }
-      },
-      endDate: {
-        validators: {
-          notEmpty: {
-            message: 'Please enter date'
-          }
-        }
-      },
-      departments: {
-        validators: {
-          notEmpty: {
-            message: 'Please enter department'
-          }
-        }
-      },
-      author: {
-        validators: {
-          notEmpty: {
-            message: 'Please enter authority'
-          }
-        }
+        }),
+        submitButton: new FormValidation.plugins.SubmitButton(),
+        autoFocus: new FormValidation.plugins.AutoFocus()
       }
-    },
-    plugins: {
-      trigger: new FormValidation.plugins.Trigger(),
-      bootstrap5: new FormValidation.plugins.Bootstrap5({
-        // Use this for enabling/changing valid/invalid class
-        eleValidClass: '',
-        rowSelector: function (field, ele) {
-          // field is the field name & ele is the field element
-          return '.mb-5';
-        }
-      }),
-      submitButton: new FormValidation.plugins.SubmitButton(),
-      // Submit the form when all fields are valid
-      // defaultSubmit: new FormValidation.plugins.DefaultSubmit(),
-      autoFocus: new FormValidation.plugins.AutoFocus()
-    }
-  }).on('core.form.valid', function () {
-    // adding or updating user when form successfully validate
+    }).on('core.form.valid', function () {
+      const formData = new FormData();
 
-    const formData = new FormData();
-    
-    const input = document.getElementById('add-image');
-    const file = input.files[0];
-    
-    if(file){
-      formData.append('image', file);
-    }
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth() + 1;
-    const day = now.getDate();
-    const formattedDate = `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
-
-
-    formData.append('title', $('#add-title').val());
-    formData.append('id', $('#data_id').val());
-    formData.append('date', formattedDate);
-    formData.append('endDate', $('#add-endDate').val());
-    formData.append('author', $('#add-author').val());
-    formData.append('departments', $('#departments').val());
-    console.log(formData);
-
-    $.ajax({
-      data: formData,
-      url: `${baseUrl}survey-list`,
-      type: 'POST',
-      processData: false,
-      contentType: false,
-      success: function (status) {
-        dt_user.draw();
-        $('#add-image').val('');
-        offCanvasForm.offcanvas('hide');
-
-        // sweetalert
-        Swal.fire({
-          icon: 'success',
-          title: `Successfully ${status}!`,
-          text: `User ${status} Successfully.`,
-          customClass: {
-            confirmButton: 'btn btn-success'
-          }
-        });
-        // Additional AJAX call on success
-        $.ajax({
-          url: `${baseUrl}notification-count`, // Replace with your actual endpoint
-          type: 'POST',
-          data: { 
-            departments: $('#departments').val(),
-            counter : 'quiz_count' 
-          }, // You can pass any data here
-          success: function (response) {
-            console.log('Additional AJAX response:', response);
-          },
-          error: function (error) {
-            console.log('Error in additional AJAX call:', error);
-          }
-        });
-      },
-      error: function (err) {
-        console.log('err', err)
-        $('#add-image').val('');
-        offCanvasForm.offcanvas('hide');
-        Swal.fire({
-          title: 'Something went wrong!',
-          text: 'Please try again.',
-          icon: 'error',
-          customClass: {
-            confirmButton: 'btn btn-success'
-          }
-        });
+      const file = document.getElementById('add-image').files[0];
+      if (file) {
+        formData.append('image', file);
       }
-    });
-  });
 
-  // clearing form data when offcanvas hidden
-  offCanvasForm.on('hidden.bs.offcanvas', function () {
-    fv.resetForm(true);
-  });
+      formData.append('title', $('#add-title').val());
+      formData.append('id', $('#data_id').val());
+      formData.append('endDate', $('#add-endDate').val());
+      formData.append('author', $('#add-author').val());
+      formData.append('departments', $('#departments').val());
 
-  const phoneMaskList = document.querySelectorAll('.phone-mask');
-
-  // Phone Number
-  if (phoneMaskList) {
-    phoneMaskList.forEach(function (phoneMask) {
-      new Cleave(phoneMask, {
-        phone: true,
-        phoneRegionCode: 'US'
+      setBusy(form, true);
+      $.ajax({
+        data: formData,
+        url: `${baseUrl}survey-list`,
+        type: 'POST',
+        processData: false,
+        contentType: false,
+        success: function (status) {
+          dt_user.draw();
+          offCanvasForm.offcanvas('hide');
+          $('#add-image').val('');
+          notifySuccess(String(status).toLowerCase() === 'created' ? 'Quiz added' : 'Quiz saved', '');
+        },
+        error: function (xhr) {
+          notifyError('Not saved', xhr);
+        },
+        complete: function () {
+          setBusy(form, false);
+        }
       });
+    });
+
+    // clearing form data when offcanvas hidden
+    offCanvasForm.on('hidden.bs.offcanvas', function () {
+      fv.resetForm(true);
+      $('#add-image').val('');
     });
   }
 });

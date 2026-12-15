@@ -1,128 +1,146 @@
+/**
+ * Satisfaction survey report: one chart per question with the number of answers per option.
+ */
+
 'use strict';
 
-(function () {
-  let cardColor, labelColor, headingColor, borderColor, bodyColor;
+import { escapeHtml, urlPart, notifyError } from './shared/dashboard';
 
-  if (isDarkStyle) {
-    cardColor = config.colors_dark.cardColor;
-    labelColor = config.colors_dark.textMuted;
-    headingColor = config.colors_dark.headingColor;
-    borderColor = config.colors_dark.borderColor;
-    bodyColor = config.colors_dark.bodyColor;
-  } else {
-    cardColor = config.colors.cardColor;
-    labelColor = config.colors.textMuted;
-    headingColor = config.colors.headingColor;
-    borderColor = config.colors.borderColor;
-    bodyColor = config.colors.bodyColor;
+// Colour per option number (1 = best ... 5 = worst on the standard question set).
+const OPTION_COLORS = ['#4CAF50', '#9EE81E', '#FFEB3B', '#FF9800', '#F44336'];
+const OPTION_KEYS = ['option1', 'option2', 'option3', 'option4', 'option5'];
+
+(function () {
+  const headingColor = isDarkStyle ? config.colors_dark.headingColor : config.colors.headingColor;
+
+  const chartsContainer = document.getElementById('charts-container');
+  if (!chartsContainer) return;
+
+  const surveyId = chartsContainer.dataset.surveyId || window.location.pathname.split('/').filter(Boolean).pop();
+
+  function showMessage(message) {
+    const col = document.createElement('div');
+    col.className = 'col-12';
+    const alert = document.createElement('div');
+    alert.className = 'alert alert-info mb-0';
+    alert.textContent = message;
+    col.appendChild(alert);
+    chartsContainer.appendChild(col);
   }
 
-  const surveyId = window.location.pathname.split('/').pop();
-  
-  $.get(`${baseUrl}survey-report-data/${surveyId}`, function (data) {
-    const { happy_questions, happy_question_response, user_count } = data;
-    const chartsContainer = document.getElementById('charts-container');
+  $.get(`${baseUrl}survey-report-data/${urlPart(surveyId)}`)
+    .done(function (data) {
+      const questions = Array.isArray(data.happy_questions) ? data.happy_questions : [];
+      const responses = Array.isArray(data.happy_question_response) ? data.happy_question_response : [];
+      const userCount = Number(data.user_count) || 0;
 
-    happy_questions.map((question, index) => {
-      const col = document.createElement('div');
-      col.className = 'col-12 col-xxl-6 col-md-6';
-      
-      const card = document.createElement('div');
-      card.className = 'card h-100';
+      if (!questions.length) {
+        showMessage('This survey has no questions yet.');
+        return;
+      }
 
-      const cardHeader = document.createElement('div');
-      cardHeader.className = 'card-header';
-      const headerContent = document.createElement('div');
-      headerContent.className = 'd-flex justify-content-between';
-      const questionTitle = document.createElement('h5');
-      questionTitle.className = 'mb-1';
-      questionTitle.textContent = (index + 1) + '. ' + question.questions;
-      headerContent.appendChild(questionTitle);
-      cardHeader.appendChild(headerContent);
-      
-      const cardBody = document.createElement('div');
-      cardBody.className = 'card-body';
-      const chartDiv = document.createElement('div');
-      const chartId = `chartForQuestion${question.id}`;
-      chartDiv.id = chartId;
-      cardBody.appendChild(chartDiv);
+      questions.forEach((question, index) => {
+        const col = document.createElement('div');
+        col.className = 'col-12 col-xxl-6 col-md-6';
 
-      card.appendChild(cardHeader);
-      card.appendChild(cardBody);
-      col.appendChild(card);
-      chartsContainer.appendChild(col);
+        const card = document.createElement('div');
+        card.className = 'card h-100';
 
-      // Chart generation logic starts here
-      var options = [];
-      var array = [];
-      
-      if (question.option1) { options.push(question.option1); array.push(0); }
-      if (question.option2) { options.push(question.option2); array.push(0); }
-      if (question.option3) { options.push(question.option3); array.push(0); }
-      if (question.option4) { options.push(question.option4); array.push(0); }
-      if (question.option5) { options.push(question.option5); array.push(0); }
-      
-      happy_question_response.forEach(response => {
-        if(response.question_id == question.id){
-          var optionIndex = response.answer - 1;
-          if (optionIndex >= 0 && optionIndex < array.length) {
-            array[optionIndex]++;
+        const cardHeader = document.createElement('div');
+        cardHeader.className = 'card-header';
+        const headerContent = document.createElement('div');
+        headerContent.className = 'd-flex justify-content-between';
+        const questionTitle = document.createElement('h5');
+        questionTitle.className = 'mb-1';
+        questionTitle.textContent = index + 1 + '. ' + (question.questions ?? '');
+        headerContent.appendChild(questionTitle);
+        cardHeader.appendChild(headerContent);
+
+        const cardBody = document.createElement('div');
+        cardBody.className = 'card-body';
+        const chartDiv = document.createElement('div');
+        cardBody.appendChild(chartDiv);
+
+        card.appendChild(cardHeader);
+        card.appendChild(cardBody);
+        col.appendChild(card);
+        chartsContainer.appendChild(col);
+
+        // Answers are 1-based option numbers (answer 3 = option3). Count by option number
+        // so an empty option in the middle does not shift the others.
+        const countsByOption = [0, 0, 0, 0, 0];
+        responses.forEach(response => {
+          if (Number(response.question_id) !== Number(question.id)) return;
+          const answer = Number(response.answer);
+          if (Number.isInteger(answer) && answer >= 1 && answer <= OPTION_KEYS.length) {
+            countsByOption[answer - 1]++;
           }
-        }
-      });
-      
-      var colors = ['#4CAF50', '#9ee81eff', '#FFEB3B', '#FF9800', '#F44336 '];
-      var chartColors = colors.slice(0, array.length);
-      
-      const chartConfig = {
-        chart: {
-          type: 'bar',
-          height: 300,
-          parentHeightOffset: 0,
-          toolbar: { show: true }
-        },
-        series: [{ name: 'Response Count', data: array }],
-        plotOptions: {
-          bar: {
-            borderRadius: 10,
-            barHeight: '60%',
-            horizontal: index % 2 !== 0,
-            distributed: true,
-            startingShape: 'rounded',
-            dataLabels: { position: 'center' }
-          }
-        },
-        dataLabels: {
-          enabled: true,
-          style: {
-            fontWeight: 5000,
-            fontSize: '0.9375rem',
-            fontFamily: 'Inter'
-          }
-        },
-        tooltip: {
-          y: {
-            formatter: function (val) {
-              return val + ' responses (' + (val / user_count * 100).toFixed(2) + '%)';
+        });
+
+        // Only the options this question has; ApexCharts renders labels as HTML, so escape them.
+        const labels = [];
+        const counts = [];
+        const colors = [];
+        OPTION_KEYS.forEach((key, i) => {
+          if (question[key] === null || question[key] === undefined || question[key] === '') return;
+          labels.push(escapeHtml(question[key]));
+          counts.push(countsByOption[i]);
+          colors.push(OPTION_COLORS[i]);
+        });
+
+        const chartConfig = {
+          chart: {
+            type: 'bar',
+            height: 300,
+            parentHeightOffset: 0,
+            toolbar: { show: true }
+          },
+          series: [{ name: 'Response Count', data: counts }],
+          plotOptions: {
+            bar: {
+              borderRadius: 10,
+              barHeight: '60%',
+              horizontal: index % 2 !== 0,
+              distributed: true,
+              startingShape: 'rounded',
+              dataLabels: { position: 'center' }
             }
+          },
+          dataLabels: {
+            enabled: true,
+            style: {
+              fontWeight: 500,
+              fontSize: '0.9375rem',
+              fontFamily: 'Inter'
+            }
+          },
+          tooltip: {
+            y: {
+              formatter: function (val) {
+                const percent = userCount > 0 ? (val / userCount) * 100 : 0;
+                return val + ' responses (' + percent.toFixed(2) + '%)';
+              }
+            }
+          },
+          colors: colors,
+          xaxis: {
+            categories: labels,
+            labels: { show: false }
+          },
+          yaxis: {
+            labels: { show: false }
+          },
+          legend: {
+            position: 'bottom',
+            labels: { colors: headingColor }
           }
-        },
-        colors: chartColors,
-        xaxis: {
-          categories: options,
-          labels: { show: false }
-        },
-        yaxis: {
-          labels: { show: false }
-        },
-        legend: {
-          position: 'bottom',
-          labels: { colors: headingColor }
-        },
-      };
+        };
 
-      const chart = new ApexCharts(document.querySelector(`#${chartId}`), chartConfig);
-      chart.render();
+        new ApexCharts(chartDiv, chartConfig).render();
+      });
+    })
+    .fail(function (xhr) {
+      showMessage('The report could not be loaded.');
+      notifyError('Report not loaded', xhr);
     });
-  });
-})(); 
+})();
