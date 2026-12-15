@@ -81,9 +81,9 @@ class ContentTest extends TestCase
             ->assertOk();
 
         $name = DB::table('notices')->value('imageUrl');
+        $this->beforeApplicationDestroyed(fn () => File::delete(public_path('images/'.$name)));
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_]+\.png$/', $name);
         $this->assertFileExists(public_path('images/'.$name));
-        File::delete(public_path('images/'.$name));
     }
 
     public function test_a_factory_admin_cannot_see_or_change_another_factorys_content(): void
