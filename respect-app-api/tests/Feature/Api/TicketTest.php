@@ -3,7 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Ticket;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 class TicketTest extends TestCase
 {
-    use Fixtures, RefreshDatabase, TicketFixtures;
+    use DatabaseTransactions, Fixtures, TicketFixtures;
 
     private function payload(array $overrides = []): array
     {

@@ -66,9 +66,9 @@ unauthenticated by design, so it is rate-limited per IP, validated, capped, mark
 **switchable off** with `LEGACY_API_ENABLED=false`. Plan: ship the v1 app → force-upgrade old versions →
 disable the flag → delete `routes/legacy.php` and `app/Http/Controllers/Legacy`.
 
-**Shared-database discipline.** Migrations may only *add* (`database/migrations/*_add_api_indexes.php` is guarded
-and idempotent). `database/schema/mysql-schema.sql` is the baseline of the real schema (the project previously could
-not be built from migrations at all) and is what the tests load.
+**Shared-database discipline.** The dashboard (`../respect-dashboard`) owns the schema: all migrations and seeders live
+there, including the Laravel infrastructure tables the API needs (Sanctum tokens, cache, queue). This repo deliberately
+contains no migrations, seeders or schema dumps, so the two projects can never drift apart.
 
 ## Scaling and availability
 
@@ -102,9 +102,9 @@ Environment reference: `.env.example`. Never commit `.env`, SQL dumps or Firebas
 
 ## Testing
 
-`php vendor/bin/phpunit` runs feature tests against a real MariaDB database (`respect_test`, created from
-`database/schema/mysql-schema.sql`, so tests run on the *real* schema, foreign keys included). The `mysql` client must
-be on `PATH` (Laravel uses it to load the schema). Tests cover auth, visibility, ownership, validation, concurrency
+`php vendor/bin/phpunit` runs feature tests against a real MariaDB database (`respect_test`) that was migrated (not
+seeded) by the dashboard's `php artisan migrate:fresh`, so tests run on the *real* schema, foreign keys included. Each
+test runs inside a transaction that is rolled back. Tests cover auth, visibility, ownership, validation, concurrency
 guards, query-count (N+1) guards, idempotency and the legacy contract.
 
 ```bash

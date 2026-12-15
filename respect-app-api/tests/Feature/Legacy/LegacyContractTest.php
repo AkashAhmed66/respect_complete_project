@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Legacy;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Fixtures;
 use Tests\TestCase;
@@ -10,7 +10,7 @@ use Tests\TestCase;
 /** Pins the JSON the already-installed (pre-v1) app versions rely on. */
 class LegacyContractTest extends TestCase
 {
-    use Fixtures, RefreshDatabase;
+    use DatabaseTransactions, Fixtures;
 
     public function test_routes_carry_deprecation_headers(): void
     {

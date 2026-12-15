@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Api;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Fixtures;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
 {
-    use Fixtures, RefreshDatabase;
+    use DatabaseTransactions, Fixtures;
 
     public function test_login_with_email_returns_token_and_user(): void
     {

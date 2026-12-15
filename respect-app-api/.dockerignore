@@ -11,4 +11,3 @@ storage/framework/views/*
 tests
 docs
 *.sql
-!database/schema/*.sql
