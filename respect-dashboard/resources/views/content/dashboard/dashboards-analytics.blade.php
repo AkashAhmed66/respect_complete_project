@@ -24,13 +24,6 @@
 ])
 @endsection
 
-@section('page-style')
-@vite([
-  'resources/assets/vendor/scss/pages/cards-statistics.scss',
-  'resources/assets/vendor/scss/pages/cards-analytics.scss'
-])
-@endsection
-
 @section('vendor-script')
 @vite([
   'resources/assets/vendor/libs/apex-charts/apexcharts.js'
@@ -42,7 +35,7 @@
   window.dashboardData = @json($stats, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
   window.dashboardOptions = @json(['showGrievances' => $showGrievances], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 </script>
-@vite(['resources/assets/js/dashboards-analytics.js', 'resources/assets/js/dashboard-overview.js'])
+@vite(['resources/assets/js/dashboard-overview.js'])
 @endsection
 
 @section('content')
@@ -118,7 +111,17 @@
     </div>
   </div>
 
-  <!-- Grievances -->
+  {{-- One card per kind (notice, tip, quiz, grievances, training, survey), straight after the counters. --}}
+  @include('content.dashboard._chart-card', ['title' => 'Notice', 'id' => 'chart-notice', 'href' => route('notice-management'), 'can' => 'notices.view'])
+  @include('content.dashboard._chart-card', ['title' => 'Tips', 'id' => 'chart-tips', 'href' => route('tips-management'), 'can' => 'tips.view'])
+  @include('content.dashboard._chart-card', ['title' => 'Quiz & learn', 'id' => 'chart-quiz', 'href' => route('survey-management'), 'can' => 'quizzes.view'])
+  @if ($showGrievances)
+    @include('content.dashboard._chart-card', ['title' => 'Grievances', 'id' => 'chart-grievances', 'href' => route('ticket-management'), 'can' => 'grievances.view'])
+  @endif
+  @include('content.dashboard._chart-card', ['title' => 'Training', 'id' => 'chart-training', 'href' => route('training-management'), 'can' => 'trainings.view'])
+  @include('content.dashboard._chart-card', ['title' => 'Survey', 'id' => 'chart-survey', 'href' => route('happiness-management'), 'can' => 'surveys.view'])
+
+  <!-- Trends and workforce -->
   @if ($showGrievances)
     <div class="col-xl-8">
       <div class="card h-100">
@@ -129,40 +132,8 @@
         <div class="card-body pt-0"><div id="chart-trend" class="rx-chart"></div></div>
       </div>
     </div>
-    <div class="col-xl-4">
-      <div class="card h-100">
-        <div class="card-header">
-          <h5 class="mb-1">Grievance status</h5>
-          <p class="mb-0 text-body-secondary small">All grievances raised so far</p>
-        </div>
-        <div class="card-body pt-0"><div id="chart-status" class="rx-chart"></div></div>
-      </div>
-    </div>
   @endif
-
-  <!-- Engagement / factories, workforce -->
-  @if ($platform)
-    <div class="col-xl-8">
-      <div class="card h-100">
-        <div class="card-header">
-          <h5 class="mb-1">Factories at a glance</h5>
-          <p class="mb-0 text-body-secondary small">Workers and open grievances, largest factories first</p>
-        </div>
-        <div class="card-body pt-0"><div id="chart-factories" class="rx-chart"></div></div>
-      </div>
-    </div>
-  @else
-    <div class="col-xl-7">
-      <div class="card h-100">
-        <div class="card-header">
-          <h5 class="mb-1">Engagement with the latest content</h5>
-          <p class="mb-0 text-body-secondary small">Share of workers who opened the most recent item of each kind</p>
-        </div>
-        <div class="card-body pt-0"><div id="chart-engagement" class="rx-chart"></div></div>
-      </div>
-    </div>
-  @endif
-  <div class="col-xl-{{ $platform ? 4 : 5 }}">
+  <div class="col-xl-{{ $showGrievances ? 4 : 12 }}">
     <div class="card h-100">
       <div class="card-header">
         <h5 class="mb-1">Workforce</h5>
@@ -171,6 +142,18 @@
       <div class="card-body pt-0"><div id="chart-gender" class="rx-chart"></div></div>
     </div>
   </div>
+
+  @if ($platform)
+    <div class="col-12">
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-1">Factories at a glance</h5>
+          <p class="mb-0 text-body-secondary small">Workers and open grievances, largest factories first</p>
+        </div>
+        <div class="card-body pt-0"><div id="chart-factories" class="rx-chart"></div></div>
+      </div>
+    </div>
+  @endif
 
   <!-- Content, topics -->
   <div class="col-xl-{{ $showGrievances ? 6 : 12 }}">
@@ -193,22 +176,6 @@
       </div>
     </div>
   @endif
-
-
-  <!-- Latest content and participation (the dashboard's original charts) -->
-  <div class="col-12">
-    <h5 class="mb-0 mt-2">Latest content and participation</h5>
-    <p class="mb-0 text-body-secondary small">How workers responded to the most recent notice, tip, training, quiz and survey</p>
-  </div>
-  @include('content.dashboard._chart-card', ['title' => 'Gender Equality', 'id' => 'sessions'])
-  @include('content.dashboard._chart-card', ['title' => 'Notice', 'id' => 'overviewChartAnouncement', 'href' => route('notice-management'), 'can' => 'notices.view'])
-  @include('content.dashboard._chart-card', ['title' => 'Tips', 'id' => 'overviewChartTips', 'href' => route('tips-management'), 'can' => 'tips.view'])
-  @include('content.dashboard._chart-card', ['title' => 'Quiz & learn', 'id' => 'overviewChartQuiz', 'href' => route('survey-management'), 'can' => 'quizzes.view'])
-  @if ($showGrievances)
-    @include('content.dashboard._chart-card', ['title' => 'Grievances', 'id' => 'salesCountryChartGrievances', 'href' => route('ticket-management'), 'can' => 'grievances.view'])
-  @endif
-  @include('content.dashboard._chart-card', ['title' => 'Training', 'id' => 'salesCountryChartTraining', 'href' => route('training-management'), 'can' => 'trainings.view'])
-  @include('content.dashboard._chart-card', ['title' => 'Survey', 'id' => 'overviewChartSatisfactory', 'href' => route('happiness-management'), 'can' => 'surveys.view'])
 
 </div>
 @endsection

@@ -99,4 +99,22 @@ class DashboardStatsTest extends TestCase
         $this->assertSame(0, array_sum($stats['trend']['opened']));
         $this->actingAs($this->factoryAdmin)->get('/dashboard/analytics')->assertOk()->assertDontSee('chart-trend')->assertDontSee('Open grievances');
     }
+
+    public function test_the_engagement_cards_follow_the_counters_and_there_are_no_duplicate_charts(): void
+    {
+        $html = $this->actingAs($this->factoryAdmin)->get('/dashboard/analytics')->assertOk()->getContent();
+
+        // One card per kind, straight after the counters and before the trend.
+        $order = array_map(fn ($id) => strpos($html, 'id="'.$id.'"'), ['chart-notice', 'chart-tips', 'chart-quiz', 'chart-grievances', 'chart-training', 'chart-survey', 'chart-trend']);
+        $this->assertNotContains(false, $order);
+        $sorted = $order;
+        sort($sorted);
+        $this->assertSame($sorted, $order);
+        $this->assertGreaterThan(strpos($html, 'Resolution rate') ?: strpos($html, 'Open grievances'), $order[0]);
+
+        // The charts that repeated these (and the removed ones) are gone.
+        foreach (['Gender Equality', 'Grievance status', 'chart-status', 'chart-engagement', 'Latest content and participation'] as $gone) {
+            $this->assertStringNotContainsString($gone, $html);
+        }
+    }
 }

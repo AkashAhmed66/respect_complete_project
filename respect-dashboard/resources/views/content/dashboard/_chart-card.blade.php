@@ -11,7 +11,7 @@
       </h5>
     </div>
     <div class="card-body">
-      <div id="{{ $id }}"></div>
+      <div id="{{ $id }}" class="rx-chart-slot"></div>
     </div>
   </div>
 </div>

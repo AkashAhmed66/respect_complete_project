@@ -22,6 +22,14 @@
     muted: theme.textMuted,
     border: theme.borderColor
   };
+  // A lighter partner for each colour, used as the far end of a gradient.
+  const light = {
+    [color.primary]: '#9ea3ff',
+    [color.info]: '#7fe3ff',
+    [color.warning]: '#ffd37a',
+    [color.danger]: '#ff9a9a',
+    [color.success]: '#b4f27a'
+  };
 
   /** Chart text that came from users (topics, factory names) is escaped: Apex writes some of it as HTML. */
   const esc = value =>
@@ -72,9 +80,103 @@
   }
 
   const workers = data.user_count;
+  const donutSlices = { show: true, width: 3, colors: [dark ? theme.cardColor : '#fff'] };
 
-  // Grievances raised and resolved per month.
+  /** Donut with the total in the middle. */
+  function donut(id, { labels, series, colors, totalLabel, total }, hasData, emptyMessage) {
+    draw(
+      id,
+      () => ({
+        ...base('donut', 280),
+        series,
+        labels,
+        colors,
+        stroke: donutSlices,
+        plotOptions: {
+          pie: {
+            donut: {
+              size: '74%',
+              labels: {
+                show: true,
+                name: { offsetY: 18, color: color.muted },
+                value: { offsetY: -14, fontSize: '28px', fontWeight: 600, color: color.heading, formatter: value => whole(value) },
+                total: { show: true, label: totalLabel, color: color.muted, formatter: () => whole(total) }
+              }
+            }
+          }
+        },
+        legend: { ...base().legend, position: 'bottom' }
+      }),
+      hasData,
+      emptyMessage
+    );
+  }
+
+  /**
+   * One engagement card: a gradient ring with the share in the middle, and a line saying how many workers it is
+   * and which item it refers to.
+   */
+  function gauge({ id, seen, tone, verb, noun, latest }) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!latest) {
+      emptyState(el, 'No ' + noun + ' published yet');
+      return;
+    }
+    const value = pct(seen, workers);
+    const chart = document.createElement('div');
+    const meta = document.createElement('div');
+    meta.className = 'rx-gauge-meta';
+    const count = document.createElement('strong');
+    count.textContent = whole(seen) + ' of ' + whole(workers) + ' workers ' + verb;
+    const title = document.createElement('span');
+    title.textContent = latest;
+    meta.append(count, title);
+    el.replaceChildren(chart, meta);
+
+    new ApexCharts(chart, {
+      ...base('radialBar', 250),
+      series: [value],
+      labels: [verb.charAt(0).toUpperCase() + verb.slice(1)],
+      colors: [tone],
+      fill: { type: 'gradient', gradient: { shade: 'light', type: 'horizontal', gradientToColors: [light[tone]], stops: [0, 100] } },
+      stroke: { lineCap: 'round' },
+      plotOptions: {
+        radialBar: {
+          hollow: { size: '64%' },
+          track: { background: color.border, opacity: 0.45, strokeWidth: '100%' },
+          dataLabels: {
+            name: { offsetY: 24, fontSize: '13px', color: color.muted },
+            value: { offsetY: -14, fontSize: '32px', fontWeight: 600, color: color.heading, formatter: v => v + '%' }
+          }
+        }
+      }
+    }).render();
+  }
+
+  const latest = data.latest || {};
+  gauge({ id: 'chart-notice', seen: data.notice_seen, tone: color.primary, verb: 'read', noun: 'notice', latest: latest.notice });
+  gauge({ id: 'chart-tips', seen: data.tips_seen, tone: color.info, verb: 'learnt', noun: 'tip', latest: latest.tips });
+  gauge({ id: 'chart-quiz', seen: data.survey_seen, tone: color.warning, verb: 'took it', noun: 'quiz', latest: latest.quiz });
+  gauge({ id: 'chart-training', seen: data.training_seen, tone: color.danger, verb: 'attended', noun: 'training', latest: latest.training });
+  gauge({ id: 'chart-survey', seen: data.happy_seen, tone: color.success, verb: 'answered', noun: 'survey', latest: latest.survey });
+
   if (options.showGrievances) {
+    // Resolved versus still open.
+    donut(
+      'chart-grievances',
+      {
+        labels: ['Resolved', 'Open'],
+        series: [data.resolved_ticket, data.open_ticket],
+        colors: [color.success, color.warning],
+        totalLabel: 'Grievances',
+        total: data.ticket_count
+      },
+      data.ticket_count > 0,
+      'No grievances raised yet'
+    );
+
+    // Grievances raised and resolved per month.
     const t = data.trend;
     draw(
       'chart-trend',
@@ -95,34 +197,6 @@
       }),
       sum(t.opened) + sum(t.resolved) > 0,
       'No grievances in the last 6 months'
-    );
-
-    // Resolved versus still open, with the total in the middle.
-    draw(
-      'chart-status',
-      () => ({
-        ...base('donut', 320),
-        series: [data.resolved_ticket, data.open_ticket],
-        labels: ['Resolved', 'Open'],
-        colors: [color.success, color.warning],
-        stroke: { show: true, width: 3, colors: [dark ? theme.cardColor : '#fff'] },
-        plotOptions: {
-          pie: {
-            donut: {
-              size: '74%',
-              labels: {
-                show: true,
-                name: { offsetY: 18, color: color.muted },
-                value: { offsetY: -14, fontSize: '28px', fontWeight: 600, color: color.heading, formatter: value => whole(value) },
-                total: { show: true, label: 'Grievances', color: color.muted, formatter: () => whole(data.ticket_count) }
-              }
-            }
-          }
-        },
-        legend: { ...base().legend, position: 'bottom' }
-      }),
-      data.ticket_count > 0,
-      'No grievances raised yet'
     );
 
     // Most common topics.
@@ -146,85 +220,22 @@
     );
   }
 
-  // Share of workers who opened the latest item of each kind: concentric rings, average in the middle.
-  const rings = [
-    ['Notice', data.notice_seen, color.primary],
-    ['Tips', data.tips_seen, color.info],
-    ['Training', data.training_seen, color.warning],
-    ['Quiz', data.survey_seen, color.danger],
-    ['Survey', data.happy_seen, color.success]
-  ];
-  const ringValues = rings.map(([, seen]) => pct(seen, workers));
-  draw(
-    'chart-engagement',
-    () => ({
-      ...base('radialBar', 340),
-      series: ringValues,
-      labels: rings.map(([name]) => name),
-      colors: rings.map(([, , tone]) => tone),
-      plotOptions: {
-        radialBar: {
-          offsetY: 0,
-          startAngle: -140,
-          endAngle: 140,
-          hollow: { size: '30%' },
-          track: { background: color.border, opacity: 0.35, margin: 6 },
-          dataLabels: {
-            name: { fontSize: '14px', color: color.muted, offsetY: 22 },
-            value: { fontSize: '30px', fontWeight: 600, color: color.heading, offsetY: -14, formatter: value => value + '%' },
-            total: {
-              show: true,
-              label: 'Average',
-              color: color.muted,
-              formatter: () => Math.round(sum(ringValues) / ringValues.length) + '%'
-            }
-          }
-        }
-      },
-      stroke: { lineCap: 'round' },
-      legend: {
-        ...base().legend,
-        show: true,
-        position: 'right',
-        horizontalAlign: 'center',
-        formatter: (name, opts) => name + ' · ' + ringValues[opts.seriesIndex] + '%'
-      },
-      responsive: [{ breakpoint: 576, options: { legend: { position: 'bottom' } } }]
-    }),
-    workers > 0 && rings.some(([, seen]) => seen > 0),
-    'Engagement appears once workers open the latest notice, tip, training, quiz or survey'
-  );
-
-  // Workers by gender.
+  // Workers by gender. All three are always listed so a gap is visible too.
   const genders = [
     ['Men', data.male, color.primary],
     ['Women', data.female, color.danger],
-    ['Other / not set', data.other, color.warning]
-  ].filter(([, count]) => count > 0);
-  draw(
+    ['Other', data.other, color.warning]
+  ];
+  donut(
     'chart-gender',
-    () => ({
-      ...base('donut', 320),
-      series: genders.map(([, count]) => count),
+    {
       labels: genders.map(([name]) => name),
+      series: genders.map(([, count]) => count),
       colors: genders.map(([, , tone]) => tone),
-      stroke: { show: true, width: 3, colors: [dark ? theme.cardColor : '#fff'] },
-      plotOptions: {
-        pie: {
-          donut: {
-            size: '74%',
-            labels: {
-              show: true,
-              name: { offsetY: 18, color: color.muted },
-              value: { offsetY: -14, fontSize: '28px', fontWeight: 600, color: color.heading, formatter: value => whole(value) },
-              total: { show: true, label: 'Workers', color: color.muted, formatter: () => whole(workers) }
-            }
-          }
-        }
-      },
-      legend: { ...base().legend, position: 'bottom' }
-    }),
-    genders.length > 0,
+      totalLabel: 'Workers',
+      total: workers
+    },
+    sum(genders.map(([, count]) => count)) > 0,
     'No workers added yet'
   );
 
@@ -257,7 +268,7 @@
         { name: 'Open grievances', data: factories.map(factory => factory.open) }
       ],
       colors: [color.primary, color.warning],
-      plotOptions: { bar: { borderRadius: 8, borderRadiusApplication: 'end', columnWidth: '52%' } },
+      plotOptions: { bar: { borderRadius: 8, borderRadiusApplication: 'end', columnWidth: '40%' } },
       stroke: { show: true, width: 4, colors: ['transparent'] },
       xaxis: { categories: factories.map(factory => esc(factory.name)), axisBorder: { show: false }, axisTicks: { show: false } },
       yaxis: { min: 0, forceNiceScale: true, decimalsInFloat: 0, labels: { formatter: value => Math.round(value) } },
