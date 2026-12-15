@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Collection;
  *  - 0                 the platform-wide view (sees every factory's content;
  *                      content published here goes to every factory);
  *  - null              no factory selected (brands before choosing one).
- * `users.is_choosing_factory` marks users currently on the factory chooser.
+ * A user whose `factory_id` is null has not picked a factory yet and is sent to the chooser.
  *
  * Which factories a user may enter is decided by permissions:
  * `factories.access-all`, `factories.access-assigned` (users.factories), or
@@ -141,8 +141,9 @@ class FactoryContext
             return false;
         }
 
-        // Brands without a selected factory always land on the chooser.
-        return (bool) $user->is_choosing_factory || ($user->factory_id === null && ! $this->canAccessAll($user));
+        // Only a user who has not picked a factory yet is held on the chooser. Opening it from the Switch button
+        // changes nothing, so the dashboard always comes back to the factory they were working in.
+        return $user->factory_id === null;
     }
 
     /**
@@ -179,18 +180,6 @@ class FactoryContext
         abort_unless($this->canAccess($factoryId), 403);
 
         $this->persist(['factory_id' => $factoryId, 'is_choosing_factory' => false]);
-    }
-
-    public function showChooser(): void
-    {
-        $user = $this->user();
-        abort_unless($this->canSwitchFactories($user), 403);
-
-        // Users with access to every factory keep the platform view behind the chooser.
-        $this->persist([
-            'factory_id' => $this->canAccessAll($user) ? self::PLATFORM : null,
-            'is_choosing_factory' => true,
-        ]);
     }
 
     public function enterPlatform(): void

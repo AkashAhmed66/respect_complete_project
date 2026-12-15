@@ -52,7 +52,7 @@ $navbarDetached = ($navbarDetached ?? '');
               <i class="ri-building-2-line ri-20px text-body-secondary" aria-hidden="true"></i>
               <span class="fw-medium text-heading text-truncate">{{ $navContext->factory()?->name ?? ($navContext->isPlatform() ? 'All Factories' : 'No factory selected') }}</span>
               @if ($navContext->canSwitchFactories())
-                <a href="{{ route('factory-brand-management') }}" class="btn btn-sm btn-text-primary ms-1 d-none d-sm-inline-flex">Switch</a>
+                <a href="{{ route('choose-factory') }}" class="btn btn-sm btn-text-primary ms-1 d-none d-sm-inline-flex">Switch</a>
               @endif
               @if (! $navContext->isPlatform() && $navContext->canAccessAll())
                 <a href="{{ route('super.admin') }}" class="btn btn-sm btn-label-primary ms-1 d-none d-sm-inline-flex">
@@ -133,7 +133,7 @@ $navbarDetached = ($navbarDetached ?? '');
               @endif
               @if ($navContext->canSwitchFactories())
                 <li>
-                  <a class="dropdown-item" href="{{ route('factory-brand-management') }}">
+                  <a class="dropdown-item" href="{{ route('choose-factory') }}">
                     <i class="ri-swap-line ri-22px me-3"></i><span class="align-middle">Switch factory</span>
                   </a>
                 </li>

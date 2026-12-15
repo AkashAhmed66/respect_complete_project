@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
 
-/** The tutorial videos in public/videos, shown inside the dashboard layout. */
+/**
+ * The tutorial videos in public/videos. Public: signed-in dashboard users see it inside the dashboard layout,
+ * everyone else gets a standalone page branded for the portal.
+ */
 class TutorialController extends Controller
 {
     public function __invoke(): View
@@ -26,6 +29,8 @@ class TutorialController extends Controller
                 'url' => asset('videos/'.rawurlencode($file->getFilename())),
             ]);
 
-        return view('content.tutorial.index', ['lessons' => $lessons]);
+        $inDashboard = auth()->user()?->can('dashboard.access');
+
+        return view($inDashboard ? 'content.tutorial.index' : 'content.tutorial.public', ['lessons' => $lessons]);
     }
 }

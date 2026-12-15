@@ -43,6 +43,9 @@ use Illuminate\Support\Facades\Route;
 // page here) gives the dashboard a single address, so the sidebar's "Dashboard" item is marked active.
 Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard-analytics' : 'login'));
 
+// Public: signed-in users see it inside the dashboard, visitors get a standalone branded page.
+Route::get('/tutorial', TutorialController::class)->name('tutorial');
+
 Route::middleware(['auth', 'dashboard'])->group(function () {
 
     // Home: analytics, or the factory chooser while picking a factory.
@@ -52,9 +55,8 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     });
 
     // Switching factory (super admins, group admins, brands).
-    Route::get('/factory-brand-management', [FactorySwitchController::class, 'chooser'])->name('factory-brand-management');
+    Route::get('/choose-factory', [FactorySwitchController::class, 'chooser'])->name('choose-factory');
     Route::get('/brand-factory/{factory}', [FactorySwitchController::class, 'enter'])->name('brand.setFactoryId');
-    Route::get('/factory-back', [FactorySwitchController::class, 'back'])->name('factory-back');
     Route::get('/super-admin', [FactorySwitchController::class, 'platform'])->name('super.admin');
 
     // The signed-in user's own account.
@@ -205,7 +207,6 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     Route::delete('/ticket-list/{id}', [GrievanceController::class, 'destroy'])->middleware(['grievances', 'can:grievances.delete'])->name('ticket-list.destroy');
 
     // Tools.
-    Route::get('/tutorial', TutorialController::class)->name('tutorial');
     Route::get('/qr-code', QrCodeController::class)->middleware('can:qr-code.view')->name('qr-code');
 
     // Roles & permissions.

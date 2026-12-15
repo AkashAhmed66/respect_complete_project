@@ -48,7 +48,7 @@ $configData = Helper::appClasses();
             </p>
           </div>
           @if ($context->canSwitchFactories())
-            <a href="{{ route('factory-brand-management') }}" class="btn btn-outline-primary flex-shrink-0">
+            <a href="{{ route('choose-factory') }}" class="btn btn-outline-primary flex-shrink-0">
               <i class="ri-swap-line me-1_5"></i>Switch factory
             </a>
           @endif

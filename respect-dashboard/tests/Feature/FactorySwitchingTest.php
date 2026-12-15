@@ -17,14 +17,17 @@ class FactorySwitchingTest extends TestCase
         $this->setUpFixtures();
     }
 
-    public function test_a_brand_without_a_factory_sees_only_its_assigned_factories(): void
+    public function test_a_brand_without_a_factory_is_sent_to_the_chooser_and_sees_only_its_assigned_factories(): void
     {
-        $this->actingAs($this->brand)->get('/dashboard/analytics')
+        $this->actingAs($this->brand)->get('/dashboard/analytics')->assertRedirect(route('choose-factory'));
+
+        $this->actingAs($this->brand)->get('/choose-factory')
             ->assertOk()
             ->assertSee('Choose a factory')
             ->assertSee('Demo Garments Ltd')
             ->assertDontSee('Other Textiles Ltd')
-            ->assertDontSee('Platform overview');
+            ->assertDontSee('Platform overview')
+            ->assertDontSee('Back to dashboard');
     }
 
     public function test_a_brand_enters_an_assigned_factory(): void
@@ -56,22 +59,19 @@ class FactorySwitchingTest extends TestCase
 
     public function test_a_super_admin_sees_every_factory_and_the_platform_view(): void
     {
-        $this->actingAs($this->superAdmin)->get('/factory-brand-management')->assertRedirect();
-
-        $this->actingAs($this->superAdmin->fresh())->get('/dashboard/analytics')
+        $this->actingAs($this->superAdmin)->get('/choose-factory')
             ->assertOk()
             ->assertSee('Platform overview')
             ->assertSee('Demo Garments Ltd')
             ->assertSee('Other Textiles Ltd');
 
-        $this->actingAs($this->superAdmin->fresh())->get('/super-admin')->assertRedirect(route('dashboard-analytics'));
+        $this->actingAs($this->superAdmin)->get('/super-admin')->assertRedirect(route('dashboard-analytics'));
         $this->assertSame(0, (int) $this->superAdmin->fresh()->factory_id);
-        $this->assertFalse($this->superAdmin->fresh()->is_choosing_factory);
     }
 
     public function test_factory_admins_cannot_switch_factories(): void
     {
-        $this->actingAs($this->factoryAdmin)->get('/factory-brand-management')->assertForbidden();
+        $this->actingAs($this->factoryAdmin)->get('/choose-factory')->assertForbidden();
         $this->actingAs($this->factoryAdmin)
             ->get(route('brand.setFactoryId', Crypt::encryptString($this->otherFactory->id)))
             ->assertForbidden();
@@ -89,15 +89,31 @@ class FactorySwitchingTest extends TestCase
         $this->actingAs($this->superAdmin)->get('/')->assertRedirect(route('dashboard-analytics'));
     }
 
-    public function test_back_leaves_the_chooser_for_the_previous_factory(): void
+    public function test_opening_the_chooser_without_picking_changes_nothing(): void
     {
         $this->actingAs($this->superAdmin)->get('/brand-factory/'.Crypt::encryptString($this->factory->id));
-        $this->actingAs($this->superAdmin->fresh())->get('/factory-brand-management');
-        $this->actingAs($this->superAdmin->fresh())->get('/dashboard/analytics')->assertSee('Back to super admin');
 
-        $this->actingAs($this->superAdmin->fresh())->get('/factory-back')->assertRedirect(route('dashboard-analytics'));
+        $this->actingAs($this->superAdmin->fresh())->get('/choose-factory')
+            ->assertOk()
+            ->assertSee('Back to super admin');
         $this->assertSame($this->factory->id, (int) $this->superAdmin->fresh()->factory_id);
-        $this->assertFalse($this->superAdmin->fresh()->is_choosing_factory);
+
+        // The dashboard (sidebar Dashboard, logo) still opens the factory the user was in.
+        $this->actingAs($this->superAdmin->fresh())->get('/dashboard/analytics')
+            ->assertOk()
+            ->assertSee('Demo Garments Ltd')
+            ->assertDontSee('Choose a factory');
+    }
+
+    public function test_a_brand_inside_a_factory_can_open_the_chooser_and_go_back(): void
+    {
+        $this->actingAs($this->brand)->get('/brand-factory/'.Crypt::encryptString($this->factory->id));
+
+        $this->actingAs($this->brand->fresh())->get('/choose-factory')
+            ->assertOk()
+            ->assertSee('Back to dashboard')
+            ->assertSee(route('dashboard-analytics'));
+        $this->actingAs($this->brand->fresh())->get('/dashboard/analytics')->assertOk()->assertDontSee('Choose a factory');
     }
 
     public function test_a_super_admin_inside_a_factory_can_go_back_to_the_super_admin_view(): void
@@ -114,30 +130,32 @@ class FactorySwitchingTest extends TestCase
 
     public function test_the_chooser_and_the_tutorial_use_the_standard_layout_without_a_factories_menu_item(): void
     {
-        $this->actingAs($this->superAdmin)->get('/factory-brand-management');
-
-        $this->actingAs($this->superAdmin->fresh())->get('/dashboard/analytics')
+        $this->actingAs($this->superAdmin)->get('/choose-factory')
             ->assertOk()
             ->assertSee('layout-menu', false)
             ->assertSee('layout-navbar', false)
             ->assertSee('Choose a factory')
             ->assertDontSee('ri-list-check', false);
 
-        $this->actingAs($this->superAdmin->fresh())->get('/tutorial')
+        $this->actingAs($this->superAdmin)->get('/tutorial')
             ->assertOk()
             ->assertSee('layout-menu', false)
             ->assertSee('Tutorial')
             ->assertDontSee('href="'.url('tutorial').'" class="menu-link" target="_blank"', false);
     }
 
-    public function test_the_tutorial_needs_a_sign_in(): void
+    public function test_the_tutorial_is_public_with_its_own_branded_page_for_visitors(): void
     {
-        $this->get('/tutorial')->assertRedirect(route('login'));
+        $this->get('/tutorial')
+            ->assertOk()
+            ->assertSee('How to use the Respect admin portal')
+            ->assertSee(route('login'))
+            ->assertDontSee('layout-menu', false);
     }
 
     public function test_a_brand_choosing_a_factory_sees_no_factory_scoped_menu_items(): void
     {
-        $this->actingAs($this->brand)->get('/dashboard/analytics')
+        $this->actingAs($this->brand)->get('/choose-factory')
             ->assertOk()
             ->assertSee('Choose a factory')
             ->assertDontSee('notice-management', false)

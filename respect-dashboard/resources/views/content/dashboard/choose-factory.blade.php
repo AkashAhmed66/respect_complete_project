@@ -52,7 +52,7 @@
           <i class="ri-arrow-left-line me-1" aria-hidden="true"></i>Back to super admin
         </a>
       @elseif ($canGoBack)
-        <a href="{{ route('factory-back') }}" class="btn btn-label-primary text-nowrap">
+        <a href="{{ route('dashboard-analytics') }}" class="btn btn-label-primary text-nowrap">
           <i class="ri-arrow-left-line me-1" aria-hidden="true"></i>Back to dashboard
         </a>
       @endif

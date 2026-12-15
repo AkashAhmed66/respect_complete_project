@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Organisation\FactorySwitchController;
 use App\Services\Analytics\FactoryStats;
 use App\Support\Tenancy\FactoryContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class AnalyticsController extends Controller
@@ -16,15 +16,11 @@ class AnalyticsController extends Controller
         private readonly FactoryStats $stats,
     ) {}
 
-    /** The dashboard home, or the factory chooser while the user is picking a factory. */
-    public function index(): View
+    /** The dashboard home, or the factory chooser for a user who has not picked a factory yet. */
+    public function index(): View|RedirectResponse
     {
         if ($this->context->isChoosing()) {
-            return view('content.dashboard.choose-factory', [
-                'factories' => $this->context->accessibleFactories(),
-                'canOpenPlatform' => $this->context->canAccessAll(),
-                'canGoBack' => $this->context->canAccessAll() || session()->has(FactorySwitchController::PREVIOUS_FACTORY),
-            ]);
+            return redirect()->route('choose-factory');
         }
 
         return view('content.dashboard.dashboards-analytics', [

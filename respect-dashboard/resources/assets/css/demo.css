@@ -278,3 +278,38 @@
 .rx-lessons .list-group-item.active .rx-lesson-play {
   color: var(--bs-primary);
 }
+
+/* Public tutorial page (signed out). */
+.rx-public-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--bs-paper-bg, var(--bs-body-bg));
+  border-bottom: 1px solid var(--bs-border-color);
+  box-shadow: 0 0.125rem 0.5rem rgba(var(--bs-primary-rgb), 0.06);
+}
+
+.rx-public-main {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 1rem;
+}
+
+.rx-public-note {
+  margin: 2rem 0 0;
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.rx-public-footer {
+  padding: 1.5rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+  text-align: center;
+}
