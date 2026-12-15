@@ -385,3 +385,46 @@ html.dark-style {
     border-bottom: 1px solid var(--bs-border-color);
   }
 }
+
+/*
+ * Floating header (desktop), the same card as the sidebar: same surface, radius and shadow, the same top gap,
+ * and its left and right edges are the content's. The template positions this bar from the old, flush sidebar
+ * edge with auto margins, so it is re-anchored beside the floating card; the page starts below it.
+ */
+@media (min-width: 1200px) {
+  html.layout-menu-fixed.layout-navbar-fixed #layout-navbar.navbar-detached {
+    top: var(--rx-menu-gap);
+    padding: 0 1.5rem;
+    border-radius: var(--bs-border-radius-xl, 1rem);
+    background-color: var(--rx-surface) !important;
+    box-shadow: var(--rx-surface-shadow);
+    backdrop-filter: none;
+  }
+
+  html[dir='ltr'].layout-menu-fixed.layout-navbar-fixed:not(.layout-menu-collapsed) #layout-navbar.navbar-detached {
+    left: calc(16.25rem + var(--rx-menu-gap));
+    width: calc(100% - 3rem - 16.25rem - var(--rx-menu-gap));
+  }
+
+  html[dir='ltr'].layout-menu-fixed.layout-navbar-fixed.layout-menu-collapsed #layout-navbar.navbar-detached {
+    left: calc(5.25rem + var(--rx-menu-gap));
+    width: calc(100% - 3rem - 5.25rem - var(--rx-menu-gap));
+  }
+
+  html[dir='rtl'].layout-menu-fixed.layout-navbar-fixed:not(.layout-menu-collapsed) #layout-navbar.navbar-detached {
+    right: calc(16.25rem + var(--rx-menu-gap));
+    left: 0;
+    width: calc(100% - 3rem - 16.25rem - var(--rx-menu-gap));
+  }
+
+  html[dir='rtl'].layout-menu-fixed.layout-navbar-fixed.layout-menu-collapsed #layout-navbar.navbar-detached {
+    right: calc(5.25rem + var(--rx-menu-gap));
+    left: 0;
+    width: calc(100% - 3rem - 5.25rem - var(--rx-menu-gap));
+  }
+
+  /* Content starts below the card, with a gap below it that matches the gaps between cards. */
+  html.layout-menu-fixed.layout-navbar-fixed .layout-wrapper:not(.layout-without-menu) .layout-page {
+    padding-top: calc(4rem + 2 * var(--rx-menu-gap)) !important;
+  }
+}
