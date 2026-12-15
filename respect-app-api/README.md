@@ -8,15 +8,20 @@ which publishes all content.
 |---|---|
 | [`docs/API.md`](docs/API.md) | The v1 contract: endpoints, JSON shapes, error codes, pagination, idempotency |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Design decisions, scaling & availability, operations, known limits |
-| [`.env.example`](.env.example) | Every setting, with production defaults |
+| [`.env.example`](.env.example) | Every setting: local (XAMPP) values, with the production value in each `# Production:` comment |
 
 ## Run locally (XAMPP)
 
 ```powershell
 composer install
-copy .env.example .env      # then set DB_*, APP_KEY (php artisan key:generate), CACHE_STORE=database, LOG_CHANNEL=single
+copy .env.example .env      # ready for XAMPP (root user, `respect` database, no Redis)
+php artisan key:generate
 php artisan serve --host=0.0.0.0 --port=8000
 ```
+
+`IMAGE_DISK_PATH` / `IMAGE_BASE_URL` point at the dashboard's `public/images` so uploads are shared; adjust the
+path if the project lives somewhere other than `C:\projects\test\worker`. For production, follow the
+`# Production:` comments (Redis cache and queue, a dedicated database user, `APP_DEBUG=false`, JSON logs).
 
 **This repo has no migrations or seeders.** The database schema and demo data are owned by the admin dashboard:
 run `php artisan migrate:fresh --seed` in `../respect-dashboard` (see `CREDENTIALS.md` at the repo root).

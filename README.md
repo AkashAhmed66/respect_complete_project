@@ -126,23 +126,15 @@ copy .env.example .env
 php artisan key:generate
 ```
 
-`.env.example` holds production defaults (Redis, a `respect` database user). For local development, edit these
-lines in `respect-app-api/.env`:
+`.env.example` is set up for this machine (XAMPP `root` user, `respect` database, database cache and queue, no
+Redis), so the copied `.env` works as it is. Each line that differs in production says so in a `# Production:`
+comment. The lines you are most likely to change:
 
 ```dotenv
-APP_URL=http://localhost:8000
-
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=respect
 DB_USERNAME=root
 DB_PASSWORD=
 
-CACHE_STORE=database
-QUEUE_CONNECTION=database
-LOG_CHANNEL=single
-
-# Share uploaded images with the dashboard (recommended, see below)
+# Share uploaded images with the dashboard (see below). Adjust the path if the project is not in C:\projects\test\worker.
 IMAGE_DISK_PATH=C:/projects/test/worker/respect-dashboard/public/images
 IMAGE_BASE_URL=http://10.0.2.2:8001/images
 ```
@@ -175,11 +167,12 @@ The API (step 5) must be running.
 ### Android
 
 1. Start an emulator from Android Studio (Device Manager), or plug in a device with USB debugging on.
-2. Install and run:
+2. Install, create the app's settings file, and start Metro:
 
 ```powershell
 cd C:\projects\test\worker\respect
 npm install
+copy .env.example .env
 npx react-native start
 ```
 
@@ -201,23 +194,35 @@ Sign in with phone `01700000003` (or `worker@respect.test`) and password `Worker
 ```bash
 cd respect
 npm install
+cp .env.example .env
 cd ios && pod install && cd ..
 npx react-native run-ios
 ```
 
-### Which API the app calls
+### Which API the app calls (`respect/.env`)
 
-This is set in `respect/src/config/env.ts`:
+The app reads its settings from `respect/.env` (template with explanations: `respect/.env.example`). Leave out
+`/api/v1`; the app adds it.
 
-| Build | API address |
-|---|---|
-| Debug, Android emulator | `http://10.0.2.2:8000/api/v1` (`10.0.2.2` is the PC running the emulator) |
-| Debug, iOS simulator | `http://localhost:8000/api/v1` |
-| Release | The hosted API (`PROD_API_ROOT`) |
+| Setting | Used by | Default |
+|---|---|---|
+| `DEV_API_URL_ANDROID` | Debug builds on the Android emulator (`10.0.2.2` is the PC running it) | `http://10.0.2.2:8000` |
+| `DEV_API_URL_IOS` | Debug builds on the iOS simulator | `http://localhost:8000` |
+| `DEV_API_URL_OVERRIDE` | Debug builds on both platforms, instead of the two above (physical phones) | empty |
+| `DEV_IMAGES_URL` | Images in push notifications, debug builds | `<API address>/images` |
+| `PROD_API_URL` | Release builds (must be `https`) | the hosted API |
+| `PROD_IMAGES_URL` | Images in push notifications, release builds | `<PROD_API_URL>/images` |
+| `API_TIMEOUT_MS` | How long a request may take before the app shows a network error | `20000` |
 
-**Physical Android device:** either run `adb reverse tcp:8000 tcp:8000` and change the Android address in `env.ts`
-to `http://localhost:8000`, or use your PC's LAN IP (for example `http://192.168.1.20:8000`) with the device on
-the same Wi-Fi.
+The values are built into the app, so anyone with the APK can read them: never put passwords or keys in this
+file. A missing or malformed value falls back to the default, and debug builds show a warning naming the line.
+
+**After changing `.env`, restart Metro with `npx react-native start --reset-cache`.** Otherwise the app keeps the
+old values.
+
+**Physical Android device:** either run `adb reverse tcp:8000 tcp:8000` and set
+`DEV_API_URL_OVERRIDE=http://localhost:8000`, or set it to your PC's LAN IP (for example
+`http://192.168.1.20:8000`) with the device on the same Wi-Fi.
 
 ### Push notifications
 
@@ -312,6 +317,8 @@ $env:DB_DATABASE="respect_test"; php artisan migrate:fresh --force; Remove-Item 
 | `Table ... doesn't exist` in the API | Run `php artisan migrate --seed` in **the dashboard**, not the API |
 | Employee cannot sign in to the dashboard | Intended: workers use the mobile app only |
 | App shows "network error" on the emulator | Start the API with `--host=0.0.0.0 --port=8000`; check http://localhost:8000/api/v1/health on the PC |
+| App shows "network error" on a physical phone | Set `DEV_API_URL_OVERRIDE` in `respect/.env` (step 6), then restart Metro with `--reset-cache` |
+| App still calls the old address after editing `respect/.env` | Restart Metro with `npx react-native start --reset-cache`, then reload the app |
 | App images do not load | Set `IMAGE_BASE_URL` / `IMAGE_DISK_PATH` in the API `.env` (step 5) |
 | Metro cannot find files / "unable to resolve module" | Open the project through an upper-case `C:\` path; restart Metro with `npx react-native start --reset-cache` |
 | No deletion-code email | With `MAIL_MAILER=log`, the code is in `respect-dashboard/storage/logs/laravel.log` |

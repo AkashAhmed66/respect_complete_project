@@ -1,30 +1,50 @@
 import { Platform } from 'react-native';
+import {
+  API_TIMEOUT_MS,
+  DEV_API_URL_ANDROID,
+  DEV_API_URL_IOS,
+  DEV_API_URL_OVERRIDE,
+  DEV_IMAGES_URL,
+  PROD_API_URL,
+  PROD_IMAGES_URL,
+} from '@env';
+import { resolveEnv } from './resolveEnv';
 
 /**
- * Environment configuration.
+ * Environment configuration, from `.env` (template: `.env.example`).
  *
- * - Development: the Laravel API runs on the developer machine
- *   (`php artisan serve --host=0.0.0.0 --port=8000`). The Android emulator reaches the host
- *   machine at 10.0.2.2, the iOS simulator at localhost.
- * - Production: the hosted API.
+ * - Debug builds call the Laravel API on the developer machine (DEV_API_URL_*): the Android emulator reaches it
+ *   at 10.0.2.2, the iOS simulator at localhost, a physical phone through DEV_API_URL_OVERRIDE.
+ * - Release builds call the hosted API (PROD_API_URL).
+ *
+ * This is the only module that reads `@env`.
  */
-const DEV_HOST = Platform.select({
-  android: 'http://10.0.2.2:8000',
-  default: 'http://localhost:8000',
-});
+const env = resolveEnv(
+  {
+    DEV_API_URL_ANDROID,
+    DEV_API_URL_IOS,
+    DEV_API_URL_OVERRIDE,
+    DEV_IMAGES_URL,
+    PROD_API_URL,
+    PROD_IMAGES_URL,
+    API_TIMEOUT_MS,
+  },
+  Platform.OS,
+  __DEV__,
+);
 
-const PROD_API_ROOT = 'https://infinitycsr.nbm-intl.com/public';
-
-const ROOT = __DEV__ ? DEV_HOST : PROD_API_ROOT;
+if (__DEV__ && env.problems.length > 0) {
+  console.warn(`Check your .env file:\n- ${env.problems.join('\n- ')}`);
+}
 
 /** All app traffic goes to the versioned, authenticated API. Image URLs arrive absolute. */
-export const API_BASE_URL = `${ROOT}/api/v1`;
+export const API_BASE_URL = env.apiBaseUrl;
 
 /**
  * Only used to resolve the relative image file names inside the dashboard's legacy push payload
  * (see `mapLegacyPushItem`). API v1 responses carry absolute image URLs.
  */
-export const LEGACY_IMAGE_BASE_URL = `${ROOT}/images`;
+export const LEGACY_IMAGE_BASE_URL = env.imageBaseUrl;
 
 /** Request timeout in milliseconds. */
-export const REQUEST_TIMEOUT_MS = 20000;
+export const REQUEST_TIMEOUT_MS = env.timeoutMs;

@@ -27,6 +27,9 @@
         <env name="DB_HOST" value="127.0.0.1"/>
         <env name="DB_USERNAME" value="root"/>
         <env name="DB_PASSWORD" value=""/>
+        <!-- Blank = this app's own public/images, so a developer's .env never leaks into tests or their files. -->
+        <env name="IMAGE_BASE_URL" value=""/>
+        <env name="IMAGE_DISK_PATH" value=""/>
         <env name="LEGACY_API_ENABLED" value="true"/>
         <env name="APP_DEBUG" value="false"/>
         <env name="MAIL_MAILER" value="array"/>

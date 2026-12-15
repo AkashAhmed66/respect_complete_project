@@ -89,12 +89,8 @@ android {
         versionCode 1
         versionName "1.0"
     }
-    // Release signing credentials come from android/keystore.properties (git-ignored), e.g.:
-    //   storeFile=../release.keystore
-    //   storePassword=...
-    //   keyAlias=...
-    //   keyPassword=...
-    // See https://reactnative.dev/docs/signed-apk-android.
+    // Release signing credentials come from android/keystore.properties (git-ignored).
+    // Template: android/keystore.properties.example. See https://reactnative.dev/docs/signed-apk-android.
     def keystoreProperties = new Properties()
     def keystorePropertiesFile = rootProject.file('keystore.properties')
     if (keystorePropertiesFile.exists()) {
