@@ -49,6 +49,23 @@ class HappinessSurveyTest extends ContentTestCase
             ->assertJsonCount(5, 'data.questions.0.options');
     }
 
+    public function test_questions_may_have_up_to_ten_options(): void
+    {
+        $user = $this->makeUser();
+        $labels = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+        $id = $this->makeHappiness([], [['text' => 'Pick one', 'options' => $labels]]);
+        $question = DB::table('happy_questions')->where('happy_id', $id)->value('id');
+
+        $this->getJson("/api/v1/happiness-surveys/$id", $this->bearer($user))->assertOk()
+            ->assertJsonPath('data.questions.0.options', array_map(fn ($label, $i) => ['value' => $i + 1, 'label' => $label], $labels, array_keys($labels)));
+
+        $this->postJson("/api/v1/happiness-surveys/$id/responses", $this->answers([$question], [11]), $this->bearer($user))
+            ->assertStatus(422)->assertJsonValidationErrors('answers.0.option');
+        $this->postJson("/api/v1/happiness-surveys/$id/responses", $this->answers([$question], [10]), $this->bearer($user))
+            ->assertCreated();
+        $this->assertSame(10, (int) DB::table('happiness_responses')->value('answer'));
+    }
+
     public function test_ended_hidden_unless_requested_and_invisible_is_404(): void
     {
         $factory = $this->makeFactory();

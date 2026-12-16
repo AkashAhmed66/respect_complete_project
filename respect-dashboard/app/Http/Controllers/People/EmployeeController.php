@@ -26,7 +26,10 @@ use Maatwebsite\Excel\Validators\ValidationException as ExcelValidationException
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
-/** A factory's employees (they sign in to the mobile app, not the dashboard). */
+/**
+ * A factory's employees (they sign in to the mobile app, not the dashboard). New accounts get
+ * the Employee role, or another app-only role the signed-in user may give (Role::assignableBy()).
+ */
 class EmployeeController extends Controller
 {
     use ManagesFactoryMembers;
@@ -44,6 +47,7 @@ class EmployeeController extends Controller
             'userDuplicates' => 0,
             'factoryId' => $factoryId,
             'departments' => Department::query()->where('factoryId', $factoryId)->get(),
+            'roles' => $this->assignableRoles(dashboard: false),
         ]);
     }
 
@@ -80,9 +84,15 @@ class EmployeeController extends Controller
             'department' => ['nullable', 'string', 'max:100'],
             'section' => ['nullable', 'string', 'max:100'],
             'gender' => ['nullable', 'string', 'max:10'],
+            'role' => ['nullable', 'integer', Rule::in($this->assignableRoles(dashboard: false)->pluck('roleId'))],
         ], $this->duplicateEmailMessage());
 
+        $roleId = $this->roleToSave($existing, $input['role'] ?? null, Role::EMPLOYEE);
+
         $user = $existing ?? $this->newMember(Role::EMPLOYEE, $factoryModel);
+        if ($roleId !== null) {
+            $user->roleId = $roleId;
+        }
         $user->fill([
             'name' => $input['name'],
             'email' => $input['email'],

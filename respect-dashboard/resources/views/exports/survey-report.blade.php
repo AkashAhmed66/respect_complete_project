@@ -1,20 +1,25 @@
+@php
+    // The title spans the widest question (at least five columns, as before).
+    $width = max([5, ...$questions->map(fn ($question) => collect(range(1, \App\Http\Controllers\Content\SurveyQuestionController::MAX_OPTIONS))
+        ->filter(fn ($number) => filled($question->{'option'.$number}))->count())->all()]);
+@endphp
 <table style="border-collapse: collapse; width: 100%;">
     <thead>
         <tr>
-            <th colspan="5" style="font-size: 18px; font-weight: bold; text-align: center; vertical-align: middle; height: 40px;">{{ $survey->title }}</th>
+            <th colspan="{{ $width }}" style="font-size: 18px; font-weight: bold; text-align: center; vertical-align: middle; height: 40px;">{{ $survey->title }}</th>
         </tr>
         <tr>
-            <td colspan="5" style="height: 20px;"></td>
+            <td colspan="{{ $width }}" style="height: 20px;"></td>
         </tr>
     </thead>
     <tbody>
         @foreach($questions as $question)
             @php
-                // Answers store the option number (1-5); empty options are skipped
+                // Answers store the option number (1-10); empty options are skipped
                 // without renumbering the others.
                 $options = [];
                 $counts = [];
-                foreach (range(1, 5) as $number) {
+                foreach (range(1, \App\Http\Controllers\Content\SurveyQuestionController::MAX_OPTIONS) as $number) {
                     if (filled($question->{'option'.$number})) {
                         $options[$number] = $question->{'option'.$number};
                         $counts[$number] = 0;

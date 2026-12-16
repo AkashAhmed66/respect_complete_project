@@ -53,7 +53,7 @@ class TicketService
                     'status' => Ticket::STATUS_OPEN,
                     'user_id' => $user->id,
                     'factory_id' => $user->factory_id,
-                    'anonymus' => (int) ($data['anonymous'] ?? false),
+                    'anonymus' => Ticket::anonymusFor((bool) ($data['anonymous'] ?? false)),
                 ];
                 // Without a file the column keeps its default placeholder, which the resource maps to null.
                 if ($stored !== null) {

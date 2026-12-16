@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Services\Media\ImageStore;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,12 +44,15 @@ class GrievanceController extends Controller
             'total_ticket' => Ticket::query()->where('factory_id', $factoryId)->count(),
             'ticket_resolved' => Ticket::query()->where('factory_id', $factoryId)->where('status', 'closed')->count(),
             'factoryName' => $this->context->factory()?->name,
+            // Filters: the topics in use here, and (platform view only) the factories.
+            'topics' => $this->context->scope(Ticket::query())->whereNotNull('topic')->distinct()->orderBy('topic')->pluck('topic'),
+            'factories' => $this->filtersByFactory() ? $this->context->accessibleFactories() : collect(),
         ]);
     }
 
     public function index(Request $request): JsonResponse
     {
-        $query = $this->context->scope(Ticket::query());
+        $query = $this->filtered($request)->with(['user:id,companyId', 'factory:id,name']);
 
         $timezone = $this->timezone();
 
@@ -117,9 +122,42 @@ class GrievanceController extends Controller
 
     public function export(Request $request): BinaryFileResponse
     {
-        $query = $this->context->scope(Ticket::query());
+        $query = $this->filtered($request)->with('user:id,companyId');
 
         return Excel::download(new GrievanceExport($query, $request->input('search'), $this->timezone()), 'grievances.xlsx');
+    }
+
+    /**
+     * The grievances of the current context narrowed by the list filters: status, topic,
+     * anonymous (yes/no), a date range on the grievance date (in the shown time zone) and,
+     * in the platform view only, a factory.
+     */
+    private function filtered(Request $request): Builder
+    {
+        $filters = $request->validate([
+            'status' => ['nullable', 'in:open,closed'],
+            'topic' => ['nullable', 'string', 'max:255'],
+            'anonymous' => ['nullable', 'in:yes,no'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'factory' => ['nullable', 'integer'],
+        ]);
+        $timezone = $this->timezone();
+        $dayStart = fn (string $date) => CarbonImmutable::createFromFormat('!Y-m-d', $date, $timezone)->utc();
+
+        return $this->context->scope(Ticket::query())
+            ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->where('status', $status))
+            ->when($filters['topic'] ?? null, fn (Builder $q, string $topic) => $q->where('topic', $topic))
+            ->when($filters['anonymous'] ?? null, fn (Builder $q, string $anonymous) => $q->anonymous($anonymous === 'yes'))
+            ->when($filters['date_from'] ?? null, fn (Builder $q, string $date) => $q->where('created_at', '>=', $dayStart($date)))
+            ->when($filters['date_to'] ?? null, fn (Builder $q, string $date) => $q->where('created_at', '<', $dayStart($date)->addDay()))
+            ->when($this->filtersByFactory() ? ($filters['factory'] ?? null) : null, fn (Builder $q, int|string $factory) => $q->where('factory_id', $factory));
+    }
+
+    /** Only the platform view (every factory at once, super admins) filters by factory. */
+    private function filtersByFactory(): bool
+    {
+        return $this->context->isPlatform() && $this->context->canAccessAll();
     }
 
     private function find(int|string $id): Ticket
@@ -167,7 +205,9 @@ class GrievanceController extends Controller
             'chat_history' => $ticket->chat_history,
             'imageUrl' => $ticket->imageUrl,
             'status' => $ticket->status,
-            'anonymous' => (int) $ticket->anonymus === 0 ? 'Y' : 'N',
+            'anonymous' => $ticket->isAnonymous() ? 'Yes' : 'No',
+            'worker_id' => $ticket->workerId(),
+            'factory_name' => $ticket->factory?->name,
             'grievanceDate' => $ticket->created_at?->setTimezone($timezone)->format('Y-m-d H:i:s'),
             'closedDate' => $ticket->status === 'open' ? null : $ticket->updated_at?->setTimezone($timezone)->format('Y-m-d H:i:s'),
             'last' => $ticket->needs_reply ? 1 : 0,

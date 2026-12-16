@@ -86,7 +86,7 @@ class User extends Authenticatable
      */
     public function scopeFactoryMembers(Builder $query): Builder
     {
-        return $query->whereNotIn('roleId', Role::idsWithAnyPermission(['factories.access-all', 'factories.access-assigned']));
+        return $query->whereNotIn('roleId', Role::idsWithAnyPermission(Role::CROSS_FACTORY_PERMISSIONS));
     }
 
     /** Accounts that see the listed factories read-only (brands). */

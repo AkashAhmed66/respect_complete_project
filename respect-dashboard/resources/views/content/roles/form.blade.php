@@ -77,6 +77,12 @@
             </div>
           </div>
         </div>
+        @unless ($locked)
+        <p class="form-text mt-4 mb-0">
+          A role with <strong>Sign in to the dashboard</strong> can be given to a factory's admins; a role without it,
+          to its employees (mobile app only). Roles that enter other factories are offered on neither form.
+        </p>
+        @endunless
       </div>
     </div>
 

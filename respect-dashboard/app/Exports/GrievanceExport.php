@@ -52,7 +52,7 @@ class GrievanceExport extends TitledSheetExport
 
     protected function columns(): array
     {
-        return ['Ticket No', 'Topic', 'Title', 'Details', 'Chat History', 'Status', 'Anonymous', 'Grievance Date', 'Closed Date'];
+        return ['Ticket No', 'Topic', 'Title', 'Details', 'Chat History', 'Status', 'Anonymous', 'Worker ID', 'Grievance Date', 'Closed Date'];
     }
 
     protected function values(mixed $ticket): array
@@ -66,7 +66,8 @@ class GrievanceExport extends TitledSheetExport
             $ticket->details,
             $ticket->chatHistory ?? '-',
             $ticket->status,
-            (int) $ticket->anonymus === 0 ? 'Y' : 'N',
+            $ticket->isAnonymous() ? 'Yes' : 'No',
+            $ticket->workerId() ?? '-',
             $format($ticket->created_at),
             $ticket->status === 'open' ? '-' : ($format($ticket->updated_at) ?? '-'),
         ];

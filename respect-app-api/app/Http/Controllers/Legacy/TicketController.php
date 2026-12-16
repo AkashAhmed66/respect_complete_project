@@ -44,7 +44,8 @@ class TicketController extends Controller
         $user = User::findOrFail($data['user_id']);
         $ticket = $this->tickets->create(
             $user,
-            $data + ['anonymous' => (bool) ($data['anonymus'] ?? false)],
+            // Old clients send `anonymus` = 1 when the worker chose to disclose their identity.
+            $data + ['anonymous' => ! ($data['anonymus'] ?? false)],
             $request->file('image'),
         );
 

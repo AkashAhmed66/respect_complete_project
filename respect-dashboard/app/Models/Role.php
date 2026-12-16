@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 /**
  * A role groups permissions. Users hold exactly one role (`users.roleId`).
@@ -23,6 +24,9 @@ class Role extends Model
     public const EMPLOYEE = 3;
 
     public const BRAND = 4;
+
+    /** Permissions that let a role work across factories (super admins, group admins, brands). */
+    public const CROSS_FACTORY_PERMISSIONS = ['factories.access-all', 'factories.access-assigned'];
 
     protected $primaryKey = 'roleId';
 
@@ -74,6 +78,38 @@ class Role extends Model
     public function scopeDashboardRoles(Builder $query): Builder
     {
         return $query->whereHas('permissions', fn (Builder $q) => $q->where('name', 'dashboard.access'));
+    }
+
+    /**
+     * Whether `$actor` may give this role to someone: users who manage roles may give any role,
+     * everyone else only roles that grant nothing they do not hold themselves.
+     */
+    public function isAssignableBy(User $actor): bool
+    {
+        return $actor->can('roles.manage')
+            || array_diff($this->permissionNames(), $actor->role?->permissionNames() ?? []) === [];
+    }
+
+    /**
+     * Roles `$actor` may give to the people of one factory. Dashboard roles are offered on the
+     * admin form, app-only roles (no `dashboard.access`) on the employee form; roles that work
+     * across factories are never offered there.
+     *
+     * @return Collection<int, Role>
+     */
+    public static function assignableBy(User $actor, bool $dashboard): Collection
+    {
+        return static::query()
+            ->whereNotIn('roleId', static::idsWithAnyPermission(self::CROSS_FACTORY_PERMISSIONS))
+            ->when(
+                $dashboard,
+                fn (Builder $query) => $query->dashboardRoles(),
+                fn (Builder $query) => $query->whereDoesntHave('permissions', fn (Builder $q) => $q->where('name', 'dashboard.access')),
+            )
+            ->orderBy('roleId')
+            ->get()
+            ->filter(fn (Role $role) => $role->isAssignableBy($actor))
+            ->values();
     }
 
     public function getNameAttribute(): string

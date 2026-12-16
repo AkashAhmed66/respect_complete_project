@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Models\HappyQuestion;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** Shape check only; whether the questions/options really belong to the survey is checked against the database. */
@@ -13,7 +14,7 @@ class SubmitAnswersRequest extends FormRequest
             'answers' => ['required', 'array', 'min:1', 'max:200'],
             'answers.*' => ['required', 'array'],
             'answers.*.question_id' => ['required', 'integer', 'min:1', 'distinct'],
-            'answers.*.option' => ['required', 'integer', 'between:1,5'],
+            'answers.*.option' => ['required', 'integer', 'between:1,'.HappyQuestion::MAX_OPTIONS],
         ];
     }
 

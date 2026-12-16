@@ -21,13 +21,53 @@ $(function () {
   const dt_user_table = $('.datatables-users'),
     offCanvasForm = $('#offcanvasAddUser'),
     form = document.getElementById('addNewQuestionForm'),
-    manage = canManage(dt_user_table);
+    manage = canManage(dt_user_table),
+    optionList = $('#option-list'),
+    MAX_OPTIONS = Number(optionList.attr('data-max')) || 10,
+    MIN_OPTIONS = 2,
+    DEFAULT_OPTIONS = 5;
   let dt_user;
 
   setupAjax();
 
   // Plain text cell: escaped, '-' when empty.
   const text = data => (data === null || data === undefined || data === '' ? '-' : escapeHtml(data));
+
+  // Options cell: "1. Very satisfied" ... one per line (keyed by option number).
+  const optionsCell = data => {
+    const entries = Object.entries(data || {});
+    if (!entries.length) return '-';
+    return entries.map(([number, label]) => `<div>${escapeHtml(number)}. ${escapeHtml(label)}</div>`).join('');
+  };
+
+  /** Option rows of the form, numbered in order; `values` are the labels (empty = blank row). */
+  function renderOptions(values) {
+    optionList.empty();
+    values.forEach((value, index) => {
+      const number = index + 1;
+      const row = $('<div class="input-group input-group-merge mb-3 option-row"></div>');
+      const field = $('<div class="form-floating form-floating-outline"></div>');
+      $('<input type="text" class="form-control" maxlength="255">')
+        .attr({ id: `add-option${number}`, name: `option${number}`, placeholder: `Option ${number}` })
+        .val(value ?? '')
+        .appendTo(field);
+      $('<label></label>')
+        .attr('for', `add-option${number}`)
+        .text(number <= MIN_OPTIONS ? `Option ${number} (required)` : `Option ${number}`)
+        .appendTo(field);
+      row.append(field);
+      $('<button type="button" class="btn btn-outline-secondary remove-option"><i class="ri-close-line"></i></button>')
+        .attr({ title: `Remove option ${number}`, 'aria-label': `Remove option ${number}` })
+        .prop('disabled', values.length <= MIN_OPTIONS)
+        .appendTo(row);
+      optionList.append(row);
+    });
+    $('#add-option').prop('disabled', values.length >= MAX_OPTIONS);
+  }
+
+  function currentOptions() {
+    return optionList.find('input').map((i, input) => input.value).get();
+  }
 
   const exportButton = (extend, label, icon) => ({
     extend: extend,
@@ -36,7 +76,7 @@ $(function () {
     text: `<i class="${icon} me-1"></i>${label}`,
     className: 'dropdown-item',
     exportOptions: {
-      columns: [1, 2, 3, 4, 5, 6],
+      columns: [1, 2],
       format: { body: inner => exportCellText(inner) }
     }
   });
@@ -77,11 +117,7 @@ $(function () {
         // columns according to JSON
         { data: 'sl' },
         { data: 'questions' },
-        { data: 'option1' },
-        { data: 'option2' },
-        { data: 'option3' },
-        { data: 'option4' },
-        { data: 'option5' },
+        { data: 'options', orderable: false },
         { data: 'Actions' }
       ],
 
@@ -95,8 +131,12 @@ $(function () {
           render: text
         },
         {
-          targets: [1, 2, 3, 4, 5, 6],
+          targets: 1,
           render: text
+        },
+        {
+          targets: 2,
+          render: optionsCell
         },
         {
           // Actions
@@ -219,11 +259,12 @@ $(function () {
       .done(function (data) {
         $('#data_id').val(data.id);
         $('#add-question').val(data.questions);
-        $('#add-option1').val(data.option1);
-        $('#add-option2').val(data.option2);
-        $('#add-option3').val(data.option3);
-        $('#add-option4').val(data.option4);
-        $('#add-option5').val(data.option5);
+        // Up to the last filled option, keeping any blank one in between so option numbers
+        // (which stored answers refer to) do not move.
+        const values = [];
+        for (let number = 1; number <= MAX_OPTIONS; number++) values.push(data['option' + number] || '');
+        while (values.length > MIN_OPTIONS && values[values.length - 1] === '') values.pop();
+        renderOptions(values);
       })
       .fail(function (xhr) {
         offCanvasForm.offcanvas('hide');
@@ -232,10 +273,26 @@ $(function () {
   });
 
   // changing the title
-  $('.add-new').on('click', function () {
+  $(document).on('click', '.add-new', function () {
     $('#data_id').val(-1); //reseting input field
+    renderOptions(Array(DEFAULT_OPTIONS).fill(''));
     $('#offcanvasAddUserLabel').text('Add Question');
   });
+
+  // Add / remove option rows (the rest renumber, so the saved options have no gaps).
+  $('#add-option').on('click', function () {
+    const values = currentOptions();
+    if (values.length >= MAX_OPTIONS) return;
+    renderOptions([...values, '']);
+    optionList.find('input').last().trigger('focus');
+  });
+  optionList.on('click', '.remove-option', function () {
+    const values = currentOptions();
+    if (values.length <= MIN_OPTIONS) return;
+    values.splice($(this).closest('.option-row').index(), 1);
+    renderOptions(values);
+  });
+  renderOptions(Array(DEFAULT_OPTIONS).fill(''));
 
   // The form only exists for users who may change satisfaction surveys.
   if (form) {
@@ -245,20 +302,6 @@ $(function () {
           validators: {
             notEmpty: {
               message: 'Please enter the question'
-            }
-          }
-        },
-        option1: {
-          validators: {
-            notEmpty: {
-              message: 'Please enter option 1'
-            }
-          }
-        },
-        option2: {
-          validators: {
-            notEmpty: {
-              message: 'Please enter option 2'
             }
           }
         }
@@ -276,6 +319,15 @@ $(function () {
         autoFocus: new FormValidation.plugins.AutoFocus()
       }
     }).on('core.form.valid', function () {
+      // Option rows come and go, so they are checked here rather than by FormValidation.
+      const missing = currentOptions()
+        .slice(0, MIN_OPTIONS)
+        .findIndex(value => value.trim() === '');
+      if (missing !== -1) {
+        notifyError('Not saved', `Please enter option ${missing + 1}.`);
+        optionList.find('input').eq(missing).trigger('focus');
+        return;
+      }
       setBusy(form, true);
       $.ajax({
         data: $(form).serialize(),
@@ -298,8 +350,7 @@ $(function () {
     // clearing form data when offcanvas hidden
     offCanvasForm.on('hidden.bs.offcanvas', function () {
       fv.resetForm(true);
-      // Optional options are not validated, so resetForm leaves them alone.
-      $('#add-option3, #add-option4, #add-option5').val('');
+      renderOptions(Array(DEFAULT_OPTIONS).fill(''));
     });
   }
 });

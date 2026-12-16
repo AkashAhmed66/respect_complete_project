@@ -34,7 +34,7 @@ class HappinessResponseService
             }
 
             $questions = HappyQuestion::query()
-                ->select(['id', 'option1', 'option2', 'option3', 'option4', 'option5'])
+                ->select(['id', ...HappyQuestion::optionColumns()])
                 ->where('happy_id', $surveyId)->orderBy('id')->get();
             $chosen = AnswerSheet::resolve($answers, $questions);
 

@@ -23,7 +23,9 @@ $(function () {
     form = document.getElementById('addNewTicketForm'),
     mayRespond = dtTable.attr('data-can-respond') === '1',
     mayDelete = dtTable.attr('data-can-delete') === '1',
-    factoryName = dtTable.attr('data-factory-name') || '';
+    showFactory = dtTable.attr('data-show-factory') === '1',
+    factoryName = dtTable.attr('data-factory-name') || '',
+    filters = document.getElementById('grievance-filters');
 
   setupAjax();
 
@@ -32,8 +34,9 @@ $(function () {
     if (dtrModal.length) dtrModal.modal('hide');
   }
 
+  // Every column except SL and Actions (and Factory when it is hidden).
   const exportOptions = {
-    columns: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    columns: showFactory ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [1, 3, 4, 5, 6, 7, 8, 9, 10, 11],
     format: { body: inner => exportCellText(inner) }
   };
 
@@ -44,18 +47,28 @@ $(function () {
       processing: true,
       serverSide: true,
       ajax: {
-        url: baseUrl + 'ticket-list'
+        url: baseUrl + 'ticket-list',
+        // The filter bar travels with every request (and with the exports, which reuse it).
+        data: function (data) {
+          if (filters) {
+            new FormData(filters).forEach((value, key) => {
+              if (value !== '') data[key] = value;
+            });
+          }
+        }
       },
       columns: [
         // Titles live here (not in the Blade <thead>) so headers always match the data.
         { data: 'sl', title: 'SL' },
         { data: 'ticket_number', title: 'Ticket No' },
+        { data: 'factory_name', title: 'Factory', orderable: false, searchable: false, visible: showFactory },
         { data: 'topic', title: 'Topic' },
         { data: 'title', title: 'Title' },
         { data: 'details', title: 'Details' },
         { data: 'chat_history', title: 'Chat History', orderable: false, searchable: false },
         { data: 'status', title: 'Status' },
         { data: 'anonymous', title: 'Anonymous' },
+        { data: 'worker_id', title: 'Worker ID', orderable: false, searchable: false },
         { data: 'grievanceDate', title: 'Grievance Date' },
         { data: 'closedDate', title: 'Closed Date' },
         { data: 'action', title: 'Actions', responsivePriority: 1 } // never hidden by Responsive
@@ -80,12 +93,12 @@ $(function () {
           }
         },
         {
-          targets: [2, 3, 4, 6, 7, 8, 9],
+          targets: [2, 3, 4, 5, 7, 8, 9, 10, 11],
           render: data => (data === null || data === undefined || data === '' ? '-' : escapeHtml(data))
         },
         {
           // Chat history: keep line breaks, scroll when long
-          targets: 5,
+          targets: 6,
           render: function (data) {
             return data
               ? `<div style="white-space: pre-wrap; max-height: 8rem; overflow-y: auto; min-width: 16rem;">${escapeHtml(data)}</div>`
@@ -191,6 +204,13 @@ $(function () {
         }
       }
     });
+  }
+
+  // Filters: redraw from the first page whenever one changes.
+  if (filters && dt) {
+    $(filters).on('change', 'select, input', () => dt.draw());
+    $(filters).on('submit', event => event.preventDefault());
+    $(filters).on('reset', () => setTimeout(() => dt.draw(), 0));
   }
 
   // Delete

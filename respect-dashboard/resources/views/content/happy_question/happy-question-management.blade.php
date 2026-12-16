@@ -111,11 +111,7 @@
         <tr>
           <th>SL</th>
           <th>Question</th>
-          <th>Option1</th>
-          <th>Option2</th>
-          <th>Option3</th>
-          <th>Option4</th>
-          <th>Option5</th>
+          <th>Options</th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -138,25 +134,17 @@
           <input type="text" class="form-control" id="add-question" placeholder="How satisfied are you with your work environment?" name="question" />
           <label for="add-question">Question</label>
         </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-option1" class="form-control" placeholder="Very Satisfied" name="option1" />
-          <label for="add-option1">Option1</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-option2" class="form-control" placeholder="Satisfied" name="option2" />
-          <label for="add-option2">Option2</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-option3" name="option3" class="form-control" placeholder="Neutral" />
-          <label for="add-option3">Option3</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-option4" name="option4" class="form-control" placeholder="Dissatisfied" />
-          <label for="add-option4">Option4</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-option5" name="option5" class="form-control" placeholder="Very Dissatisfied" />
-          <label for="add-option5">Option5</label>
+        @php $maxOptions = \App\Http\Controllers\Content\SurveyQuestionController::MAX_OPTIONS; @endphp
+        <!-- Options: five to start with; the script adds and removes rows (2 to {{ $maxOptions }}). -->
+        <div class="mb-5">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0">Options</h6>
+            <small class="text-muted">2 to {{ $maxOptions }}</small>
+          </div>
+          <div id="option-list" data-max="{{ $maxOptions }}"></div>
+          <button type="button" id="add-option" class="btn btn-sm btn-outline-primary">
+            <i class="ri-add-line me-1"></i>Add option
+          </button>
         </div>
         <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
         <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>

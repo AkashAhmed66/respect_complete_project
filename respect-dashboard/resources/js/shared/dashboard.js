@@ -148,3 +148,29 @@ export function exportCellText(inner) {
   div.innerHTML = String(inner);
   return (div.textContent || '').trim();
 }
+
+/**
+ * Role select of the admin and employee forms (only rendered when the signed-in user may give
+ * a role). Selects `roleId`, or `defaultRole` for a new account (the first role offered when
+ * that one is not). A person whose current role is not offered gets "Keep the current role",
+ * which sends no role, so the server leaves it unchanged.
+ */
+export function selectRole(select, roleId, defaultRole, isNew) {
+  if (!select.length) return;
+  select.find('option.keep-role').remove();
+  const value = String(roleId === null || roleId === undefined ? defaultRole : roleId);
+  if (select.find('option').filter((i, option) => option.value === value).length) {
+    select.val(value);
+  } else if (isNew) {
+    select.prop('selectedIndex', 0);
+  } else {
+    select.prepend($('<option value="" class="keep-role"></option>').text('Keep the current role'));
+    select.val('');
+  }
+}
+
+/** Badge with a person's role name, for every role except `hiddenRole` (the page's usual role). */
+export function roleBadge(full, hiddenRole) {
+  if (!full.role_name || String(full.role) === String(hiddenRole)) return '';
+  return ` <span class="badge rounded-pill bg-label-primary ms-1"><span class="visually-hidden">(</span>${escapeHtml(full.role_name)}<span class="visually-hidden">)</span></span>`;
+}

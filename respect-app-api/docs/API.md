@@ -116,7 +116,8 @@ Invisible content is `404`. All images are absolute URLs.
   "question_count": 5, "answered": false }
 // SurveyDetail = SurveySummary + { "questions": [ { "id": 11, "text": "…", "options": [ { "value": 1, "label": "…" }, … ] } ] }
 // HappinessSummary = { "id", "title", "published_at", "ends_at", "image_url", "question_count", "answered" }
-// HappinessDetail  = HappinessSummary + { "questions": [ { "id", "text", "options": [ { "value": 1..5, "label": "…" } ] } ] }
+// HappinessDetail  = HappinessSummary + { "questions": [ { "id", "text", "options": [ { "value": 1..10, "label": "…" } ] } ] }
+//   2 to 10 options per question, in order; a value may be skipped when the dashboard left that option empty.
 ```
 
 ### Surveys (quiz)

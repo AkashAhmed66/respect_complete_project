@@ -16,7 +16,9 @@ import {
   confirmDelete,
   setBusy,
   savedMessage,
-  exportCellText
+  exportCellText,
+  selectRole,
+  roleBadge
 } from './shared/dashboard';
 
 $(function () {
@@ -33,17 +35,6 @@ $(function () {
   function hideResponsiveModal() {
     const dtrModal = $('.dtr-bs-modal.show');
     if (dtrModal.length) dtrModal.modal('hide');
-  }
-
-  /** Role shown next to the name (display only; permissions are checked by the server). */
-  function roleBadge(full) {
-    if (full.role_name) {
-      return ` <span class="badge rounded-pill bg-label-primary ms-1"><span class="visually-hidden">(</span>${escapeHtml(full.role_name)}<span class="visually-hidden">)</span></span>`;
-    }
-    if (String(full.role) === FACTORY_ADMIN) {
-      return ' <i class="ri-user-3-fill text-primary" title="Factory Admin" aria-hidden="true"></i><span class="visually-hidden">(Factory Admin)</span>';
-    }
-    return '';
   }
 
   const exportOptions = {
@@ -108,9 +99,9 @@ $(function () {
       columnDefs: [
         { defaultContent: '-', targets: '_all' },
         {
-          // Name and role
+          // Name and role (display only; permissions are checked by the server)
           targets: 0,
-          render: (data, type, full) => escapeHtml(data) + roleBadge(full)
+          render: (data, type, full) => escapeHtml(data) + roleBadge(full, null)
         },
         {
           targets: [1, 2],
@@ -198,22 +189,6 @@ $(function () {
   // Everything below is the add/edit form, only rendered for users who may manage admins.
   if (!form) return;
 
-  /** Role select (only rendered for users who may manage roles). */
-  function selectRole(roleId) {
-    if (!roleSelect.length) return;
-    roleSelect.find('option.keep-role').remove();
-    const value = roleId === null || roleId === undefined ? FACTORY_ADMIN : String(roleId);
-    if (roleSelect.find('option').filter((i, option) => option.value === value).length) {
-      roleSelect.val(value);
-    } else {
-      // A role that cannot be assigned here (e.g. an employee): send no role, so the server keeps
-      // the current one (or gives a new account the Factory Admin role).
-      const label = $('#user_id').val() > 0 ? 'Keep the current role' : 'Factory Admin (default)';
-      roleSelect.prepend($('<option value="" class="keep-role"></option>').text(label));
-      roleSelect.val('');
-    }
-  }
-
   // Edit
   $(document).on('click', '.edit-record', function () {
     const id = $(this).data('id');
@@ -227,7 +202,7 @@ $(function () {
         $('#add-user-fullname').val(data.name);
         $('#add-user-email').val(data.email);
         $('#add-user-contact').val(data.phone);
-        selectRole(data.roleId);
+        selectRole(roleSelect, data.roleId, FACTORY_ADMIN, false);
       })
       .fail(function (xhr) {
         offCanvasForm.offcanvas('hide');
@@ -239,7 +214,7 @@ $(function () {
   $(document).on('click', '.add-new', function () {
     form.reset();
     $('#user_id').val(-1);
-    selectRole(FACTORY_ADMIN);
+    selectRole(roleSelect, null, FACTORY_ADMIN, true);
     $('#offcanvasAddUserLabel').text('Add Admin');
   });
 
@@ -296,6 +271,6 @@ $(function () {
   // Clear the form when the offcanvas closes
   offCanvasForm.on('hidden.bs.offcanvas', function () {
     fv.resetForm(true);
-    selectRole(FACTORY_ADMIN);
+    selectRole(roleSelect, null, FACTORY_ADMIN, true);
   });
 });

@@ -47,6 +47,9 @@ abstract class QuestionController extends Controller
 
     protected function fillExtra(Model $question, array $input): void {}
 
+    /** Called before an existing question is changed; throw a ValidationException to refuse. */
+    protected function checkUpdate(Model $question, array $input): void {}
+
     protected function row(Model $question): array
     {
         return $question->only(['id', 'questions', ...$this->options()]);
@@ -95,6 +98,9 @@ abstract class QuestionController extends Controller
         $isNew = (int) $input['id'] === -1;
         $class = $this->model();
         $question = $isNew ? new $class : $this->find($input['id']);
+        if (! $isNew) {
+            $this->checkUpdate($question, $input);
+        }
 
         $question->questions = $input['question'];
         foreach ($this->options() as $option) {

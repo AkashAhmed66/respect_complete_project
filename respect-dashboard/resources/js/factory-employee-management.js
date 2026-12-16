@@ -14,7 +14,9 @@ import {
   notifyError,
   confirmDelete,
   setBusy,
-  savedMessage
+  savedMessage,
+  selectRole,
+  roleBadge
 } from './shared/dashboard';
 
 $(function () {
@@ -25,7 +27,8 @@ $(function () {
     mayManage = canManage(dtTable),
     mayExport = dtTable.attr('data-can-export') === '1',
     factoryId = $('#factoryId').val(),
-    FACTORY_ADMIN = '2';
+    roleSelect = $('#add-user-role'),
+    EMPLOYEE = '3';
 
   setupAjax();
 
@@ -106,16 +109,12 @@ $(function () {
           render: data => escapeHtml(data)
         },
         {
-          // Name with initials (and a mark for factory admins: display only)
+          // Name with initials, and the role when it is not Employee (display only)
           targets: 1,
           responsivePriority: 4,
           render: function (data, type, full) {
             const states = ['success', 'danger', 'warning', 'info', 'dark', 'primary', 'secondary'];
             const state = states[Number(full.id || 0) % states.length];
-            const adminMark =
-              String(full.role) === FACTORY_ADMIN
-                ? ' <i class="ri-user-3-fill text-primary ms-1" title="Factory Admin" aria-hidden="true"></i><span class="visually-hidden">(Factory Admin)</span>'
-                : '';
             return (
               '<div class="d-flex justify-content-start align-items-center user-name">' +
               '<div class="avatar-wrapper">' +
@@ -124,7 +123,7 @@ $(function () {
               '</div>' +
               '</div>' +
               `<div class="d-flex flex-column">${escapeHtml(data)}</div>` +
-              adminMark +
+              roleBadge(full, EMPLOYEE) +
               '</div>'
             );
           }
@@ -280,6 +279,7 @@ $(function () {
         $('#add-user-department').val(data.department || '');
         $('#add-user-section').val(data.section);
         $('#add-user-gender').val(data.gender ? String(data.gender).toLowerCase() : '');
+        selectRole(roleSelect, data.roleId, EMPLOYEE, false);
       })
       .fail(function (xhr) {
         offCanvasForm.offcanvas('hide');
@@ -291,6 +291,7 @@ $(function () {
   $(document).on('click', '.add-new', function () {
     form.reset();
     $('#user_id').val(-1);
+    selectRole(roleSelect, null, EMPLOYEE, true);
     $('#offcanvasAddUserLabel').text('Add Employee');
   });
 
@@ -368,5 +369,6 @@ $(function () {
   offCanvasForm.on('hidden.bs.offcanvas', function () {
     fv.resetForm(true);
     form.reset();
+    selectRole(roleSelect, null, EMPLOYEE, true);
   });
 });

@@ -6,9 +6,21 @@
 
 import { escapeHtml, urlPart, notifyError } from './shared/dashboard';
 
-// Colour per option number (1 = best ... 5 = worst on the standard question set).
-const OPTION_COLORS = ['#4CAF50', '#9EE81E', '#FFEB3B', '#FF9800', '#F44336'];
-const OPTION_KEYS = ['option1', 'option2', 'option3', 'option4', 'option5'];
+// Colour per option number (1 = best ... 5 = worst on the standard question set; options 6-10,
+// which a question may add, get neutral colours).
+const OPTION_COLORS = [
+  '#4CAF50',
+  '#9EE81E',
+  '#FFEB3B',
+  '#FF9800',
+  '#F44336',
+  '#2196F3',
+  '#9C27B0',
+  '#00BCD4',
+  '#795548',
+  '#607D8B'
+];
+const OPTION_KEYS = OPTION_COLORS.map((color, index) => 'option' + (index + 1));
 
 (function () {
   const headingColor = isDarkStyle ? config.colors_dark.headingColor : config.colors.headingColor;
@@ -68,7 +80,7 @@ const OPTION_KEYS = ['option1', 'option2', 'option3', 'option4', 'option5'];
 
         // Answers are 1-based option numbers (answer 3 = option3). Count by option number
         // so an empty option in the middle does not shift the others.
-        const countsByOption = [0, 0, 0, 0, 0];
+        const countsByOption = OPTION_KEYS.map(() => 0);
         responses.forEach(response => {
           if (Number(response.question_id) !== Number(question.id)) return;
           const answer = Number(response.answer);

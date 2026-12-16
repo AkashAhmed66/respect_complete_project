@@ -187,6 +187,16 @@
           </select>
           <label for="add-user-gender">Gender</label>
         </div>
+        @if ($roles->isNotEmpty())
+        <div class="form-floating form-floating-outline mb-5">
+          <select id="add-user-role" class="form-select" name="role">
+            @foreach ($roles as $role)
+            <option value="{{ $role->roleId }}" @selected((int) $role->roleId === \App\Models\Role::EMPLOYEE)>{{ $role->name }}</option>
+            @endforeach
+          </select>
+          <label for="add-user-role">Role</label>
+        </div>
+        @endif
         <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
         <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
       </form>
