@@ -232,6 +232,17 @@ describe('mappers: surveys', () => {
     expect(mapHappinessDetail({ ...happy, questions }).questions[0].text).toBe(
       'Q?',
     );
+
+    // A satisfaction question may have up to ten options, a skipped number included.
+    const options = [1, 2, 4, 5, 6, 7, 8, 9, 10].map(value => ({
+      value,
+      label: `Option ${value}`,
+    }));
+    const wide = mapHappinessDetail({
+      ...happy,
+      questions: [{ id: 12, text: 'Food?', options }],
+    });
+    expect(wide.questions[0].options).toEqual(options);
   });
 
   it('maps answers to the wire format and attempt results back', () => {

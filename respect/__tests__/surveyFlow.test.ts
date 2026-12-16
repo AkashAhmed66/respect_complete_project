@@ -1,7 +1,5 @@
 import {
   canAdvance,
-  faceAt,
-  hasFaceScale,
   isLastStep,
   nextStep,
   previousStep,
@@ -33,16 +31,6 @@ describe('canAdvance', () => {
     expect(canAdvance(question(1), { 2: 1 })).toBe(false);
     expect(canAdvance(question(1), { 1: 1 })).toBe(true);
     expect(canAdvance(undefined, { 1: 1 })).toBe(false);
-  });
-});
-
-describe('face scale', () => {
-  it('is used for exactly five options, happiest first', () => {
-    expect(hasFaceScale(5)).toBe(true);
-    expect(hasFaceScale(4)).toBe(false);
-    expect(faceAt(0)?.icon).toBe('emoticon-excited-outline');
-    expect(faceAt(4)?.icon).toBe('emoticon-angry-outline');
-    expect(faceAt(5)).toBeUndefined();
   });
 });
 

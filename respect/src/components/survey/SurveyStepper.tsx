@@ -3,15 +3,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppText, StitchProgress } from '../ui';
 import { ChoiceRows } from './ChoiceRows';
-import { FaceScale } from './FaceScale';
 import { StepBar } from './StepBar';
-import {
-  canAdvance,
-  hasFaceScale,
-  isLastStep,
-  nextStep,
-  previousStep,
-} from './flow';
+import { canAdvance, isLastStep, nextStep, previousStep } from './flow';
 import { colors, spacing } from '../../theme';
 import { haptics } from '../../utils/haptics';
 import type { Question } from '../../types/models';
@@ -72,22 +65,14 @@ export function SurveyStepper({
         <AppText variant="title" align="left" style={styles.question}>
           {question.text}
         </AppText>
-        {hasFaceScale(question.options.length) ? (
-          <FaceScale
-            options={question.options}
-            selected={answers[question.id]}
-            onSelect={handleSelect}
-            disabled={submitting}
-          />
-        ) : (
-          <ChoiceRows
-            options={question.options}
-            selected={answers[question.id]}
-            onSelect={handleSelect}
-            disabled={submitting}
-            accent={accent}
-          />
-        )}
+        {/* Every question, quiz or satisfaction survey, lists its options as text. */}
+        <ChoiceRows
+          options={question.options}
+          selected={answers[question.id]}
+          onSelect={handleSelect}
+          disabled={submitting}
+          accent={accent}
+        />
       </ScrollView>
       <StepBar
         showBack={index > 0}

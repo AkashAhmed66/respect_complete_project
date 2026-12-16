@@ -1,29 +1,4 @@
-import { colors } from '../../theme';
 import type { Question } from '../../types/models';
-
-export interface FaceLook {
-  icon: string;
-  color: string;
-}
-
-/** Most satisfied first (option value 1) to least satisfied last (value 5). */
-const FACES: readonly FaceLook[] = [
-  { icon: 'emoticon-excited-outline', color: colors.success },
-  { icon: 'emoticon-happy-outline', color: colors.success },
-  { icon: 'emoticon-neutral-outline', color: colors.warning },
-  { icon: 'emoticon-sad-outline', color: colors.danger },
-  { icon: 'emoticon-angry-outline', color: colors.danger },
-];
-
-/** The face row only makes sense for exactly five options; anything else uses the list. */
-export function hasFaceScale(optionCount: number): boolean {
-  return optionCount === FACES.length;
-}
-
-/** The face for the option at `index` (in the order the server sent them). */
-export function faceAt(index: number): FaceLook | undefined {
-  return FACES[index];
-}
 
 export function canAdvance(
   question: Question | undefined,
