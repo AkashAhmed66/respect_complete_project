@@ -1,6 +1,7 @@
 import {
   canLeaveStep,
   groupMessagesByDay,
+  jpegName,
   validateDetails,
 } from '../src/components/ticket/ticketLogic';
 import type { TicketMessage } from '../src/types/models';
@@ -54,5 +55,20 @@ describe('wizard step validation', () => {
     expect(canLeaveStep(1, 'Food', '', '')).toBe(true);
     expect(canLeaveStep(2, 'Food', 'a', '')).toBe(false);
     expect(canLeaveStep(2, 'Food', 'a', 'b')).toBe(true);
+  });
+});
+
+describe('jpegName', () => {
+  it('gives the re-encoded photo a .jpg name', () => {
+    expect(jpegName('IMG_2041.HEIC')).toBe('IMG_2041.jpg');
+    expect(jpegName('photo.png')).toBe('photo.jpg');
+    expect(jpegName('evidence_photo.jpg')).toBe('evidence_photo.jpg');
+    expect(jpegName('my photo (1).jpeg')).toBe('my_photo_1.jpg');
+  });
+
+  it('falls back to ticket.jpg when there is no usable name', () => {
+    expect(jpegName(null)).toBe('ticket.jpg');
+    expect(jpegName('')).toBe('ticket.jpg');
+    expect(jpegName('.jpg')).toBe('ticket.jpg');
   });
 });

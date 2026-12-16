@@ -124,6 +124,7 @@
   "ticketAttachedImage": "Attached image",
   "ticketSubmitFailed": "Could not submit your grievance. Please try again.",
   "ticketImagePickFailed": "Could not select the image. Please try again.",
+  "ticketImageRejected": "The photo could not be uploaded. Please choose another photo (JPG or PNG) or send without a photo.",
   "ticketNumber": "Ticket Number: {{number}}",
   "ticketStatusOpen": "Open",
   "ticketStatusClosed": "Closed",

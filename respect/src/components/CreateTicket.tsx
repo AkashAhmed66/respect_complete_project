@@ -17,7 +17,7 @@ import ChooseTopic from './ChooseTopic';
 import { AppText, Button, ScreenBackground, StitchProgress } from './ui';
 import DetailsStep from './ticket/DetailsStep';
 import { compressImage } from './ticket/compressImage';
-import { canLeaveStep, validateDetails } from './ticket/ticketLogic';
+import { canLeaveStep, jpegName, validateDetails } from './ticket/ticketLogic';
 import { useTicketImage } from './ticket/useTicketImage';
 
 type Navigation = NativeStackNavigationProp<
@@ -104,13 +104,14 @@ export default function CreateTicket() {
     setBanner(null);
     setSubmitting(true);
     try {
-      const file = image
-        ? {
-            uri: await compressImage(image.uri),
-            name: image.name,
-            type: 'image/jpeg',
-          }
-        : null;
+      // Kept as plain statements: Hermes mis-evaluates an `await` inside a conditional object
+      // literal (`image ? { uri: await … } : null` came out as the number 0), which silently
+      // dropped the photo and sent the report as JSON without it.
+      let file: { uri: string; name: string; type: string } | null = null;
+      if (image) {
+        const uri = await compressImage(image.uri);
+        file = { uri, name: jpegName(image.name), type: 'image/jpeg' };
+      }
       const input = {
         topic,
         title: cleanTitle,
@@ -134,11 +135,18 @@ export default function CreateTicket() {
         navigation.replace('ticketSubmitSuccess', { number: ticket.number });
       }
     } catch (e) {
-      const { kind } = toApiError(e);
+      const error = toApiError(e);
+      const { kind } = error;
+      // The server refused the photo (wrong type, too large for the web server): say so, rather
+      // than suggesting the form is incomplete.
+      const photoRefused =
+        image !== null && (error.status === 413 || error.errors.image != null);
       if (mounted.current) {
         setBanner(
           t(
-            kind === 'network'
+            photoRefused
+              ? 'ticketImageRejected'
+              : kind === 'network'
               ? 'networkError'
               : kind === 'validation'
               ? 'ticketFormIncomplete'

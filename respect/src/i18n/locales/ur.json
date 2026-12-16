@@ -124,6 +124,7 @@
   "ticketAttachedImage": "منسلک تصویر",
   "ticketSubmitFailed": "آپ کی شکایت جمع نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
   "ticketImagePickFailed": "تصویر منتخب نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
+  "ticketImageRejected": "تصویر اپ لوڈ نہیں ہو سکی۔ براہ کرم کوئی دوسری تصویر (JPG یا PNG) منتخب کریں یا تصویر کے بغیر بھیجیں۔",
   "ticketNumber": "ٹکٹ نمبر: {{number}}",
   "ticketStatusOpen": "کھلا",
   "ticketStatusClosed": "بند",

@@ -124,6 +124,7 @@
   "ticketAttachedImage": "Ảnh đính kèm",
   "ticketSubmitFailed": "Không thể gửi khiếu nại. Vui lòng thử lại.",
   "ticketImagePickFailed": "Không thể chọn ảnh. Vui lòng thử lại.",
+  "ticketImageRejected": "Không thể tải ảnh lên. Vui lòng chọn ảnh khác (JPG hoặc PNG) hoặc gửi mà không có ảnh.",
   "ticketNumber": "Mã phiếu: {{number}}",
   "ticketStatusOpen": "Đang mở",
   "ticketStatusClosed": "Đã đóng",

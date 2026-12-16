@@ -124,6 +124,7 @@
   "ticketAttachedImage": "අමුණා ඇති රූපය",
   "ticketSubmitFailed": "ඔබගේ දුක්ගැනවිල්ල ඉදිරිපත් කළ නොහැකි විය. නැවත උත්සාහ කරන්න.",
   "ticketImagePickFailed": "රූපය තෝරා ගත නොහැකි විය. නැවත උත්සාහ කරන්න.",
+  "ticketImageRejected": "ඡායාරූපය උඩුගත කළ නොහැකි විය. කරුණාකර වෙනත් ඡායාරූපයක් (JPG හෝ PNG) තෝරන්න හෝ ඡායාරූපයක් නොමැතිව යවන්න.",
   "ticketNumber": "ටිකට් අංකය: {{number}}",
   "ticketStatusOpen": "විවෘත",
   "ticketStatusClosed": "වසා ඇත",

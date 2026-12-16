@@ -56,3 +56,15 @@ export function canLeaveStep(
     ? topic !== ''
     : topic !== '' && Object.keys(validateDetails(title, details)).length === 0;
 }
+
+/**
+ * Upload name for a photo that has been re-encoded as JPEG: keeps the picked file's base name but
+ * gives it a `.jpg` extension (a `.png`/`.heic` name would not match the JPEG bytes sent).
+ */
+export function jpegName(name: string | null | undefined): string {
+  const base = (name ?? '')
+    .replace(/\.[^./\\]*$/, '')
+    .replace(/[^A-Za-z0-9._-]+/g, '_')
+    .replace(/^[._]+|_+$/g, '');
+  return `${base || 'ticket'}.jpg`;
+}

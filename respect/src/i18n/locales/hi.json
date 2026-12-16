@@ -124,6 +124,7 @@
   "ticketAttachedImage": "संलग्न छवि",
   "ticketSubmitFailed": "आपकी शिकायत जमा नहीं हो सकी। कृपया पुनः प्रयास करें।",
   "ticketImagePickFailed": "छवि चुनी नहीं जा सकी। कृपया पुनः प्रयास करें।",
+  "ticketImageRejected": "फ़ोटो अपलोड नहीं हो सकी। कृपया कोई दूसरी फ़ोटो (JPG या PNG) चुनें या बिना फ़ोटो के भेजें।",
   "ticketNumber": "टिकट नंबर: {{number}}",
   "ticketStatusOpen": "खुला",
   "ticketStatusClosed": "बंद",

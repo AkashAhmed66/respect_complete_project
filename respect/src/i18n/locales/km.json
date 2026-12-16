@@ -124,6 +124,7 @@
   "ticketAttachedImage": "រូបភាពភ្ជាប់",
   "ticketSubmitFailed": "មិនអាចដាក់បណ្តឹងរបស់អ្នកបានទេ។ សូមព្យាយាមម្តងទៀត។",
   "ticketImagePickFailed": "មិនអាចជ្រើសរើសរូបភាពបានទេ។ សូមព្យាយាមម្តងទៀត។",
+  "ticketImageRejected": "មិនអាចផ្ទុករូបថតឡើងបានទេ។ សូមជ្រើសរើសរូបថតផ្សេង (JPG ឬ PNG) ឬផ្ញើដោយគ្មានរូបថត។",
   "ticketNumber": "លេខសំបុត្រ៖ {{number}}",
   "ticketStatusOpen": "បើក",
   "ticketStatusClosed": "បិទ",

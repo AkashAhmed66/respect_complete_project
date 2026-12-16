@@ -124,6 +124,7 @@
   "ticketAttachedImage": "সংযুক্ত ছবি",
   "ticketSubmitFailed": "আপনার অভিযোগ জমা দেওয়া যায়নি। আবার চেষ্টা করুন।",
   "ticketImagePickFailed": "ছবি নির্বাচন করা যায়নি। আবার চেষ্টা করুন।",
+  "ticketImageRejected": "ছবিটি আপলোড করা যায়নি। অন্য একটি ছবি (JPG বা PNG) বেছে নিন অথবা ছবি ছাড়া পাঠান।",
   "ticketNumber": "টিকেট নম্বর: {{number}}",
   "ticketStatusOpen": "খোলা",
   "ticketStatusClosed": "বন্ধ",

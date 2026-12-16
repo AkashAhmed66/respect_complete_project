@@ -5,7 +5,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../components/Header';
 import Services from '../components/Services';
-import { ReportHero } from '../components/home/ReportHero';
 import { ScreenBackground } from '../components/ui';
 import { spacing } from '../theme';
 import type { HomeStackParamList } from '../navigation/types';
@@ -26,7 +25,6 @@ const Homescreen = () => {
         <Header
           onChangeLanguage={() => navigation.navigate('changeLanguage')}
         />
-        <ReportHero />
         <Services />
       </ScrollView>
     </ScreenBackground>
