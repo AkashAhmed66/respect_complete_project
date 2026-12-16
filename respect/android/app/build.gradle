@@ -83,7 +83,7 @@ android {
 
     namespace "com.newproject"
     defaultConfig {
-        applicationId "com.newproject"
+        applicationId "com.respect.workerapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

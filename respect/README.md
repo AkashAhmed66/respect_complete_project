@@ -104,5 +104,5 @@ The authoritative contract is `../respect-app-api/docs/API.md`. Points the app r
 * Check `PROD_API_URL` (and `PROD_IMAGES_URL`) in `.env` on the machine that builds the release.
 * Copy `android/keystore.properties.example` to `android/keystore.properties` (git-ignored) and fill it in for release
   signing. Without it release builds fall back to the debug key and must not be published.
-* The Android `applicationId` is still `com.newproject`; change it only together with the Firebase registration and
-  Play Store listing.
+* The Android `applicationId` is `com.respect.workerapp`, the published Play Store package; never change it. The Kotlin
+  `namespace` (source package) is still `com.newproject`, which does not affect the installed app.
