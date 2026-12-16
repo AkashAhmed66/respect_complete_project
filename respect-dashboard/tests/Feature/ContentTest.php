@@ -189,4 +189,29 @@ class ContentTest extends TestCase
         $surveyId = DB::table('happiness')->value('id');
         $this->assertGreaterThan(0, DB::table('happy_questions')->where('happy_id', $surveyId)->count());
     }
+
+    public function test_content_saved_without_a_picture_gets_the_default_picture(): void
+    {
+        $admin = $this->actingAs($this->factoryAdmin);
+        $admin->postJson('/notice-list', ['id' => -1, 'title' => 'Fire drill', 'description' => 'At noon', 'author' => 'HR'])->assertOk();
+        $admin->postJson('/happiness-list', ['id' => -1, 'title' => 'Q4', 'description' => 'x'])->assertOk();
+
+        $this->assertSame('notice.jpg', DB::table('notices')->value('imageUrl'));
+        $this->assertSame('happinesss.jpg', DB::table('happiness')->value('imageUrl'));
+    }
+
+    public function test_the_migration_fills_in_missing_pictures_only(): void
+    {
+        $factory = $this->factoryAdmin->factory_id;
+        $notice = ['description' => 'x', 'date' => now(), 'author' => 'HR', 'factory_id' => $factory];
+        $blank = $this->insertRow('notices', ['title' => 'Blank', 'imageUrl' => ''] + $notice);
+        $own = $this->insertRow('notices', ['title' => 'Own', 'imageUrl' => 'own.jpg'] + $notice);
+        $survey = $this->insertRow('happiness', ['title' => 'Q4', 'factory_id' => $factory, 'imageUrl' => null]);
+
+        (require database_path('migrations/2026_12_19_000000_fill_default_content_images.php'))->up();
+
+        $this->assertSame('notice.jpg', DB::table('notices')->where('id', $blank)->value('imageUrl'));
+        $this->assertSame('own.jpg', DB::table('notices')->where('id', $own)->value('imageUrl'));
+        $this->assertSame('happinesss.jpg', DB::table('happiness')->where('id', $survey)->value('imageUrl'));
+    }
 }

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { contentApi } from '../api';
 import { useFeed } from '../hooks/useFeed';
 import { SurveyList } from './survey/SurveyList';
+import { DEFAULT_IMAGES } from './content/defaultImages';
 import { feature } from '../theme';
 import type { SharedContentParamList } from '../navigation/types';
 import type { Happiness } from '../types/models';
@@ -21,6 +22,7 @@ export default function HappySurveys() {
       feed={feed}
       accent={feature.survey}
       fallbackIcon="emoticon-happy-outline"
+      fallbackImage={DEFAULT_IMAGES.happiness}
       emptyIcon="emoticon-happy-outline"
       emptyMessage={t('svNoSurveys')}
       emptyHint={t('svNoSurveysHint')}

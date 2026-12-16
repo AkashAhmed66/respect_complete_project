@@ -13,6 +13,7 @@ import {
 import { ListHeader } from './ListHeader';
 import { colors, spacing } from '../../theme';
 import { formatApiDate } from '../../utils/date';
+import type { ImageRequireSource } from 'react-native';
 import type { FeedStatus } from '../../hooks/useFeed';
 
 interface Item {
@@ -37,6 +38,8 @@ interface Props<T extends Item> {
   feed: Feed<T>;
   accent: string;
   fallbackIcon: string;
+  /** The survey type's default picture, shown when an item has none or it fails to load. */
+  fallbackImage?: ImageRequireSource;
   emptyIcon: string;
   emptyMessage: string;
   emptyHint: string;
@@ -48,6 +51,7 @@ export function SurveyList<T extends Item>({
   feed,
   accent,
   fallbackIcon,
+  fallbackImage,
   emptyIcon,
   emptyMessage,
   emptyHint,
@@ -113,6 +117,7 @@ export function SurveyList<T extends Item>({
               unread={!item.seen}
               accent={accent}
               fallbackIcon={fallbackIcon}
+              fallbackImage={fallbackImage}
               onPress={() => onOpen(item)}
             />
             {item.seen ? (

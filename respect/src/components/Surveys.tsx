@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { contentApi } from '../api';
 import { useFeed } from '../hooks/useFeed';
 import { SurveyList } from './survey/SurveyList';
+import { DEFAULT_IMAGES } from './content/defaultImages';
 import { feature } from '../theme';
 import type { SharedContentParamList } from '../navigation/types';
 import type { Survey } from '../types/models';
@@ -21,6 +22,7 @@ export default function Surveys() {
       feed={feed}
       accent={feature.quiz}
       fallbackIcon="head-lightbulb"
+      fallbackImage={DEFAULT_IMAGES.quiz}
       emptyIcon="head-lightbulb"
       emptyMessage={t('svNoQuizzes')}
       emptyHint={t('svNoQuizzesHint')}

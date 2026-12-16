@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
+import type { ImageRequireSource } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText } from './AppText';
@@ -18,8 +19,10 @@ interface Props {
   unread?: boolean;
   /** The feature colour (accent bar + fallback icon). */
   accent?: string;
-  /** Shown instead of the picture when the item has none. */
+  /** Shown when the item has no picture (or it fails to load) and there is no `fallbackImage`. */
   fallbackIcon?: string;
+  /** The content type's default picture, shown when the item has none or it fails to load. */
+  fallbackImage?: ImageRequireSource;
   onPress: () => void;
 }
 
@@ -32,6 +35,7 @@ export const FeedCard = React.memo(function FeedCardRow({
   unread,
   accent = colors.primary,
   fallbackIcon = 'file-document-outline',
+  fallbackImage,
   onPress,
 }: Props) {
   const { t } = useTranslation();
@@ -52,6 +56,12 @@ export const FeedCard = React.memo(function FeedCardRow({
           style={styles.image}
           source={{ uri: imageUri }}
           onError={() => setImageFailed(true)}
+          accessibilityIgnoresInvertColors
+        />
+      ) : fallbackImage ? (
+        <Image
+          style={styles.image}
+          source={fallbackImage}
           accessibilityIgnoresInvertColors
         />
       ) : (

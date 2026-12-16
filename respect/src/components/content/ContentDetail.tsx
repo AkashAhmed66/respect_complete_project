@@ -1,5 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import type { ImageRequireSource } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, ScreenBackground, StitchLine } from '../ui';
 import { CategoryChip } from './CategoryChip';
@@ -15,6 +16,8 @@ interface Props {
   description?: string | null;
   author?: string | null;
   imageUri?: string | null;
+  /** The content type's default picture, shown when the item has none or it fails to load. */
+  fallbackImage?: ImageRequireSource;
   link?: string | null;
   /** Translated category label, when the content has one. */
   category?: string;
@@ -28,6 +31,7 @@ export function ContentDetail({
   description,
   author,
   imageUri,
+  fallbackImage,
   link,
   category,
   date,
@@ -44,7 +48,11 @@ export function ContentDetail({
           { paddingBottom: insets.bottom + spacing.xl },
         ]}
       >
-        <DetailHero imageUri={imageUri} videoId={videoId} />
+        <DetailHero
+          imageUri={imageUri}
+          videoId={videoId}
+          fallbackImage={fallbackImage}
+        />
 
         <View style={styles.sheet}>
           {category ? <CategoryChip label={category} /> : null}

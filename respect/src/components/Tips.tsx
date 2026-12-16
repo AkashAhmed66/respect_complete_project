@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { contentApi } from '../api';
 import { ContentFeedCard } from './content/ContentFeedCard';
+import { DEFAULT_IMAGES } from './content/defaultImages';
 import { ContentList } from './content/ContentList';
 import { tipCategoryKey } from './content/contentHelpers';
 import { useFeed } from '../hooks/useFeed';
@@ -44,6 +45,7 @@ const Tips = () => {
           onOpen={open}
           accent={feature.tips}
           fallbackIcon="lightbulb-on"
+          fallbackImage={DEFAULT_IMAGES.tip}
           category={categoryText(item)}
         />
       )}

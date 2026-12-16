@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { contentApi } from '../api';
 import { ContentFeedCard } from './content/ContentFeedCard';
+import { DEFAULT_IMAGES } from './content/defaultImages';
 import { ContentList } from './content/ContentList';
 import { useFeed } from '../hooks/useFeed';
 import { feature } from '../theme';
@@ -38,6 +39,7 @@ const Notices = () => {
           onOpen={open}
           accent={feature.notice}
           fallbackIcon="bullhorn"
+          fallbackImage={DEFAULT_IMAGES.notice}
         />
       )}
     />

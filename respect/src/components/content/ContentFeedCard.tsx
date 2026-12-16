@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
+import type { ImageRequireSource } from 'react-native';
 import { FeedCard } from '../ui';
 import { CategoryChip } from './CategoryChip';
 import { formatApiDate } from '../../utils/date';
@@ -12,6 +13,8 @@ interface Props<T extends FactoryContent> {
   /** The feature colour. */
   accent: string;
   fallbackIcon: string;
+  /** The content type's default picture. */
+  fallbackImage?: ImageRequireSource;
   /** Translated category (tips only). */
   category?: string;
 }
@@ -21,6 +24,7 @@ function ContentFeedCardBase<T extends FactoryContent>({
   onOpen,
   accent,
   fallbackIcon,
+  fallbackImage,
   category,
 }: Props<T>) {
   const onPress = useCallback(() => onOpen(item), [onOpen, item]);
@@ -34,6 +38,7 @@ function ContentFeedCardBase<T extends FactoryContent>({
         unread={!item.seen}
         accent={accent}
         fallbackIcon={fallbackIcon}
+        fallbackImage={fallbackImage}
         onPress={onPress}
       />
       {category ? (
