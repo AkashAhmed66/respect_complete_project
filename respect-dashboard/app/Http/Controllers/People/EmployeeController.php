@@ -12,12 +12,14 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -48,6 +50,11 @@ class EmployeeController extends Controller
             'factoryId' => $factoryId,
             'departments' => Department::query()->where('factoryId', $factoryId)->get(),
             'roles' => $this->assignableRoles(dashboard: false),
+            'designations' => User::query()->factoryMembers()->where('factory_id', $factoryId)
+                ->whereNotNull('designation')->where('designation', '!=', '')
+                ->distinct()->orderBy('designation')->pluck('designation'),
+            'listedRoles' => Role::query()->whereIn('roleId', User::query()->factoryMembers()
+                ->where('factory_id', $factoryId)->select('roleId'))->orderBy('roleId')->get(),
         ]);
     }
 
@@ -56,7 +63,7 @@ class EmployeeController extends Controller
     {
         abort_unless($this->context->canAccess($factory), 403);
 
-        return DataTable::of(User::query()->with('role')->factoryMembers()->where('factory_id', $factory))
+        return DataTable::of($this->filtered($request, $factory)->with('role'))
             ->sortable(['sl' => 'id', 'name', 'email', 'phone', 'designation', 'companyId', 'department', 'section', 'gender'])
             ->searchable(['name', 'email', 'phone', 'companyId', 'designation', 'department'])
             ->defaultOrder('roleId', 'asc')
@@ -156,10 +163,20 @@ class EmployeeController extends Controller
             }
 
             Log::info('User import started.', $log);
-            DB::transaction(fn () => $this->readingExcel(fn () => Excel::import(new UsersImport($factory), $file)));
-            Log::info('User import completed successfully.', $log);
+            $import = new UsersImport($factory);
+            DB::transaction(fn () => $this->readingExcel(fn () => Excel::import($import, $file)));
+            Log::info('User import completed successfully.', $log + ['imported' => $import->imported]);
 
-            return redirect()->back()->with('success', 'Users Imported Successfully');
+            if ($import->imported === 0) {
+                return redirect()->back()->with('import_error', 'The file has no employee rows. Add one row per employee below the headings.');
+            }
+
+            $message = $import->imported.' '.Str::plural('employee', $import->imported).' imported. Their password is '.User::DEFAULT_PASSWORD.'.';
+            if ($import->createdDepartments) {
+                $message .= ' New '.Str::plural('department', count($import->createdDepartments)).' added: '.implode(', ', $import->createdDepartments).'.';
+            }
+
+            return redirect()->back()->with('success', $message);
         } catch (ExcelValidationException $e) {
             $importErrors = $this->groupImportFailures($e);
             Log::error('User import failed due to row validation errors.', $log + ['errors' => $importErrors]);
@@ -187,9 +204,46 @@ class EmployeeController extends Controller
         return redirect()->back()->with('success', 'Users Deleted Successfully');
     }
 
-    public function export(): BinaryFileResponse
+    /** Every person on the current factory's employee list, as a spreadsheet. */
+    public function export(): BinaryFileResponse|RedirectResponse
     {
-        return Excel::download(new UsersExport((int) $this->context->id()), 'users.xlsx');
+        $factory = $this->context->factory();
+        if ($factory === null) {
+            return redirect()->back()->withErrors(['export' => 'Choose a factory first: the employee list belongs to one factory.']);
+        }
+
+        $name = 'employees-'.(Str::slug($factory->name) ?: $factory->id).'-'.now()->format('Y-m-d').'.xlsx';
+
+        return Excel::download(new UsersExport($factory), $name);
+    }
+
+    /**
+     * One factory's people narrowed by the list's filter bar. Text filters match anywhere in the
+     * value; department, designation, gender and role must match exactly.
+     */
+    private function filtered(Request $request, int $factory): Builder
+    {
+        $filters = $request->validate([
+            'name' => ['nullable', 'string', 'max:255'],
+            'company_id' => ['nullable', 'string', 'max:100'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'email' => ['nullable', 'string', 'max:255'],
+            'department' => ['nullable', 'string', 'max:500'],
+            'designation' => ['nullable', 'string', 'max:100'],
+            'gender' => ['nullable', 'string', 'max:10'],
+            'role' => ['nullable', 'integer'],
+        ]);
+        $contains = fn (string $value) => '%'.addcslashes($value, '%_\\').'%';
+
+        return User::query()->factoryMembers()->where('factory_id', $factory)
+            ->when($filters['name'] ?? null, fn (Builder $q, $v) => $q->where('name', 'like', $contains($v)))
+            ->when($filters['company_id'] ?? null, fn (Builder $q, $v) => $q->where('companyId', 'like', $contains($v)))
+            ->when($filters['phone'] ?? null, fn (Builder $q, $v) => $q->where('phone', 'like', $contains($v)))
+            ->when($filters['email'] ?? null, fn (Builder $q, $v) => $q->where('email', 'like', $contains($v)))
+            ->when($filters['department'] ?? null, fn (Builder $q, $v) => $q->where('department', $v))
+            ->when($filters['designation'] ?? null, fn (Builder $q, $v) => $q->where('designation', $v))
+            ->when($filters['gender'] ?? null, fn (Builder $q, $v) => $q->where('gender', $v))
+            ->when($filters['role'] ?? null, fn (Builder $q, $v) => $q->where('roleId', $v));
     }
 
     public function downloadTemplate(): BinaryFileResponse

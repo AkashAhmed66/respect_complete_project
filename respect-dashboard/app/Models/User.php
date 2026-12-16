@@ -22,7 +22,7 @@ class User extends Authenticatable
      * Password given to accounts created by an admin (factory admins, brands,
      * employees); they set their own through "Forgot password" or the app.
      */
-    public const DEFAULT_PASSWORD = 'nopassword';
+    public const DEFAULT_PASSWORD = '123456';
 
     protected $fillable = [
         'name',

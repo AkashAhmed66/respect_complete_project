@@ -25,9 +25,9 @@ $(function () {
     form = document.getElementById('addNewUserForm'),
     passwordForm = document.getElementById('changePasswordForm'),
     mayManage = canManage(dtTable),
-    mayExport = dtTable.attr('data-can-export') === '1',
     factoryId = $('#factoryId').val(),
     roleSelect = $('#add-user-role'),
+    filters = document.getElementById('employee-filters'),
     EMPLOYEE = '3';
 
   setupAjax();
@@ -45,16 +45,8 @@ $(function () {
   let dt = null;
 
   if (dtTable.length) {
+    // Downloading every employee is the "Download All Employees" button in the filter bar.
     const buttons = [];
-    if (mayExport) {
-      buttons.push({
-        className: 'btn btn-outline-secondary waves-effect waves-light',
-        text: '<i class="ri-download-2-line ri-16px me-2"></i><span class="d-none d-sm-inline-block">Export </span>',
-        action: function () {
-          window.location.href = baseUrl + 'export-users';
-        }
-      });
-    }
     if (mayManage) {
       buttons.push(
         {
@@ -88,7 +80,15 @@ $(function () {
       processing: true,
       serverSide: true,
       ajax: {
-        url: baseUrl + 'show-all-employee/' + urlPart(factoryId)
+        url: baseUrl + 'show-all-employee/' + urlPart(factoryId),
+        // The filter bar travels with every request.
+        data: function (data) {
+          if (filters) {
+            new FormData(filters).forEach((value, key) => {
+              if (String(value).trim() !== '') data[key] = String(value).trim();
+            });
+          }
+        }
       },
       columns: [
         { data: 'sl' },
@@ -193,6 +193,21 @@ $(function () {
           }
         }
       }
+    });
+  }
+
+  // Filters: redraw from the first page when one changes (typing waits for a pause).
+  if (filters && dt) {
+    let typing = null;
+    $(filters).on('input', 'input', () => {
+      clearTimeout(typing);
+      typing = setTimeout(() => dt.draw(), 350);
+    });
+    $(filters).on('change', 'select', () => dt.draw());
+    $(filters).on('reset', () => setTimeout(() => dt.draw(), 0));
+    $(filters).on('submit', event => {
+      event.preventDefault();
+      dt.draw();
     });
   }
 

@@ -83,7 +83,7 @@ class GrievanceController extends Controller
         $ticket->title = $input['title'];
         $ticket->topic = $input['topic'];
         $ticket->details = $input['details'];
-        $ticket->imageUrl = $this->images->storeOr($request->file('image'), $ticket->imageUrl ?: 'ticket.jpg');
+        $ticket->imageUrl = $this->images->storeOr($request->file('image'), $ticket->imageUrl ?: Ticket::NO_IMAGE);
 
         DB::transaction(function () use ($ticket, $isNew) {
             if ($isNew) {
@@ -122,9 +122,12 @@ class GrievanceController extends Controller
 
     public function export(Request $request): BinaryFileResponse
     {
-        $query = $this->filtered($request)->with('user:id,companyId');
+        $query = $this->filtered($request)->with(['user:id,companyId', 'factory:id,name']);
 
-        return Excel::download(new GrievanceExport($query, $request->input('search'), $this->timezone()), 'grievances.xlsx');
+        return Excel::download(
+            new GrievanceExport($query, $request->input('search'), $this->timezone(), $this->filtersByFactory(), $this->context->factory()?->name),
+            'grievance-register-'.now()->format('Y-m-d').'.xlsx',
+        );
     }
 
     /**
@@ -204,6 +207,7 @@ class GrievanceController extends Controller
             'details' => $ticket->details,
             'chat_history' => $ticket->chat_history,
             'imageUrl' => $ticket->imageUrl,
+            'evidence_url' => $ticket->evidenceUrl(),
             'status' => $ticket->status,
             'anonymous' => $ticket->isAnonymous() ? 'Yes' : 'No',
             'worker_id' => $ticket->workerId(),

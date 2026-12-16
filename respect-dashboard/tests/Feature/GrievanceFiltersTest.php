@@ -128,4 +128,62 @@ class GrievanceFiltersTest extends TestCase
 
         $this->assertSame(['No', null], [$this->rows()['GONE']['anonymous'], $this->rows()['GONE']['worker_id']]);
     }
+
+    public function test_the_list_shows_the_evidence_photo_only_when_one_was_sent(): void
+    {
+        $this->ticket('NONE', ['imageUrl' => Ticket::NO_IMAGE]);
+        $this->ticket('EMPTY', ['imageUrl' => '']);
+        $this->ticket('PHOTO', ['imageUrl' => 'ticket-abc.jpg']);
+
+        $rows = $this->rows();
+        $this->assertNull($rows['NONE']['evidence_url']);
+        $this->assertNull($rows['EMPTY']['evidence_url']);
+        $this->assertSame(asset('images/ticket-abc.jpg'), $rows['PHOTO']['evidence_url']);
+    }
+
+    public function test_the_excel_export_embeds_each_evidence_photo_and_links_to_it(): void
+    {
+        $name = 'ticket-test-'.uniqid().'.jpg';
+        copy(public_path('images/notice.jpg'), public_path('images/'.$name));
+
+        try {
+            $this->ticket('PHOTO', ['imageUrl' => $name, 'created_at' => '2026-01-12 06:00:00']);
+            $this->ticket('MISSING', ['imageUrl' => 'ticket-gone.jpg', 'created_at' => '2026-01-11 06:00:00']);
+            $this->ticket('NONE', ['imageUrl' => Ticket::NO_IMAGE]);
+
+            $response = $this->actingAs($this->factoryAdmin)->get('/export-grievances')->assertOk();
+            $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($response->getFile()->getPathname())->getActiveSheet();
+            $rows = $sheet->toArray();
+
+            $this->assertSame('Grievance Register - Demo Garments Ltd', $rows[0][0]);
+            $headings = $rows[1];
+            $evidence = array_search('Evidence', $headings, true);
+            $link = array_search('Evidence Link', $headings, true);
+            $this->assertNotFalse($evidence);
+            $this->assertSame(['PHOTO', 'MISSING', 'NONE'], array_column(array_slice($rows, 2), 0));
+
+            $this->assertSame(['', asset('images/'.$name)], [(string) $rows[2][$evidence], $rows[2][$link]]);
+            $this->assertSame(['Photo not found on server', 'No photo'], [$rows[3][$evidence], $rows[4][$evidence]]);
+            $this->assertSame('-', $rows[4][$link]);
+
+            $column = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($link + 1);
+            $this->assertSame(asset('images/'.$name), $sheet->getCell($column.'3')->getHyperlink()->getUrl());
+            $drawings = $sheet->getDrawingCollection();
+            $this->assertCount(1, $drawings);
+            $this->assertSame(\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($evidence + 1).'3', $drawings[0]->getCoordinates());
+        } finally {
+            @unlink(public_path('images/'.$name));
+        }
+    }
+
+    public function test_the_platform_export_has_a_factory_column(): void
+    {
+        $this->ticket('A');
+        $admin = $this->inFactory($this->superAdmin, 0);
+
+        $response = $this->actingAs($admin)->get('/export-grievances')->assertOk();
+        $rows = \PhpOffice\PhpSpreadsheet\IOFactory::load($response->getFile()->getPathname())->getActiveSheet()->toArray();
+        $this->assertSame(['Ticket No', 'Factory'], array_slice($rows[1], 0, 2));
+        $this->assertSame(['A', 'Demo Garments Ltd'], array_slice($rows[2], 0, 2));
+    }
 }

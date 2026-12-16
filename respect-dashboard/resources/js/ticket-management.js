@@ -34,11 +34,75 @@ $(function () {
     if (dtrModal.length) dtrModal.modal('hide');
   }
 
-  // Every column except SL and Actions (and Factory when it is hidden).
+  // Every column except SL and Actions (and Factory when it is hidden). Cells are exported as text;
+  // the Evidence column exports the photo's address, which the PDF replaces with the photo.
   const exportOptions = {
-    columns: showFactory ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [1, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    columns: showFactory ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    orthogonal: 'export',
     format: { body: inner => exportCellText(inner) }
   };
+
+  /** The filter bar and the table search, as query parameters (for the server-side Excel export). */
+  function exportQuery() {
+    const params = new URLSearchParams();
+    if (filters) {
+      new FormData(filters).forEach((value, key) => {
+        if (value !== '') params.append(key, value);
+      });
+    }
+    const search = dt ? dt.search() : '';
+    if (search) params.append('search', search);
+    return params.toString();
+  }
+
+  // Evidence photos for the PDF, loaded once per export: address -> small JPEG data URL.
+  const PDF_THUMBNAIL = 160;
+  let evidenceImages = new Map();
+
+  function loadThumbnail(url) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, PDF_THUMBNAIL / Math.max(img.naturalWidth, img.naturalHeight));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        } catch (error) {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  function loadEvidenceImages(table) {
+    const urls = [...new Set(table.rows().data().toArray().map(row => row.evidence_url).filter(Boolean))];
+    evidenceImages = new Map();
+    return Promise.all(
+      urls.map(url => loadThumbnail(url).then(dataUrl => dataUrl && evidenceImages.set(url, dataUrl)))
+    );
+  }
+
+  /** Puts each loaded photo in the PDF's Evidence column (linked to the full picture). */
+  function embedEvidence(doc) {
+    const table = (doc.content || []).find(part => part && part.table);
+    if (!table) return;
+    const body = table.table.body;
+    const column = body[0].findIndex(cell => (cell.text ?? cell) === 'Evidence');
+    if (column < 0) return;
+    for (let row = 1; row < body.length; row++) {
+      const cell = body[row][column];
+      const url = cell && typeof cell === 'object' ? cell.text : cell;
+      const image = url && evidenceImages.get(url);
+      body[row][column] = image
+        ? { image, fit: [70, 70], link: url, alignment: 'center' }
+        : { text: url ? 'Photo not available' : 'No photo', style: cell && cell.style };
+    }
+  }
 
   let dt = null;
 
@@ -69,6 +133,7 @@ $(function () {
         { data: 'status', title: 'Status' },
         { data: 'anonymous', title: 'Anonymous' },
         { data: 'worker_id', title: 'Worker ID', orderable: false, searchable: false },
+        { data: 'evidence_url', title: 'Evidence', orderable: false, searchable: false },
         { data: 'grievanceDate', title: 'Grievance Date' },
         { data: 'closedDate', title: 'Closed Date' },
         { data: 'action', title: 'Actions', responsivePriority: 1 } // never hidden by Responsive
@@ -93,8 +158,22 @@ $(function () {
           }
         },
         {
-          targets: [2, 3, 4, 5, 7, 8, 9, 10, 11],
+          targets: [2, 3, 4, 5, 7, 8, 9, 11, 12],
           render: data => (data === null || data === undefined || data === '' ? '-' : escapeHtml(data))
+        },
+        {
+          // Evidence: the photo sent with the grievance, opening the full picture (its address when exported)
+          targets: 10,
+          render: function (data, type) {
+            if (type === 'export') return data || '';
+            if (!data) return '<span class="text-muted">No photo</span>';
+            const url = escapeHtml(data);
+            return (
+              `<a href="${url}" target="_blank" rel="noopener" title="Open the evidence photo">` +
+              `<img src="${url}" alt="Evidence photo" loading="lazy" class="rounded border" style="width:64px;height:48px;object-fit:cover;">` +
+              '</a>'
+            );
+          }
         },
         {
           // Chat history: keep line breaks, scroll when long
@@ -156,26 +235,28 @@ $(function () {
           text: '<i class="ri-upload-2-line ri-16px me-2"></i><span class="d-none d-sm-inline-block">Export </span>',
           buttons: [
             {
-              extend: 'csv',
-              action: exportAllRows,
-              title: 'Grievance Register',
-              text: '<i class="ri-file-text-line me-1" ></i>Csv',
-              className: 'dropdown-item',
-              exportOptions
-            },
-            {
-              extend: 'excel',
-              action: exportAllRows,
-              title: 'Grievance Register',
+              // Built on the server, so the evidence photos can be embedded in the workbook.
               text: '<i class="ri-file-excel-line me-1"></i>Excel',
               className: 'dropdown-item',
-              exportOptions
+              action: function () {
+                const query = exportQuery();
+                window.location.href = baseUrl + 'export-grievances' + (query ? '?' + query : '');
+              }
             },
             {
               extend: 'pdf',
               action: exportAllRows,
+              beforeExport: loadEvidenceImages,
+              // Photos first, then the shared PDF setup (factory line above the title, Bengali font).
+              customize: function (doc, config, table) {
+                embedEvidence(doc);
+                const shared = $.fn.dataTable.ext.buttons.pdfHtml5.customize;
+                if (typeof shared === 'function') shared(doc, config, table);
+              },
               title: 'Grievance Register',
               preTitle: factoryName,
+              orientation: 'landscape',
+              pageSize: 'A4',
               text: '<i class="ri-file-pdf-line me-1"></i>Pdf',
               className: 'dropdown-item',
               exportOptions

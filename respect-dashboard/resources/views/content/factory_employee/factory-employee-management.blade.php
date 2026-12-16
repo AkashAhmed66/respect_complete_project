@@ -116,10 +116,92 @@
 @endif
 <div class="card">
   <div class="card-header pb-0">
-    <h5 class="card-title mb-0">Search Filter</h5>
+    <h5 class="card-title mb-4">Search Filter</h5>
+    <form id="employee-filters" class="row g-4 align-items-center" autocomplete="off">
+      <div class="col-sm-6 col-lg-4 col-xxl-3">
+        <div class="form-floating form-floating-outline">
+          <input type="search" id="filter-name" name="name" class="form-control" placeholder="Name" maxlength="255">
+          <label for="filter-name">Name</label>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4 col-xxl-3">
+        <div class="form-floating form-floating-outline">
+          <input type="search" id="filter-company-id" name="company_id" class="form-control" placeholder="Company Id" maxlength="100">
+          <label for="filter-company-id">Company Id</label>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4 col-xxl-3">
+        <div class="form-floating form-floating-outline">
+          <input type="search" id="filter-phone" name="phone" class="form-control" placeholder="Phone" maxlength="50">
+          <label for="filter-phone">Phone</label>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4 col-xxl-3">
+        <div class="form-floating form-floating-outline">
+          <input type="search" id="filter-email" name="email" class="form-control" placeholder="Email" maxlength="255">
+          <label for="filter-email">Email</label>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4 col-xxl-3">
+        <div class="form-floating form-floating-outline">
+          <select id="filter-department" name="department" class="form-select">
+            <option value="">All departments</option>
+            @foreach ($departments as $dep)
+            <option value="{{ $dep->name }}">{{ $dep->name }}</option>
+            @endforeach
+          </select>
+          <label for="filter-department">Department</label>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4 col-xxl-3">
+        <div class="form-floating form-floating-outline">
+          <select id="filter-designation" name="designation" class="form-select">
+            <option value="">All designations</option>
+            @foreach ($designations as $designation)
+            <option value="{{ $designation }}">{{ $designation }}</option>
+            @endforeach
+          </select>
+          <label for="filter-designation">Designation</label>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-4 col-xxl-3">
+        <div class="form-floating form-floating-outline">
+          <select id="filter-gender" name="gender" class="form-select">
+            <option value="">All</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
+          </select>
+          <label for="filter-gender">Gender</label>
+        </div>
+      </div>
+      @if ($listedRoles->count() > 1)
+      <div class="col-sm-6 col-lg-4 col-xxl-3">
+        <div class="form-floating form-floating-outline">
+          <select id="filter-role" name="role" class="form-select">
+            <option value="">All roles</option>
+            @foreach ($listedRoles as $role)
+            <option value="{{ $role->roleId }}">{{ $role->name }}</option>
+            @endforeach
+          </select>
+          <label for="filter-role">Role</label>
+        </div>
+      </div>
+      @endif
+      <div class="col-12 d-flex flex-wrap gap-2">
+        <button type="reset" class="btn btn-outline-secondary btn-sm">
+          <i class="ri-refresh-line me-1"></i>Clear filters
+        </button>
+        @can('employees.export')
+        <a href="{{ route('export-users') }}" class="btn btn-success btn-sm" id="download-all-employees" title="Download every employee of this factory as an Excel file">
+          <i class="ri-file-excel-2-line me-1"></i>Download All Employees
+        </a>
+        @endcan
+      </div>
+    </form>
   </div>
   <div class="card-datatable table-responsive">
-    <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('employees.manage') ? 1 : 0 }}" data-can-export="{{ auth()->user()->can('employees.export') ? 1 : 0 }}">
+    <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('employees.manage') ? 1 : 0 }}">
       <thead>
         <tr>
           <th>SL</th>

@@ -51,6 +51,40 @@ class Ticket extends Model
     }
 
     /** Anonymous grievances (`$anonymous`), or the ones whose worker disclosed their identity. */
+    /** What the column holds when no picture was sent with the grievance. */
+    public const NO_IMAGE = 'ticket.jpg';
+
+    /** The file name of the picture sent as evidence, or null when none was sent. */
+    public function evidence(): ?string
+    {
+        $name = trim((string) $this->imageUrl);
+
+        return $name === '' || $name === self::NO_IMAGE ? null : $name;
+    }
+
+    /** The evidence picture's address, for a link or an <img>. */
+    public function evidenceUrl(): ?string
+    {
+        $name = $this->evidence();
+        if ($name === null) {
+            return null;
+        }
+
+        return preg_match('#^https?://#i', $name) ? $name : asset('images/'.ltrim($name, '/'));
+    }
+
+    /** The evidence picture on this server's disk, when it is there (for embedding in exports). */
+    public function evidencePath(): ?string
+    {
+        $name = $this->evidence();
+        if ($name === null || preg_match('#^https?://#i', $name) || str_contains($name, '..')) {
+            return null;
+        }
+        $path = public_path('images/'.ltrim($name, '/'));
+
+        return is_file($path) ? $path : null;
+    }
+
     public function scopeAnonymous(Builder $query, bool $anonymous = true): Builder
     {
         return $anonymous
