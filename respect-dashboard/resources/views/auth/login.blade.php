@@ -45,7 +45,7 @@
       </a>
 
       <div class="rx-brand-copy">
-        <h1>Every voice on the factory floor, heard and answered.</h1>
+        <h1>Every voice on the work place, heard and answered.</h1>
         <svg class="rx-stitch-rule" viewBox="0 0 120 8" aria-hidden="true">
           <path class="rx-stitch" d="M2 4 H118" />
         </svg>
