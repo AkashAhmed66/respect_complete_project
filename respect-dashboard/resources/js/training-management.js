@@ -18,9 +18,7 @@ import {
   setBusy,
   exportCellText
 } from './shared/dashboard';
-
-// Departments are stored joined with a comma and seven spaces; the mobile API splits on it.
-const DEPARTMENT_SEPARATOR = ',       ';
+import { initContentEditor } from './shared/content-editor';
 
 $(function () {
   const dt_user_table = $('.datatables-users'),
@@ -28,6 +26,13 @@ $(function () {
     form = document.getElementById('addNewTrainingForm'),
     manage = canManage(dt_user_table);
   let dt_user;
+
+  // Form + live phone preview
+  const editor = initContentEditor({
+    form,
+    noun: 'training',
+    fields: { title: 'training-title', description: 'training-description', author: 'training-author', link: 'training-link', image: 'training-image' }
+  });
 
   setupAjax();
 
@@ -209,25 +214,6 @@ $(function () {
     });
   }
 
-  // Department checkboxes -> the read-only "departments" field
-  function updateDepartments() {
-    const field = document.getElementById('departments');
-    if (!field) return;
-    const selected = [];
-    document.querySelectorAll('input[name="option"]:checked').forEach(checkbox => selected.push(checkbox.value));
-    field.value = selected.join(DEPARTMENT_SEPARATOR);
-  }
-
-  function checkDepartments(departments) {
-    const chosen = departments ? String(departments).split(DEPARTMENT_SEPARATOR).map(name => name.trim()) : [];
-    const selectAll = document.getElementById('selectAll');
-    if (selectAll) selectAll.checked = false;
-    document.querySelectorAll('input[name="option"]').forEach(checkbox => {
-      checkbox.checked = chosen.includes(checkbox.value.trim());
-    });
-    updateDepartments();
-  }
-
   // Delete Record
   $(document).on('click', '.delete-record', function () {
     const data_id = $(this).data('id'),
@@ -277,8 +263,7 @@ $(function () {
         $('#training-author').val(data.author);
         $('#training-link').val(data.link);
         // A new picture is only sent when one is picked; otherwise the current one is kept.
-        $('#training-image').val('');
-        checkDepartments(data.departments);
+        editor.edit(data);
       })
       .fail(function (xhr) {
         offCanvasForm.offcanvas('hide');
@@ -290,10 +275,10 @@ $(function () {
   $('.add-new').on('click', function () {
     $('#data_id').val(-1); //reseting input field
     $('#offcanvasAddUserLabel').text('Add Training');
-    document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+    form?.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
       checkbox.checked = false;
     });
-    updateDepartments();
+    editor?.create();
   });
 
   // The form only exists for users who may publish trainings.
@@ -328,7 +313,7 @@ $(function () {
           // Use this for enabling/changing valid/invalid class
           eleValidClass: '',
           rowSelector: function () {
-            return '.mb-5';
+            return '.ce-field';
           }
         }),
         submitButton: new FormValidation.plugins.SubmitButton(),

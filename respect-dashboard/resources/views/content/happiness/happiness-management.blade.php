@@ -31,42 +31,6 @@
 <!-- Page Scripts -->
 @section('page-script')
 @vite(['resources/js/happiness-management.js'])
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Initialize Flatpickr
-    flatpickr("#add-endDate", {
-      enableTime: false,
-      dateFormat: "Y-m-d"
-    });
-  });
-  function updateField() {
-      let checkboxes = document.querySelectorAll('input[name="option"]:checked');
-      let selectedValues = [];
-      checkboxes.forEach((checkbox) => {
-          selectedValues.push(checkbox.value);
-      });
-      document.getElementById('departments').value = selectedValues.join(",       ");  
-      
-  }
-  function toggleAllCheckboxes(selectAll) {
-      let checkboxes = document.querySelectorAll('input[name="option"]');
-      checkboxes.forEach((checkbox) => {
-          checkbox.checked = selectAll.checked;
-      });
-      updateField();
-  }
-</script>
-<style>
-  .checkbox-group {
-      border: 1px solid #cecdcd;
-      padding: 10px;
-      border-radius: 8px;
-  }
-  .checkbox-group h5 {
-      margin-bottom: 15px;
-      color: rgb(165, 165, 165);
-  }
-</style>
 @endsection
 
 @section('content')
@@ -165,54 +129,39 @@
     </table>
   </div>
   @can('surveys.manage')
-  <!-- Offcanvas to add or edit a survey -->
-  <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
-    <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Survey</h5>
-      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-    </div>
-    <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-      <form class="add-new-user pt-0" id="addNewHappinessForm">
-        <input type="hidden" name="id" id="data_id">
-        <input type="hidden" name="date" id="add-date">
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-title" class="form-control" placeholder="Employee Satisfaction Survey - Q4 2024" name="title" />
-          <label for="add-title">Title</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="date" id="add-endDate" class="form-control" placeholder="2024-12-31" name="endDate" />
-          <label for="add-endDate">End Date</label>
-        </div>
+  <x-content-editor.panel form-id="addNewHappinessForm" module="survey" title="Add Survey" app-section="Survey"
+    default-image="happiness.jpg" accent="#0B8794" icon="ri-emotion-happy-line" publish-label="Publish survey">
+    <input type="hidden" name="id" id="data_id">
+    <input type="hidden" name="date" id="add-date">
 
-        <div class="checkbox-group">
-          <h5>Departments</h5>
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="selectAll" onclick="toggleAllCheckboxes(this)">
-            <label class="form-check-label" for="selectAll">
-              Select All
-            </label>
-          </div>
-          
-          @foreach($departments as $department)
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="option" id="department-{{ $loop->index }}" value="{{$department->name}}" onclick="updateField()">
-            <label class="form-check-label" for="department-{{ $loop->index }}">
-              {{$department->name}}
-            </label>
-          </div>
-          @endforeach
+    <x-content-editor.section title="Survey" icon="ri-file-text-line" hint="Add the questions after saving, from the survey's Questions page.">
+      <div class="ce-field">
+        <div class="ce-label-row">
+          <label class="form-label" for="add-title">Title <span class="text-danger" aria-hidden="true">*</span></label>
+          <span class="ce-counter" data-ce-counter-for="add-title"></span>
         </div>
-        <div class="form-floating form-floating-outline mb-5">
+        <input type="text" class="form-control" id="add-title" name="title" maxlength="500" data-ce-count
+          placeholder="e.g. Employee satisfaction survey, Q1" autocomplete="off" />
+      </div>
+      <div class="ce-field">
+        <label class="form-label" for="add-endDate">Open until <span class="text-danger" aria-hidden="true">*</span></label>
+        <div class="input-group input-group-merge">
+          <span class="input-group-text"><i class="ri-calendar-event-line"></i></span>
+          <input type="date" class="form-control" id="add-endDate" name="endDate" />
         </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin">
-          <label for="departments">Departments</label>
+        <div class="ce-quick" aria-label="Quick end dates">
+          <button type="button" class="btn btn-outline-secondary" data-ce-days="7">In 1 week</button>
+          <button type="button" class="btn btn-outline-secondary" data-ce-days="14">In 2 weeks</button>
+          <button type="button" class="btn btn-outline-secondary" data-ce-days="30">In 1 month</button>
         </div>
-        <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
-        <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
-      </form>
-    </div>
-  </div>
+        <div class="form-text">The app stops showing it after this day.</div>
+      </div>
+    </x-content-editor.section>
+
+    <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments can answer the survey.">
+      <x-content-editor.departments :departments="$departments" required />
+    </x-content-editor.section>
+  </x-content-editor.panel>
   @endcan
 </div>
 @endsection

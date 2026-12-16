@@ -31,42 +31,6 @@
 <!-- Page Scripts -->
 @section('page-script')
 @vite(['resources/js/survey-management.js'])
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Initialize Flatpickr
-    flatpickr("#add-endDate", {
-      enableTime: false,
-      dateFormat: "Y-m-d"
-    });
-  });
-  function updateField() {
-      let checkboxes = document.querySelectorAll('input[name="option"]:checked');
-      let selectedValues = [];
-      checkboxes.forEach((checkbox) => {
-          selectedValues.push(checkbox.value);
-      });
-      document.getElementById('departments').value = selectedValues.join(",       ");  
-      
-  }
-  function toggleAllCheckboxes(selectAll) {
-      let checkboxes = document.querySelectorAll('input[name="option"]');
-      checkboxes.forEach((checkbox) => {
-          checkbox.checked = selectAll.checked;
-      });
-      updateField();
-  }
-</script>
-<style>
-  .checkbox-group {
-      border: 1px solid #cecdcd;
-      padding: 10px;
-      border-radius: 8px;
-  }
-  .checkbox-group h5 {
-      margin-bottom: 15px;
-      color: rgb(165, 165, 165);
-  }
-</style>
 @endsection
 
 @section('content')
@@ -166,61 +130,50 @@
     </table>
   </div>
   @can('quizzes.manage')
-  <!-- Offcanvas to add or edit a quiz -->
-  <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
-    <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Quiz &amp; Learn</h5>
-      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-    </div>
-    <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-      <form class="add-new-user pt-0" id="addNewSurveyForm">
-        <input type="hidden" name="id" id="data_id">
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="add-title" placeholder="Workplace Safety Knowledge Quiz" name="title" />
-          <label for="add-title">Title</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-endDate" class="form-control" placeholder="2024-12-31" name="endDate" />
-          <label for="add-endDate">End Date</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-author" name="author" class="form-control" placeholder="Safety Training Department" />
-          <label for="add-author">Authority</label>
-        </div>
-        <div class="checkbox-group">
-          <h5>Departments</h5>
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="selectAll" onclick="toggleAllCheckboxes(this)">
-            <label class="form-check-label" for="selectAll">
-              Select All
-            </label>
-          </div>
-          
-          @foreach($departments as $department)
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="option" id="department-{{ $loop->index }}" value="{{$department->name}}" onclick="updateField()">
-            <label class="form-check-label" for="department-{{ $loop->index }}">
-              {{$department->name}}
-            </label>
-          </div>
-          @endforeach
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin">
-          <label for="departments">Departments</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="file" id="add-image" name="add-image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp"/>
-          <label for="add-image">Image - (512 x 512)(recommended)</label>
-        </div>
+  <x-content-editor.panel form-id="addNewSurveyForm" module="quiz" title="Add Quiz &amp; Learn" app-section="Quiz &amp; Learn"
+    default-image="survey.jpg" accent="#B86E00" icon="ri-question-answer-line" publish-label="Publish quiz">
+    <input type="hidden" name="id" id="data_id">
 
-        <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
-        <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
-      </form>
-    </div>
-  </div>
+    <x-content-editor.section title="Quiz" icon="ri-file-text-line" hint="Add the questions after saving, from the quiz's Questions page.">
+      <div class="ce-field">
+        <div class="ce-label-row">
+          <label class="form-label" for="add-title">Title <span class="text-danger" aria-hidden="true">*</span></label>
+          <span class="ce-counter" data-ce-counter-for="add-title"></span>
+        </div>
+        <input type="text" class="form-control" id="add-title" name="title" maxlength="1000" data-ce-count
+          placeholder="e.g. Workplace safety knowledge check" autocomplete="off" />
+      </div>
+      <div class="ce-field">
+        <label class="form-label" for="add-endDate">Open until <span class="text-danger" aria-hidden="true">*</span></label>
+        <div class="input-group input-group-merge">
+          <span class="input-group-text"><i class="ri-calendar-event-line"></i></span>
+          <input type="date" class="form-control" id="add-endDate" name="endDate" />
+        </div>
+        <div class="ce-quick" aria-label="Quick end dates">
+          <button type="button" class="btn btn-outline-secondary" data-ce-days="7">In 1 week</button>
+          <button type="button" class="btn btn-outline-secondary" data-ce-days="14">In 2 weeks</button>
+          <button type="button" class="btn btn-outline-secondary" data-ce-days="30">In 1 month</button>
+        </div>
+        <div class="form-text">The app stops showing it after this day.</div>
+      </div>
+      <div class="ce-field">
+        <label class="form-label" for="add-author">Published by <span class="text-danger" aria-hidden="true">*</span></label>
+        <div class="input-group input-group-merge">
+          <span class="input-group-text"><i class="ri-user-star-line"></i></span>
+          <input type="text" class="form-control" id="add-author" name="author" maxlength="255"
+            placeholder="e.g. Safety Training Department" />
+        </div>
+      </div>
+    </x-content-editor.section>
+
+    <x-content-editor.section title="Picture" icon="ri-image-line">
+      <x-content-editor.image id="add-image" name="add-image" />
+    </x-content-editor.section>
+
+    <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments can take the quiz.">
+      <x-content-editor.departments :departments="$departments" required />
+    </x-content-editor.section>
+  </x-content-editor.panel>
   @endcan
 </div>
 @endsection

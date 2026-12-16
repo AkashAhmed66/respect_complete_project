@@ -18,10 +18,7 @@ import {
   setBusy,
   exportCellText
 } from './shared/dashboard';
-
-// Departments are stored joined with a comma and seven spaces; the mobile API splits on it.
-const DEPARTMENT_SEPARATOR = ',       ';
-
+import { initContentEditor } from './shared/content-editor';
 
 $(function () {
   const dt_user_table = $('.datatables-users'),
@@ -30,6 +27,13 @@ $(function () {
     form = document.getElementById('addNewTipsForm'),
     manage = canManage(dt_user_table);
   let dt_user;
+
+  // Form + live phone preview
+  const editor = initContentEditor({
+    form,
+    noun: 'tip',
+    fields: { title: 'add-title', description: 'add-description', author: 'add-author', link: 'add-link', category: 'add-cat', image: 'add-image' }
+  });
 
   setupAjax();
 
@@ -217,25 +221,6 @@ $(function () {
     });
   }
 
-  // Department checkboxes -> the read-only "departments" field
-  function updateDepartments() {
-    const field = document.getElementById('departments');
-    if (!field) return;
-    const selected = [];
-    document.querySelectorAll('input[name="option"]:checked').forEach(checkbox => selected.push(checkbox.value));
-    field.value = selected.join(DEPARTMENT_SEPARATOR);
-  }
-
-  function checkDepartments(departments) {
-    const chosen = departments ? String(departments).split(DEPARTMENT_SEPARATOR).map(name => name.trim()) : [];
-    const selectAll = document.getElementById('selectAll');
-    if (selectAll) selectAll.checked = false;
-    document.querySelectorAll('input[name="option"]').forEach(checkbox => {
-      checkbox.checked = chosen.includes(checkbox.value.trim());
-    });
-    updateDepartments();
-  }
-
   // Delete Record
   $(document).on('click', '.delete-record', function () {
     const data_id = $(this).data('id'),
@@ -282,10 +267,12 @@ $(function () {
         $('#data_id').val(data.id);
         $('#add-title').val(data.title);
         $('#add-description').val(data.description);
-        $('#add-cat').val(data.categoryId ?? '');
+        $('#add-cat input[name="category"]').each(function () {
+          this.checked = String(this.value) === String(data.categoryId ?? '');
+        });
         $('#add-author').val(data.author);
         $('#add-link').val(data.link);
-        checkDepartments(data.departments);
+        editor.edit(data);
       })
       .fail(function (xhr) {
         offCanvasForm.offcanvas('hide');
@@ -297,10 +284,10 @@ $(function () {
   $('.add-new').on('click', function () {
     $('#data_id').val(-1); //reseting input field
     $('#offcanvasAddUserLabel').text('Add Tip');
-    document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
-      checkbox.checked = false;
+    form?.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(input => {
+      input.checked = false;
     });
-    updateDepartments();
+    editor?.create();
   });
 
   // The form only exists for users who may publish tips.
@@ -349,7 +336,7 @@ $(function () {
           // Use this for enabling/changing valid/invalid class
           eleValidClass: '',
           rowSelector: function () {
-            return '.mb-5';
+            return '.ce-field';
           }
         }),
         submitButton: new FormValidation.plugins.SubmitButton(),
@@ -368,7 +355,7 @@ $(function () {
       formData.append('description', $('#add-description').val());
       formData.append('author', $('#add-author').val());
       formData.append('link', $('#add-link').val());
-      formData.append('category', $('#add-cat').val() ?? '');
+      formData.append('category', $('#add-cat input[name="category"]:checked').val() ?? '');
       formData.append('departments', $('#departments').val());
 
       setBusy(form, true);

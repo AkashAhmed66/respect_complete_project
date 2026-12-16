@@ -30,35 +30,6 @@
 @section('page-script')
 @vite(['resources/js/training-management.js'])
 
-<script>
-  function updateField() {
-      let checkboxes = document.querySelectorAll('input[name="option"]:checked');
-      let selectedValues = [];
-      checkboxes.forEach((checkbox) => {
-          selectedValues.push(checkbox.value);
-      });
-      document.getElementById('departments').value = selectedValues.join(",       ");  
-      
-  }
-  function toggleAllCheckboxes(selectAll) {
-      let checkboxes = document.querySelectorAll('input[name="option"]');
-      checkboxes.forEach((checkbox) => {
-          checkbox.checked = selectAll.checked;
-      });
-      updateField();
-  }
-</script>
-<style>
-  .checkbox-group {
-      border: 1px solid #cecdcd;
-      padding: 10px;
-      border-radius: 8px;
-  }
-  .checkbox-group h5 {
-      margin-bottom: 15px;
-      color: rgb(165, 165, 165);
-  }
-</style>
 @endsection
 
 @section('content')
@@ -161,65 +132,54 @@
   </div>
 
   @can('trainings.manage')
-  <!-- Offcanvas to add or edit a training -->
-  <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
-    <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Training</h5>
-      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-    </div>
-    <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-      <form class="add-new-user pt-0" id="addNewTrainingForm">
-        <input type="hidden" name="id" id="data_id">
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="training-title" placeholder="Workplace Safety Training" name="title" />
-          <label for="training-title">Title</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="training-description" class="form-control" placeholder="Learn essential safety protocols for manufacturing environments" name="description" />
-          <label for="training-description">Description</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="training-link" class="form-control" placeholder="https://www.youtube.com/watch?v=..." name="link" />
-          <label for="training-link">Video Link</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="training-author" name="author" class="form-control" placeholder="HR Training Department" />
-          <label for="training-author">Authority</label>
-        </div>
-        <div class="checkbox-group">
-          <h5>Departments</h5>
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="selectAll" onclick="toggleAllCheckboxes(this)">
-            <label class="form-check-label" for="selectAll">
-                Select All
-            </label>
-          </div>
+  <x-content-editor.panel form-id="addNewTrainingForm" module="training" title="Add Training" app-section="Training"
+    default-image="training.jpg" accent="#1F4FB8" icon="ri-graduation-cap-line" publish-label="Publish training">
+    <input type="hidden" name="id" id="data_id">
 
-          @foreach($departments as $department)
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="option" id="department-{{ $loop->index }}" value="{{$department->name}}" onclick="updateField()">
-                <label class="form-check-label" for="department-{{ $loop->index }}">
-                    {{$department->name}}
-                </label>
-            </div>
-          @endforeach
+    <x-content-editor.section title="Training" icon="ri-file-text-line" hint="What the training covers and why it matters.">
+      <div class="ce-field">
+        <div class="ce-label-row">
+          <label class="form-label" for="training-title">Title <span class="text-danger" aria-hidden="true">*</span></label>
+          <span class="ce-counter" data-ce-counter-for="training-title"></span>
         </div>
-        <div class="form-floating form-floating-outline mb-5">
+        <input type="text" class="form-control" id="training-title" name="title" maxlength="1000" data-ce-count
+          placeholder="e.g. Fire safety basics" autocomplete="off" />
+      </div>
+      <div class="ce-field">
+        <div class="ce-label-row">
+          <label class="form-label" for="training-description">Description <span class="text-danger" aria-hidden="true">*</span></label>
+          <span class="ce-counter" data-ce-counter-for="training-description"></span>
         </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin">
-          <label for="departments">Departments</label>
+        <textarea class="form-control" id="training-description" name="description" rows="5" maxlength="4000" data-ce-count data-ce-grow
+          placeholder="What workers will learn, and anything they should do after watching."></textarea>
+      </div>
+      <div class="ce-field">
+        <label class="form-label" for="training-author">Published by <span class="text-danger" aria-hidden="true">*</span></label>
+        <div class="input-group input-group-merge">
+          <span class="input-group-text"><i class="ri-user-star-line"></i></span>
+          <input type="text" class="form-control" id="training-author" name="author" maxlength="200"
+            placeholder="e.g. HR Training Department" />
         </div>
+      </div>
+    </x-content-editor.section>
 
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="file" id="training-image" name="training-image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp"/>
-          <label for="training-image">Image - (512 x 512)(recommended)</label>
+    <x-content-editor.section title="Video" icon="ri-video-line" hint="A YouTube video plays inside the app, at the top of the training.">
+      <div class="ce-field">
+        <label class="form-label" for="training-link">Video link <span class="text-body-secondary fw-normal">(optional)</span></label>
+        <div class="input-group input-group-merge">
+          <span class="input-group-text"><i class="ri-youtube-line"></i></span>
+          <input type="url" class="form-control" id="training-link" name="link" maxlength="2000" inputmode="url"
+            placeholder="https://www.youtube.com/watch?v=…" />
         </div>
-        <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
-        <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
-      </form>
-    </div>
-  </div>
+        <div class="form-text">Other links open in the phone's browser.</div>
+      </div>
+      <x-content-editor.image id="training-image" name="training-image" />
+    </x-content-editor.section>
+
+    <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments receive the training.">
+      <x-content-editor.departments :departments="$departments" />
+    </x-content-editor.section>
+  </x-content-editor.panel>
   @endcan
 </div>
 @endsection

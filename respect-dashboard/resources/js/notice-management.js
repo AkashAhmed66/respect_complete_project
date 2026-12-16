@@ -17,9 +17,7 @@ import {
   setBusy,
   exportCellText
 } from './shared/dashboard';
-
-// Departments are stored joined with a comma and seven spaces; the mobile API splits on it.
-const DEPARTMENT_SEPARATOR = ',       ';
+import { initContentEditor } from './shared/content-editor';
 
 $(function () {
   const dt_user_table = $('.datatables-users'),
@@ -27,6 +25,13 @@ $(function () {
     form = document.getElementById('addNewNoticeForm'),
     manage = canManage(dt_user_table);
   let dt_user;
+
+  // Form + live phone preview
+  const editor = initContentEditor({
+    form,
+    noun: 'notice',
+    fields: { title: 'notice-title', description: 'notice-description', author: 'notice-author', image: 'notice-image' }
+  });
 
   setupAjax();
 
@@ -196,25 +201,6 @@ $(function () {
     });
   }
 
-  // Department checkboxes -> the read-only "departments" field
-  function updateDepartments() {
-    const field = document.getElementById('departments');
-    if (!field) return;
-    const selected = [];
-    document.querySelectorAll('input[name="option"]:checked').forEach(checkbox => selected.push(checkbox.value));
-    field.value = selected.join(DEPARTMENT_SEPARATOR);
-  }
-
-  function checkDepartments(departments) {
-    const chosen = departments ? String(departments).split(DEPARTMENT_SEPARATOR).map(name => name.trim()) : [];
-    const selectAll = document.getElementById('selectAll');
-    if (selectAll) selectAll.checked = false;
-    document.querySelectorAll('input[name="option"]').forEach(checkbox => {
-      checkbox.checked = chosen.includes(checkbox.value.trim());
-    });
-    updateDepartments();
-  }
-
   // Delete Record
   $(document).on('click', '.delete-record', function () {
     const data_id = $(this).data('id'),
@@ -262,7 +248,7 @@ $(function () {
         $('#notice-title').val(data.title);
         $('#notice-description').val(data.description);
         $('#notice-author').val(data.author);
-        checkDepartments(data.departments);
+        editor.edit(data);
       })
       .fail(function (xhr) {
         offCanvasForm.offcanvas('hide');
@@ -274,10 +260,10 @@ $(function () {
   $('.add-new').on('click', function () {
     $('#data_id').val(-1); //reseting input field
     $('#offcanvasAddUserLabel').text('Add Notice');
-    document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+    form?.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
       checkbox.checked = false;
     });
-    updateDepartments();
+    editor?.create();
   });
 
   // The form only exists for users who may publish notices.
@@ -319,7 +305,7 @@ $(function () {
           // Use this for enabling/changing valid/invalid class
           eleValidClass: '',
           rowSelector: function () {
-            return '.mb-5';
+            return '.ce-field';
           }
         }),
         submitButton: new FormValidation.plugins.SubmitButton(),

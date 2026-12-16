@@ -30,34 +30,6 @@
 @section('page-script')
 @vite(['resources/js/notice-management.js'])
 
-<script>
-  function updateField() {
-      let checkboxes = document.querySelectorAll('input[name="option"]:checked');
-      let selectedValues = [];
-      checkboxes.forEach((checkbox) => {
-          selectedValues.push(checkbox.value);
-      });
-      document.getElementById('departments').value = selectedValues.join(",       ");     
-  }
-  function toggleAllCheckboxes(selectAll) {
-      let checkboxes = document.querySelectorAll('input[name="option"]');
-      checkboxes.forEach((checkbox) => {
-          if(checkbox.value != "nothing") checkbox.checked = selectAll.checked;
-      });
-      updateField();
-  }
-</script>
-<style>
-  .checkbox-group {
-      border: 1px solid #cecdcd;
-      padding: 10px;
-      border-radius: 8px;
-  }
-  .checkbox-group h5 {
-      margin-bottom: 15px;
-      color: rgb(165, 165, 165);
-  }
-</style>
 @endsection
 
 @section('content')
@@ -159,62 +131,47 @@
   </div>
 
   @can('notices.manage')
-  <!-- Offcanvas to add or edit a notice -->
-  <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
-    <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Notice</h5>
-      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-    </div>
-    <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-      <form class="add-new-user pt-0" id="addNewNoticeForm">
-        <input type="hidden" name="id" id="data_id">
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="notice-title" placeholder="Holiday Schedule Update - December 2024" name="title" />
-          <label for="notice-title">Title</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="notice-description" class="form-control" placeholder="Important updates regarding upcoming holiday schedules and office closures" name="description" />
-          <label for="notice-description">Description</label>
-        </div>
-        <div class="checkbox-group">
-          <h5>Departments</h5>
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="selectAll" value="nothing" name="selectAll" onclick="toggleAllCheckboxes(this)">
-            <label class="form-check-label" for="selectAll">
-              Select All
-            </label>
-          </div>
-          
-          @foreach($departments as $department)
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="option" id="department-{{ $loop->index }}" value="{{$department->name}}" onclick="updateField()">
-            <label class="form-check-label" for="department-{{ $loop->index }}">
-              {{$department->name}}
-            </label>
-          </div>
-          @endforeach
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin">
-          <label for="departments">Departments</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="notice-author" name="author" class="form-control" placeholder="Human Resources Department" />
-          <label for="notice-author">Authority</label>
-        </div>
-        
+  <x-content-editor.panel form-id="addNewNoticeForm" module="notice" title="Add Notice" app-section="Notice"
+    default-image="notice.jpg" accent="#E0522D" icon="ri-notification-3-line" publish-label="Publish notice">
+    <input type="hidden" name="id" id="data_id">
 
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="file" id="notice-image" name="notice-image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp"/>
-          <label for="notice-image">Image - (512 x 512)(recommended)</label>
+    <x-content-editor.section title="Notice" icon="ri-file-text-line" hint="What workers read in the app.">
+      <div class="ce-field">
+        <div class="ce-label-row">
+          <label class="form-label" for="notice-title">Title <span class="text-danger" aria-hidden="true">*</span></label>
+          <span class="ce-counter" data-ce-counter-for="notice-title"></span>
         </div>
-        <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
-        <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
-      </form>
-    </div>
-  </div>
+        <input type="text" class="form-control" id="notice-title" name="title" maxlength="1000" data-ce-count
+          placeholder="e.g. Holiday schedule for December" autocomplete="off" />
+      </div>
+      <div class="ce-field">
+        <div class="ce-label-row">
+          <label class="form-label" for="notice-description">Message <span class="text-danger" aria-hidden="true">*</span></label>
+          <span class="ce-counter" data-ce-counter-for="notice-description"></span>
+        </div>
+        <textarea class="form-control" id="notice-description" name="description" rows="5" maxlength="4000" data-ce-count data-ce-grow
+          placeholder="Explain what is happening, when, and what workers need to do."></textarea>
+        <div class="form-text">Line breaks are kept, so short paragraphs are easy to read on a phone.</div>
+      </div>
+      <div class="ce-field">
+        <label class="form-label" for="notice-author">Published by <span class="text-danger" aria-hidden="true">*</span></label>
+        <div class="input-group input-group-merge">
+          <span class="input-group-text"><i class="ri-user-star-line"></i></span>
+          <input type="text" class="form-control" id="notice-author" name="author" maxlength="255"
+            placeholder="e.g. Human Resources Department" />
+        </div>
+        <div class="form-text">Shown under the title as who the notice is from.</div>
+      </div>
+    </x-content-editor.section>
+
+    <x-content-editor.section title="Picture" icon="ri-image-line">
+      <x-content-editor.image id="notice-image" name="notice-image" />
+    </x-content-editor.section>
+
+    <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments receive the notice.">
+      <x-content-editor.departments :departments="$departments" required />
+    </x-content-editor.section>
+  </x-content-editor.panel>
   @endcan
 </div>
 @endsection

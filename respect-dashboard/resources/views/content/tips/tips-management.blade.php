@@ -29,35 +29,6 @@
 <!-- Page Scripts -->
 @section('page-script')
 @vite(['resources/js/tips-management.js'])
-<script>
-  function updateField() {
-      let checkboxes = document.querySelectorAll('input[name="option"]:checked');
-      let selectedValues = [];
-      checkboxes.forEach((checkbox) => {
-          selectedValues.push(checkbox.value);
-      });
-      document.getElementById('departments').value = selectedValues.join(",       ");  
-      
-  }
-  function toggleAllCheckboxes(selectAll) {
-      let checkboxes = document.querySelectorAll('input[name="option"]');
-      checkboxes.forEach((checkbox) => {
-          checkbox.checked = selectAll.checked;
-      });
-      updateField();
-  }
-</script>
-<style>
-  .checkbox-group {
-      border: 1px solid #cecdcd;
-      padding: 10px;
-      border-radius: 8px;
-  }
-  .checkbox-group h5 {
-      margin-bottom: 15px;
-      color: rgb(165, 165, 165);
-  }
-</style>
 @endsection
 
 @section('content')
@@ -160,73 +131,76 @@
     </table>
   </div>
   @can('tips.manage')
-  <!-- Offcanvas to add or edit a tip -->
-  <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
-    <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Tip</h5>
-      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-    </div>
-    <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-      <form class="add-new-user pt-0" id="addNewTipsForm">
-        <input type="hidden" name="id" id="data_id">
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="add-title" placeholder="5 Ways to Save Money at Work" name="title" />
-          <label for="add-title">Title</label>
+  @php
+    // An icon per tip category (by its name); others get a light bulb.
+    $categoryIcon = function (string $name): string {
+      $name = \Illuminate\Support\Str::lower($name);
+      return match (true) {
+        str_contains($name, 'financ') || str_contains($name, 'money') => 'ri-money-dollar-circle-line',
+        str_contains($name, 'health') || str_contains($name, 'well') => 'ri-heart-pulse-line',
+        str_contains($name, 'safety') => 'ri-shield-check-line',
+        str_contains($name, 'develop') || str_contains($name, 'skill') || str_contains($name, 'people') => 'ri-seedling-line',
+        default => 'ri-lightbulb-line',
+      };
+    };
+  @endphp
+  <x-content-editor.panel form-id="addNewTipsForm" module="tip" title="Add Tip" app-section="Tips"
+    default-image="tips.jpg" accent="#12904A" icon="ri-lightbulb-flash-line" publish-label="Publish tip">
+    <input type="hidden" name="id" id="data_id">
+
+    <x-content-editor.section title="Tip" icon="ri-file-text-line" hint="Short, practical advice workers can use.">
+      <div class="ce-field">
+        <div class="ce-label-row">
+          <label class="form-label" for="add-title">Title <span class="text-danger" aria-hidden="true">*</span></label>
+          <span class="ce-counter" data-ce-counter-for="add-title"></span>
         </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-description" class="form-control" placeholder="Practical advice to help employees manage their finances better" name="description" />
-          <label for="add-description">Description</label>
+        <input type="text" class="form-control" id="add-title" name="title" maxlength="1000" data-ce-count
+          placeholder="e.g. 5 ways to save money every month" autocomplete="off" />
+      </div>
+      <div class="ce-field">
+        <div class="ce-label-row">
+          <label class="form-label" for="add-description">Description <span class="text-danger" aria-hidden="true">*</span></label>
+          <span class="ce-counter" data-ce-counter-for="add-description"></span>
         </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <select id="add-cat" class="form-select" name="category">
-            <option value="" selected disabled>Select an option</option>
-            @foreach ($categories as $categoryId => $categoryName)
-              <option value="{{ $categoryId }}">{{ $categoryName }}</option>
-            @endforeach
-          </select>
-          <label for="add-cat">Category</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-link" class="form-control" placeholder="https://www.youtube.com/watch?v=..." name="link" />
-          <label for="add-link">Link</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-author" class="form-control" placeholder="Financial Advisor Team" name="author" />
-          <label for="add-author">Authority</label>
-        </div>
-        <div class="checkbox-group">
-          <h5>Departments</h5>
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="selectAll" onclick="toggleAllCheckboxes(this)">
-            <label class="form-check-label" for="selectAll">
-              Select All
-            </label>
-          </div>
-          
-          @foreach($departments as $department)
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="option" id="department-{{ $loop->index }}" value="{{$department->name}}" onclick="updateField()">
-            <label class="form-check-label" for="department-{{ $loop->index }}">
-              {{$department->name}}
-            </label>
-          </div>
+        <textarea class="form-control" id="add-description" name="description" rows="5" maxlength="4000" data-ce-count data-ce-grow
+          placeholder="The advice itself, in simple words. Short paragraphs read best on a phone."></textarea>
+      </div>
+      <div class="ce-field">
+        <span class="form-label d-block" id="add-cat-label">Category <span class="text-danger" aria-hidden="true">*</span></span>
+        <div class="ce-choice-grid" id="add-cat" role="radiogroup" aria-labelledby="add-cat-label">
+          @foreach ($categories as $categoryId => $categoryName)
+            <input type="radio" class="btn-check" name="category" id="add-cat-{{ $categoryId }}" value="{{ $categoryId }}" data-label="{{ $categoryName }}" autocomplete="off">
+            <label class="ce-choice" for="add-cat-{{ $categoryId }}"><i class="{{ $categoryIcon($categoryName) }}"></i>{{ $categoryName }}</label>
           @endforeach
         </div>
-        <div class="form-floating form-floating-outline mb-5">
+      </div>
+      <div class="ce-field">
+        <label class="form-label" for="add-link">Video or web link <span class="text-body-secondary fw-normal">(optional)</span></label>
+        <div class="input-group input-group-merge">
+          <span class="input-group-text"><i class="ri-link"></i></span>
+          <input type="url" class="form-control" id="add-link" name="link" maxlength="1000" inputmode="url"
+            placeholder="https://www.youtube.com/watch?v=…" />
         </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input readonly type="text" name="departments" id="departments" class="form-control" placeholder="Production, Admin">
-          <label for="departments">Departments</label>
+        <div class="form-text">YouTube videos play inside the app; other links open in the phone's browser.</div>
+      </div>
+      <div class="ce-field">
+        <label class="form-label" for="add-author">Published by <span class="text-danger" aria-hidden="true">*</span></label>
+        <div class="input-group input-group-merge">
+          <span class="input-group-text"><i class="ri-user-star-line"></i></span>
+          <input type="text" class="form-control" id="add-author" name="author" maxlength="255"
+            placeholder="e.g. Financial Advisor Team" />
         </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="file" id="add-image" name="add-image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp"/>
-          <label for="add-image">Image - (512 x 512)(recommended)</label>
-        </div>
-        <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
-        <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
-      </form>
-    </div>
-  </div>
+      </div>
+    </x-content-editor.section>
+
+    <x-content-editor.section title="Picture" icon="ri-image-line" hint="Not shown when the link is a YouTube video: the video takes its place.">
+      <x-content-editor.image id="add-image" name="add-image" />
+    </x-content-editor.section>
+
+    <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments receive the tip.">
+      <x-content-editor.departments :departments="$departments" required />
+    </x-content-editor.section>
+  </x-content-editor.panel>
   @endcan
 </div>
 @endsection
