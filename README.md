@@ -117,6 +117,13 @@ its Questions page; only then does it appear in the app and the push notificatio
 this existed stays live. The draft flag is a dashboard migration (`php artisan migrate`), so run it before deploying the
 API, which hides drafts from workers.
 
+**Push notifications.** Publishing sends one push per worker device (FCM, 500 per call), to the workers of the chosen
+departments only. The message carries only what the app reads and is shortened to fit Firebase's 4 KB limit (a very long
+description is cut with "…" and the message gets `truncated=1`). Firebase's answer is read for every device: tokens it
+reports as dead are cleared, and each publish is recorded in `push_deliveries` (devices meant for, accepted, failed,
+cleared) so "did everyone get it?" has an answer. Run `php artisan migrate` to create that table. Sending still
+happens inside the publish request; moving it to a queue is a separate step.
+
 **Lists can be filtered and downloaded.** The notice, tips, training, quiz and survey lists (like grievances and
 employees) have a filter bar (author, department, publish date, category or status) and a **Download** button that
 exports exactly what the filters and search show, as Excel.
