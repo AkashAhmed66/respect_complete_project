@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Content;
 use App\Models\Happiness;
 use App\Models\HappyQuestions;
 use App\Models\HappyResponses;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -44,7 +45,50 @@ class SatisfactionSurveyController extends ContentController
 
     protected function row(Model $item): array
     {
-        return $item->only(['id', 'title', 'departments', 'date', 'endDate']);
+        return $item->only(['id', 'title', 'departments', 'date', 'endDate', 'draft']) + ['status' => $this->statusOf($item)];
+    }
+
+    protected function startsAsDraft(): bool
+    {
+        return true;
+    }
+
+    protected function questionCount(Model $item): int
+    {
+        return HappyQuestions::query()->where('happy_id', $item->id)->count();
+    }
+
+    protected function hasAuthor(): bool
+    {
+        return false;
+    }
+
+    protected function applyFilters(Builder $query, array $filters): void
+    {
+        $this->filterByStatus($query, $filters['status'] ?? null);
+    }
+
+    protected function exportHeading(): string
+    {
+        return 'Satisfaction Surveys';
+    }
+
+    protected function exportFileName(): string
+    {
+        return 'surveys';
+    }
+
+    protected function exportColumns(): array
+    {
+        $questions = HappyQuestions::query()->selectRaw('happy_id, count(*) as total')->groupBy('happy_id')->pluck('total', 'happy_id');
+
+        return [
+            'Title' => fn (Model $item) => $item->title,
+            'Departments' => fn (Model $item) => $this->departmentList($item),
+            'Published' => fn (Model $item) => $item->draft ? 'Draft' : $this->published($item),
+            'Ends' => fn (Model $item) => $item->endDate ? substr((string) $item->endDate, 0, 10) : '',
+            'Questions' => fn (Model $item) => (int) ($questions[$item->id] ?? 0),
+        ];
     }
 
     protected function sortable(): array

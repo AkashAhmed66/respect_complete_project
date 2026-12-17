@@ -94,4 +94,17 @@ class ContentEditorPanelTest extends TestCase
             $this->get($page)->assertOk()->assertDontSee('content-editor', false);
         }
     }
+
+    public function test_no_panel_blocks_closing_by_clicking_outside_of_it(): void
+    {
+        $quiz = DB::table('surveys')->insertGetId(['title' => 'Quiz', 'author' => 'HR', 'date' => now(), 'imageUrl' => 'survey.jpg', 'factory_id' => $this->factory->id]);
+        $survey = DB::table('happiness')->insertGetId(['title' => 'Mood', 'date' => now(), 'factory_id' => $this->factory->id]);
+        $pages = array_merge(array_keys(self::PAGES), ["/question-management/{$quiz}", "/happy-question-management/{$survey}", '/tutorial']);
+
+        $this->actingAs($this->superAdmin);
+        foreach ($pages as $page) {
+            // A static backdrop is what stops a click outside from closing a modal or side panel.
+            $this->get($page)->assertOk()->assertDontSee('data-bs-backdrop="static"', false);
+        }
+    }
 }

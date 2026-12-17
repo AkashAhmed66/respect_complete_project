@@ -287,6 +287,12 @@ $(function () {
     });
   }
 
+  // The Download button beside "Clear filters": the Excel export of what the filters and search show.
+  filters?.querySelector('[data-rx-download]')?.addEventListener('click', () => {
+    const query = exportQuery();
+    window.location.href = baseUrl + 'export-grievances' + (query ? '?' + query : '');
+  });
+
   // Filters: redraw from the first page whenever one changes.
   if (filters && dt) {
     $(filters).on('change', 'select, input', () => dt.draw());

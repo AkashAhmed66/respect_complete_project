@@ -111,9 +111,7 @@
 </div>
 <!-- Notice List Table -->
 <div class="card">
-  <div class="card-header pb-0">
-    <h5 class="card-title mb-0">Search Filter</h5>
-  </div>
+  <x-content-filters :departments="$departments" download-url="{{ route('notice-export') }}" noun="notices" />
   <div class="card-datatable table-responsive">
     <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('notices.manage') ? 1 : 0 }}">
       <thead>

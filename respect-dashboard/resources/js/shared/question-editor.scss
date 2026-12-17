@@ -1,0 +1,220 @@
+// Question editor (see question-editor.js). Builds on the content editor's panel, sections and phone frame.
+
+.qe-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.qe-card {
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &.is-active {
+    border-color: var(--ce-accent, var(--bs-primary));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ce-accent, var(--bs-primary)) 14%, transparent);
+  }
+
+  &.has-error:not(.is-active) {
+    border-color: var(--bs-danger);
+  }
+
+  .ce-section-head {
+    align-items: center;
+  }
+}
+
+.qe-number {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--bs-heading-color);
+}
+
+.qe-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.qe-option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+
+  .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+// Quiz: the radio that marks the correct answer, drawn as a round tick.
+.qe-correct {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  border: 2px solid var(--bs-border-color);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--bs-success);
+  }
+
+  &:checked {
+    border-color: var(--bs-success);
+    background: var(--bs-success);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0.3rem;
+      top: 0.1rem;
+      width: 0.4rem;
+      height: 0.7rem;
+      border: solid #fff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+  }
+
+  &:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--bs-success) 35%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+// Survey: the option's number.
+.qe-option-number {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+  background: var(--ce-soft);
+}
+
+.qe-add-question {
+  align-self: flex-start;
+  border-style: dashed;
+}
+
+// ------------------------------------------------------------------
+// Preview: the question screen of the app (an option list, one question at a time)
+// ------------------------------------------------------------------
+
+.qe-pscreen {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100% - 78px);
+  padding: 14px 16px 18px;
+}
+
+.qe-pprogress {
+  height: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #e6ecea;
+
+  span {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: 6px;
+    background: var(--ce-accent);
+    transition: width 0.25s ease;
+  }
+}
+
+.qe-pstep {
+  display: block;
+  margin: 8px 0 14px;
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
+.qe-pquestion {
+  margin-bottom: 16px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  word-break: break-word;
+
+  &.is-placeholder {
+    color: var(--app-subtle);
+    font-weight: 600;
+  }
+}
+
+.qe-poptions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qe-poption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1.5px solid #e6ecea;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.3;
+  word-break: break-word;
+
+  .is-placeholder {
+    color: var(--app-subtle);
+  }
+
+  &.is-correct {
+    border-color: #1e8e5a;
+    background: #e3f5ec;
+  }
+}
+
+.qe-pmark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #c5d0cc;
+  border-radius: 50%;
+
+  .is-correct & {
+    border-color: #1e8e5a;
+    background: #1e8e5a;
+    box-shadow: inset 0 0 0 3px #e3f5ec;
+  }
+}
+
+.qe-pnext {
+  margin-top: auto;
+  padding-top: 20px;
+
+  span {
+    display: block;
+    padding: 12px;
+    border-radius: 12px;
+    text-align: center;
+    font-weight: 700;
+    color: #fff;
+    background: var(--ce-accent);
+  }
+}
+
+// A question is a sentence or two: much shorter than the content editor's description box (8.5rem minimum).
+.qe-card .ce-field textarea.form-control {
+  min-height: 3.25rem;
+}

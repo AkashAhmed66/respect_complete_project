@@ -5,6 +5,7 @@
 'use strict';
 
 import { exportAllRows } from './datatable-export-all';
+import { initQuestionEditor } from './shared/question-editor';
 import {
   escapeHtml,
   urlPart,
@@ -13,7 +14,7 @@ import {
   notifySuccess,
   notifyError,
   confirmDelete,
-  setBusy,
+  publishDraft,
   exportCellText
 } from './shared/dashboard';
 
@@ -207,9 +208,15 @@ $(function () {
     });
   });
 
-  // edit record
+  // The panel: write several new questions at once, or edit one.
+  const editor = form ? initQuestionEditor({ form, offcanvas: offCanvasForm, onSaved: () => dt_user.draw() }) : null;
+
+  $(document).on('click', '.add-new', function () {
+    editor?.create();
+  });
+
   $(document).on('click', '.edit-record', function () {
-    if (!form) return;
+    if (!editor) return;
     const data_id = $(this).data('id'),
       dtrModal = $('.dtr-bs-modal.show');
 
@@ -218,19 +225,9 @@ $(function () {
       dtrModal.modal('hide');
     }
 
-    // changing the title of offcanvas
-    $('#offcanvasAddUserLabel').text('Edit Question');
-
-    // get data
     $.get(`${baseUrl}question-list/${urlPart(data_id)}/edit`)
       .done(function (data) {
-        $('#data_id').val(data.id);
-        $('#add-question').val(data.questions);
-        $('#add-option1').val(data.option1);
-        $('#add-option2').val(data.option2);
-        $('#add-option3').val(data.option3);
-        $('#add-option4').val(data.option4);
-        $('#add-answer').val(data.answer);
+        editor.edit(data);
       })
       .fail(function (xhr) {
         offCanvasForm.offcanvas('hide');
@@ -238,87 +235,12 @@ $(function () {
       });
   });
 
-  // changing the title
-  $('.add-new').on('click', function () {
-    $('#data_id').val(-1); //reseting input field
-    $('#offcanvasAddUserLabel').text('Add Question');
+  // A quiz or survey that is still a draft: publish it from the banner once its questions are in.
+  $('#publish-draft').on('click', async function () {
+    const published = await publishDraft($(this).data('url'), $(this).data('noun'));
+    if (published) {
+      await notifySuccess('Published', 'Workers have been notified.');
+      location.reload();
+    }
   });
-
-  // The form only exists for users who may change quizzes.
-  if (form) {
-    const fv = FormValidation.formValidation(form, {
-      fields: {
-        question: {
-          validators: {
-            notEmpty: {
-              message: 'Please enter the question'
-            }
-          }
-        },
-        option1: {
-          validators: {
-            notEmpty: {
-              message: 'Please enter option 1'
-            }
-          }
-        },
-        option2: {
-          validators: {
-            notEmpty: {
-              message: 'Please enter option 2'
-            }
-          }
-        },
-        answer: {
-          validators: {
-            notEmpty: {
-              message: 'Please enter the correct option'
-            },
-            between: {
-              min: 1,
-              max: 4,
-              message: 'The correct option is a number from 1 to 4'
-            }
-          }
-        }
-      },
-      plugins: {
-        trigger: new FormValidation.plugins.Trigger(),
-        bootstrap5: new FormValidation.plugins.Bootstrap5({
-          // Use this for enabling/changing valid/invalid class
-          eleValidClass: '',
-          rowSelector: function () {
-            return '.mb-5';
-          }
-        }),
-        submitButton: new FormValidation.plugins.SubmitButton(),
-        autoFocus: new FormValidation.plugins.AutoFocus()
-      }
-    }).on('core.form.valid', function () {
-      setBusy(form, true);
-      $.ajax({
-        data: $(form).serialize(),
-        url: `${baseUrl}question-list`,
-        type: 'POST',
-        success: function (status) {
-          dt_user.draw();
-          offCanvasForm.offcanvas('hide');
-          notifySuccess(String(status).toLowerCase() === 'created' ? 'Question added' : 'Question saved', '');
-        },
-        error: function (xhr) {
-          notifyError('Not saved', xhr);
-        },
-        complete: function () {
-          setBusy(form, false);
-        }
-      });
-    });
-
-    // clearing form data when offcanvas hidden
-    offCanvasForm.on('hidden.bs.offcanvas', function () {
-      fv.resetForm(true);
-      // Optional options are not validated, so resetForm leaves them alone.
-      $('#add-option3, #add-option4').val('');
-    });
-  }
 });

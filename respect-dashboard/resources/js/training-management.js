@@ -5,6 +5,7 @@
 'use strict';
 
 import { exportAllRows } from './datatable-export-all';
+import { initContentFilters } from './shared/content-filters';
 import {
   escapeHtml,
   truncate,
@@ -26,6 +27,12 @@ $(function () {
     form = document.getElementById('addNewTrainingForm'),
     manage = canManage(dt_user_table);
   let dt_user;
+
+  // Filter bar: its fields travel with every table request and with the download.
+  const filters = initContentFilters(document.getElementById('content-filters'), {
+    table: () => dt_user,
+    search: () => (dt_user ? dt_user.search() : '')
+  });
 
   // Form + live phone preview
   const editor = initContentEditor({
@@ -89,7 +96,8 @@ $(function () {
       processing: true,
       serverSide: true,
       ajax: {
-        url: baseUrl + 'training-list'
+        url: baseUrl + 'training-list',
+        data: data => filters.addTo(data)
       },
       columns: [
         // columns according to JSON

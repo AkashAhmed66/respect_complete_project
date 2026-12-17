@@ -41,6 +41,27 @@ class NoticeController extends ContentController
         return $item->only(['id', 'title', 'description', 'date', 'imageUrl', 'author', 'departments']);
     }
 
+    protected function exportHeading(): string
+    {
+        return 'Notices';
+    }
+
+    protected function exportFileName(): string
+    {
+        return 'notices';
+    }
+
+    protected function exportColumns(): array
+    {
+        return [
+            'Title' => fn (Model $item) => $item->title,
+            'Description' => fn (Model $item) => $item->description,
+            'Author' => fn (Model $item) => $item->author,
+            'Departments' => fn (Model $item) => $this->departmentList($item),
+            'Published' => fn (Model $item) => $this->published($item),
+        ];
+    }
+
     protected function searchable(): array
     {
         return ['id', 'title', 'description', 'date', 'author', 'departments'];

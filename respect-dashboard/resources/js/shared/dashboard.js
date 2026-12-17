@@ -102,6 +102,39 @@ export function confirmDelete(what = 'this entry', extra = 'This cannot be undon
 }
 
 /**
+ * Publish a quiz or survey that is still a draft: ask first (workers are notified), then publish. Resolves true when
+ * it went live; a refusal (for example "add at least one question") is shown and resolves false.
+ */
+export function publishDraft(url, noun) {
+  return Swal.fire({
+    title: `Publish this ${noun}?`,
+    text: 'Workers in the chosen departments will see it from now on, and they are notified straight away.',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Publish',
+    cancelButtonText: 'Not yet',
+    customClass: {
+      confirmButton: 'btn btn-primary me-3',
+      cancelButton: 'btn btn-label-secondary'
+    },
+    buttonsStyling: false
+  }).then(result => {
+    if (!result.isConfirmed) return false;
+    return new Promise(resolve => {
+      $.ajax({
+        url,
+        type: 'POST',
+        success: () => resolve(true),
+        error: xhr => {
+          notifyError('Not published', xhr);
+          resolve(false);
+        }
+      });
+    });
+  });
+}
+
+/**
  * Ask for the 4-digit code mailed to the signed-in user (factory and brand deletion).
  * Resolves with the code, or null when cancelled.
  */

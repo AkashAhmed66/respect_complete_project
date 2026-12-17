@@ -5,6 +5,7 @@
 'use strict';
 
 import { exportAllRows } from './datatable-export-all';
+import { initQuestionEditor } from './shared/question-editor';
 import {
   escapeHtml,
   urlPart,
@@ -13,7 +14,7 @@ import {
   notifySuccess,
   notifyError,
   confirmDelete,
-  setBusy,
+  publishDraft,
   exportCellText
 } from './shared/dashboard';
 
@@ -21,11 +22,7 @@ $(function () {
   const dt_user_table = $('.datatables-users'),
     offCanvasForm = $('#offcanvasAddUser'),
     form = document.getElementById('addNewQuestionForm'),
-    manage = canManage(dt_user_table),
-    optionList = $('#option-list'),
-    MAX_OPTIONS = Number(optionList.attr('data-max')) || 10,
-    MIN_OPTIONS = 2,
-    DEFAULT_OPTIONS = 5;
+    manage = canManage(dt_user_table);
   let dt_user;
 
   setupAjax();
@@ -39,35 +36,6 @@ $(function () {
     if (!entries.length) return '-';
     return entries.map(([number, label]) => `<div>${escapeHtml(number)}. ${escapeHtml(label)}</div>`).join('');
   };
-
-  /** Option rows of the form, numbered in order; `values` are the labels (empty = blank row). */
-  function renderOptions(values) {
-    optionList.empty();
-    values.forEach((value, index) => {
-      const number = index + 1;
-      const row = $('<div class="input-group input-group-merge mb-3 option-row"></div>');
-      const field = $('<div class="form-floating form-floating-outline"></div>');
-      $('<input type="text" class="form-control" maxlength="255">')
-        .attr({ id: `add-option${number}`, name: `option${number}`, placeholder: `Option ${number}` })
-        .val(value ?? '')
-        .appendTo(field);
-      $('<label></label>')
-        .attr('for', `add-option${number}`)
-        .text(number <= MIN_OPTIONS ? `Option ${number} (required)` : `Option ${number}`)
-        .appendTo(field);
-      row.append(field);
-      $('<button type="button" class="btn btn-outline-secondary remove-option"><i class="ri-close-line"></i></button>')
-        .attr({ title: `Remove option ${number}`, 'aria-label': `Remove option ${number}` })
-        .prop('disabled', values.length <= MIN_OPTIONS)
-        .appendTo(row);
-      optionList.append(row);
-    });
-    $('#add-option').prop('disabled', values.length >= MAX_OPTIONS);
-  }
-
-  function currentOptions() {
-    return optionList.find('input').map((i, input) => input.value).get();
-  }
 
   const exportButton = (extend, label, icon) => ({
     extend: extend,
@@ -240,9 +208,15 @@ $(function () {
     });
   });
 
-  // edit record
+  // The panel: write several new questions at once, or edit one.
+  const editor = form ? initQuestionEditor({ form, offcanvas: offCanvasForm, onSaved: () => dt_user.draw() }) : null;
+
+  $(document).on('click', '.add-new', function () {
+    editor?.create();
+  });
+
   $(document).on('click', '.edit-record', function () {
-    if (!form) return;
+    if (!editor) return;
     const data_id = $(this).data('id'),
       dtrModal = $('.dtr-bs-modal.show');
 
@@ -251,20 +225,9 @@ $(function () {
       dtrModal.modal('hide');
     }
 
-    // changing the title of offcanvas
-    $('#offcanvasAddUserLabel').text('Edit Question');
-
-    // get data
     $.get(`${baseUrl}happy-question-list/${urlPart(data_id)}/edit`)
       .done(function (data) {
-        $('#data_id').val(data.id);
-        $('#add-question').val(data.questions);
-        // Up to the last filled option, keeping any blank one in between so option numbers
-        // (which stored answers refer to) do not move.
-        const values = [];
-        for (let number = 1; number <= MAX_OPTIONS; number++) values.push(data['option' + number] || '');
-        while (values.length > MIN_OPTIONS && values[values.length - 1] === '') values.pop();
-        renderOptions(values);
+        editor.edit(data);
       })
       .fail(function (xhr) {
         offCanvasForm.offcanvas('hide');
@@ -272,85 +235,12 @@ $(function () {
       });
   });
 
-  // changing the title
-  $(document).on('click', '.add-new', function () {
-    $('#data_id').val(-1); //reseting input field
-    renderOptions(Array(DEFAULT_OPTIONS).fill(''));
-    $('#offcanvasAddUserLabel').text('Add Question');
+  // A quiz or survey that is still a draft: publish it from the banner once its questions are in.
+  $('#publish-draft').on('click', async function () {
+    const published = await publishDraft($(this).data('url'), $(this).data('noun'));
+    if (published) {
+      await notifySuccess('Published', 'Workers have been notified.');
+      location.reload();
+    }
   });
-
-  // Add / remove option rows (the rest renumber, so the saved options have no gaps).
-  $('#add-option').on('click', function () {
-    const values = currentOptions();
-    if (values.length >= MAX_OPTIONS) return;
-    renderOptions([...values, '']);
-    optionList.find('input').last().trigger('focus');
-  });
-  optionList.on('click', '.remove-option', function () {
-    const values = currentOptions();
-    if (values.length <= MIN_OPTIONS) return;
-    values.splice($(this).closest('.option-row').index(), 1);
-    renderOptions(values);
-  });
-  renderOptions(Array(DEFAULT_OPTIONS).fill(''));
-
-  // The form only exists for users who may change satisfaction surveys.
-  if (form) {
-    const fv = FormValidation.formValidation(form, {
-      fields: {
-        question: {
-          validators: {
-            notEmpty: {
-              message: 'Please enter the question'
-            }
-          }
-        }
-      },
-      plugins: {
-        trigger: new FormValidation.plugins.Trigger(),
-        bootstrap5: new FormValidation.plugins.Bootstrap5({
-          // Use this for enabling/changing valid/invalid class
-          eleValidClass: '',
-          rowSelector: function () {
-            return '.mb-5';
-          }
-        }),
-        submitButton: new FormValidation.plugins.SubmitButton(),
-        autoFocus: new FormValidation.plugins.AutoFocus()
-      }
-    }).on('core.form.valid', function () {
-      // Option rows come and go, so they are checked here rather than by FormValidation.
-      const missing = currentOptions()
-        .slice(0, MIN_OPTIONS)
-        .findIndex(value => value.trim() === '');
-      if (missing !== -1) {
-        notifyError('Not saved', `Please enter option ${missing + 1}.`);
-        optionList.find('input').eq(missing).trigger('focus');
-        return;
-      }
-      setBusy(form, true);
-      $.ajax({
-        data: $(form).serialize(),
-        url: `${baseUrl}happy-question-list`,
-        type: 'POST',
-        success: function (status) {
-          dt_user.draw();
-          offCanvasForm.offcanvas('hide');
-          notifySuccess(String(status).toLowerCase() === 'created' ? 'Question added' : 'Question saved', '');
-        },
-        error: function (xhr) {
-          notifyError('Not saved', xhr);
-        },
-        complete: function () {
-          setBusy(form, false);
-        }
-      });
-    });
-
-    // clearing form data when offcanvas hidden
-    offCanvasForm.on('hidden.bs.offcanvas', function () {
-      fv.resetForm(true);
-      renderOptions(Array(DEFAULT_OPTIONS).fill(''));
-    });
-  }
 });

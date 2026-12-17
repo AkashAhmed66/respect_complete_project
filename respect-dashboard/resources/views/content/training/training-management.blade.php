@@ -111,9 +111,7 @@
 </div>
 <!-- Training List Table -->
 <div class="card">
-  <div class="card-header pb-0">
-    <h5 class="card-title mb-0">Search Filter</h5>
-  </div>
+  <x-content-filters :departments="$departments" download-url="{{ route('training-export') }}" noun="trainings" />
   <div class="card-datatable table-responsive">
     <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('trainings.manage') ? 1 : 0 }}">
       <thead>

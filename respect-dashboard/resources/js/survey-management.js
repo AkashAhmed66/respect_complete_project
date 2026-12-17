@@ -5,6 +5,7 @@
 'use strict';
 
 import { exportAllRows } from './datatable-export-all';
+import { initContentFilters } from './shared/content-filters';
 import {
   escapeHtml,
   urlPart,
@@ -14,7 +15,8 @@ import {
   notifyError,
   confirmDelete,
   setBusy,
-  exportCellText
+  exportCellText,
+  publishDraft
 } from './shared/dashboard';
 import { initContentEditor } from './shared/content-editor';
 
@@ -26,15 +28,30 @@ $(function () {
     manage = canManage(dt_user_table);
   let dt_user;
 
+  // Filter bar: its fields travel with every table request and with the download.
+  const filters = initContentFilters(document.getElementById('content-filters'), {
+    table: () => dt_user,
+    search: () => (dt_user ? dt_user.search() : '')
+  });
+
   // Form + live phone preview
   const editor = initContentEditor({
     form,
+    drafts: true,
     noun: 'quiz',
     action: 'Start quiz',
     fields: { title: 'add-title', author: 'add-author', endDate: 'add-endDate', image: 'add-image' }
   });
 
   setupAjax();
+
+  // Draft / Live / Ended, from the server's status for the row.
+  const STATUS = { draft: ['warning', 'Draft'], live: ['success', 'Live'], ended: ['secondary', 'Ended'] };
+  const statusBadge = data => {
+    const [tone, label] = STATUS[data] || ['secondary', '-'];
+    return `<span class="badge bg-label-${tone}">${label}</span>`;
+  };
+
 
   // Plain text cell: escaped, '-' when empty.
   const text = data => (data === null || data === undefined || data === '' ? '-' : escapeHtml(data));
@@ -88,7 +105,8 @@ $(function () {
       processing: true,
       serverSide: true,
       ajax: {
-        url: baseUrl + 'survey-list'
+        url: baseUrl + 'survey-list',
+        data: data => filters.addTo(data)
       },
       columns: [
         // columns according to JSON
@@ -98,6 +116,7 @@ $(function () {
         { data: 'date' },
         { data: 'endDate' },
         { data: 'author' },
+        { data: 'status' },
         { data: 'action' }
       ],
 
@@ -115,6 +134,10 @@ $(function () {
           render: text
         },
         {
+          targets: -2,
+          render: statusBadge
+        },
+        {
           // Actions
           targets: -1,
           title: 'Actions',
@@ -124,6 +147,9 @@ $(function () {
             const id = escapeHtml(full.id);
             let html = '<div class="d-flex align-items-center gap-50">';
             if (manage) {
+              if (full.status === 'draft') {
+                html += `<button class="btn btn-sm btn-icon publish-record btn-text-primary rounded-pill waves-effect" data-id="${id}" title="Publish"><i class="ri-send-plane-line ri-20px"></i></button>`;
+              }
               html +=
                 `<button class="btn btn-sm btn-icon edit-record btn-text-secondary rounded-pill waves-effect" data-id="${id}" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddUser" title="Edit"><i class="ri-edit-box-line ri-20px"></i></button>` +
                 `<button class="btn btn-sm btn-icon delete-record btn-text-secondary rounded-pill waves-effect" data-id="${id}" title="Delete"><i class="ri-delete-bin-7-line ri-20px"></i></button>`;
@@ -195,6 +221,15 @@ $(function () {
       }
     });
   }
+
+  // Publish a draft: workers can see it from now on and are notified.
+  $(document).on('click', '.publish-record', async function () {
+    const published = await publishDraft(`${baseUrl}survey-list/${urlPart($(this).data('id'))}/publish`, 'quiz');
+    if (published) {
+      dt_user.draw(false);
+      notifySuccess('Published', 'Workers have been notified.');
+    }
+  });
 
   // Delete Record
   $(document).on('click', '.delete-record', function () {
@@ -337,7 +372,11 @@ $(function () {
           dt_user.draw();
           offCanvasForm.offcanvas('hide');
           $('#add-image').val('');
-          notifySuccess(String(status).toLowerCase() === 'created' ? 'Quiz added' : 'Quiz saved', '');
+          if (String(status).toLowerCase() === 'created') {
+            notifySuccess('Saved as a draft', 'Add its questions, then publish it. Workers see nothing until then.');
+          } else {
+            notifySuccess('Quiz saved', '');
+          }
         },
         error: function (xhr) {
           notifyError('Not saved', xhr);

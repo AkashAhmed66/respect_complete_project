@@ -1,0 +1,271 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\FirebaseService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Kreait\Firebase\Contract\Messaging;
+use Kreait\Firebase\Exception\Messaging\NotFound;
+use Kreait\Firebase\Messaging\CloudMessage;
+use Kreait\Firebase\Messaging\MessageTarget;
+use Kreait\Firebase\Messaging\MulticastSendReport;
+use Kreait\Firebase\Messaging\SendReport;
+use Mockery;
+use RuntimeException;
+use Tests\Support\DashboardFixtures;
+use Tests\TestCase;
+
+/** The real push service against a fake Firebase connection. */
+class PushNotificationTest extends TestCase
+{
+    use DashboardFixtures, RefreshDatabase;
+
+    /** @var array<int, array{0: CloudMessage, 1: array<int, string>}> every sendMulticast call */
+    private array $calls = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->setUpFixtures();
+    }
+
+    /** A service whose Firebase answers with `$answer(tokens, callNumber)` (default: everything delivered). */
+    private function service(?callable $answer = null): FirebaseService
+    {
+        $messaging = Mockery::mock(Messaging::class);
+        $messaging->shouldReceive('sendMulticast')->andReturnUsing(function ($message, $tokens) use ($answer) {
+            $this->calls[] = [$message, $tokens];
+
+            return $answer ? $answer($tokens, count($this->calls)) : $this->delivered($tokens);
+        });
+
+        return new FirebaseService($messaging);
+    }
+
+    private function target(string $token): MessageTarget
+    {
+        return MessageTarget::with(MessageTarget::TOKEN, $token);
+    }
+
+    private function delivered(array $tokens): MulticastSendReport
+    {
+        return MulticastSendReport::withItems(array_map(fn ($t) => SendReport::success($this->target($t), ['name' => 'projects/x/messages/1']), $tokens));
+    }
+
+    private function worker(string $token, ?string $department, ?int $factory = null): void
+    {
+        $this->makeUser(3, ['factory_id' => $factory ?? $this->factory->id, 'department' => $department, 'remember_token' => $token, 'email' => uniqid().'@t.test']);
+    }
+
+    private function notice(array $overrides = []): object
+    {
+        return (object) ($overrides + [
+            'id' => 7, 'title' => 'Fire drill', 'description' => 'Everyone meets at gate 2.', 'author' => 'HR',
+            'date' => '2026-12-17 10:00:00', 'imageUrl' => 'notice.jpg', 'factory_id' => $this->factory->id,
+            'departments' => 'Production,       Finishing', 'updated_at' => 'x', 'draft' => 0,
+        ]);
+    }
+
+    private function tokensSent(): array
+    {
+        return collect($this->calls)->pluck(1)->flatten()->sort()->values()->all();
+    }
+
+    /** What the message carries once serialised. */
+    private function payload(int $call = 0): array
+    {
+        return json_decode(json_encode($this->calls[$call][0]), true);
+    }
+
+    public function test_only_workers_of_the_chosen_departments_with_a_device_token_are_notified(): void
+    {
+        $this->worker('tok-a', 'Production');
+        $this->worker('tok-b', ' production ');   // spacing and case in the stored department
+        $this->worker('tok-c', 'Finishing');
+        $this->worker('tok-d', 'Quality');          // not in the audience
+        $this->makeUser(3, ['factory_id' => $this->factory->id, 'department' => 'Production', 'email' => 'notoken@t.test']); // no device
+        $this->worker('tok-f', 'Production', $this->otherFactory->id); // another factory
+
+        $result = $this->service()->pushNotification('ViewNoticeScreen', $this->notice());
+
+        $this->assertSame(['tok-a', 'tok-b', 'tok-c'], $this->tokensSent());
+        $this->assertSame([3, 3, 0, 0], [$result->recipients, $result->sent, $result->failed, $result->pruned]);
+    }
+
+    public function test_a_platform_wide_item_goes_to_every_device(): void
+    {
+        $this->worker('tok-a', 'Production');
+        $this->worker('tok-f', 'Anything', $this->otherFactory->id);
+
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['factory_id' => 0, 'departments' => null]));
+
+        $this->assertSame(['tok-a', 'tok-f'], $this->tokensSent());
+    }
+
+    public function test_an_item_without_departments_reaches_nobody_and_a_shared_device_is_notified_once(): void
+    {
+        $this->worker('tok-a', 'Production');
+        $this->worker('tok-a', 'Production'); // the same phone on two accounts
+
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['departments' => '']));
+        $this->assertSame([], $this->calls);
+
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice());
+        $this->assertSame(['tok-a'], $this->tokensSent());
+    }
+
+    public function test_a_big_audience_is_sent_in_chunks_of_500(): void
+    {
+        $rows = [];
+        for ($i = 0; $i < 1100; $i++) {
+            $rows[] = ['name' => "W$i", 'email' => "w$i@bulk.test", 'password' => 'x', 'roleId' => 3, 'factory_id' => $this->factory->id, 'department' => 'Production', 'remember_token' => "tok-$i", 'created_at' => now(), 'updated_at' => now()];
+        }
+        foreach (array_chunk($rows, 300) as $chunk) {
+            DB::table('users')->insert($chunk);
+        }
+
+        $result = $this->service()->pushNotification('ViewNoticeScreen', $this->notice());
+
+        $this->assertSame([500, 500, 100], array_map(fn ($call) => count($call[1]), $this->calls));
+        $this->assertSame([1100, 1100], [$result->recipients, $result->sent]);
+    }
+
+    public function test_a_chunk_that_fails_is_counted_and_the_rest_are_still_sent(): void
+    {
+        $rows = [];
+        for ($i = 0; $i < 1100; $i++) {
+            $rows[] = ['name' => "W$i", 'email' => "w$i@bulk.test", 'password' => 'x', 'roleId' => 3, 'factory_id' => $this->factory->id, 'department' => 'Production', 'remember_token' => "tok-$i", 'created_at' => now(), 'updated_at' => now()];
+        }
+        foreach (array_chunk($rows, 300) as $chunk) {
+            DB::table('users')->insert($chunk);
+        }
+
+        $service = $this->service(function ($tokens, $call) {
+            if ($call === 1) {
+                throw new RuntimeException('Firebase is down');
+            }
+
+            return $this->delivered($tokens);
+        });
+        $result = $service->pushNotification('ViewNoticeScreen', $this->notice());
+
+        $this->assertCount(3, $this->calls);
+        $this->assertSame([1100, 600, 500], [$result->recipients, $result->sent, $result->failed]);
+    }
+
+    public function test_dead_tokens_are_cleared_and_everything_is_counted_and_recorded(): void
+    {
+        foreach (['tok-ok', 'tok-gone', 'tok-bad', 'tok-err'] as $token) {
+            $this->worker($token, 'Production');
+        }
+
+        $service = $this->service(fn ($tokens) => MulticastSendReport::withItems([
+            SendReport::success($this->target('tok-ok'), ['name' => 'm']),
+            SendReport::failure($this->target('tok-gone'), NotFound::becauseTokenNotFound('tok-gone')),            // uninstalled
+            SendReport::failure($this->target('tok-bad'), new RuntimeException('The registration token is not a valid FCM registration token')),
+            SendReport::failure($this->target('tok-err'), new RuntimeException('Internal error')),                // might work next time
+        ]));
+        $result = $service->pushNotification('ViewNoticeScreen', $this->notice());
+
+        $this->assertSame([4, 1, 3, 2], [$result->recipients, $result->sent, $result->failed, $result->pruned]);
+        $kept = DB::table('users')->whereNotNull('remember_token')->orderBy('remember_token')->pluck('remember_token')->all();
+        $this->assertSame(['tok-err', 'tok-ok'], $kept);
+
+        $row = DB::table('push_deliveries')->first();
+        $this->assertSame(['ViewNoticeScreen', 7, $this->factory->id, 4, 1, 3, 2], [$row->screen, (int) $row->item_id, (int) $row->factory_id, $row->recipients, $row->sent, $row->failed, $row->pruned]);
+    }
+
+    public function test_the_payload_carries_only_what_the_app_reads_and_a_short_body(): void
+    {
+        $this->worker('tok-a', 'Production');
+
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['description' => "A short notice.\n\n<b>Be on time.</b>"]));
+
+        $message = $this->payload();
+        $item = json_decode($message['data']['item'], true);
+        $this->assertEqualsCanonicalizing(['id', 'title', 'description', 'date', 'imageUrl', 'author', 'departments', 'factory_id'], array_keys($item));
+        $this->assertSame("A short notice.\n\n<b>Be on time.</b>", $item['description']); // intact for the app to show
+        $this->assertSame('A short notice. Be on time.', $message['notification']['body']);
+        $this->assertArrayNotHasKey('truncated', $message['data']);
+        $this->assertSame('ViewNoticeScreen', $message['data']['screen']);
+    }
+
+    public function test_a_very_long_notice_is_cut_to_fit_instead_of_being_refused(): void
+    {
+        $this->worker('tok-a', 'Production');
+        $long = str_repeat('Safety first. ', 300); // about 4,200 characters
+
+        $result = $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['description' => $long]));
+
+        $message = $this->payload();
+        $item = json_decode($message['data']['item'], true);
+        $size = strlen(json_encode(['notification' => $message['notification'], 'data' => $message['data']], JSON_UNESCAPED_UNICODE));
+        $this->assertLessThanOrEqual(3500, $size);
+        $this->assertSame('1', $message['data']['truncated']);
+        $this->assertTrue($result->shortened);
+        $this->assertStringEndsWith('…', $item['description']);
+        $this->assertStringStartsWith('Safety first.', $item['description']);
+        $this->assertSame(7, $item['id']);
+        $this->assertLessThanOrEqual(141, mb_strlen($message['notification']['body']));
+    }
+
+    public function test_multibyte_text_is_measured_in_bytes_and_stays_valid(): void
+    {
+        $this->worker('tok-a', 'Production');
+        $bengali = str_repeat('নিরাপত্তা সবার আগে। ', 150);
+
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['description' => $bengali, 'title' => 'গুরুত্বপূর্ণ বিজ্ঞপ্তি']));
+
+        $message = $this->payload();
+        $size = strlen(json_encode(['notification' => $message['notification'], 'data' => $message['data']], JSON_UNESCAPED_UNICODE));
+        $this->assertLessThanOrEqual(3500, $size);
+        $item = json_decode($message['data']['item'], true);
+        $this->assertNotNull($item);
+        $this->assertTrue(mb_check_encoding($item['description'], 'UTF-8'));
+        $this->assertStringStartsWith('নিরাপত্তা', $item['description']);
+    }
+
+    public function test_quizzes_and_surveys_push_only_an_id_and_title(): void
+    {
+        $this->worker('tok-a', 'Production');
+
+        $this->service()->pushNotification('survey', (object) ['id' => 3, 'title' => 'Safety quiz', 'author' => 'HR', 'departments' => 'Production', 'factory_id' => $this->factory->id, 'endDate' => '2027-01-01', 'draft' => 0]);
+
+        $item = json_decode($this->payload()['data']['item'], true);
+        $this->assertSame(['id' => 3, 'title' => 'Safety quiz'], $item);
+        $this->assertSame('You have a new Survey', $this->payload()['notification']['body']);
+    }
+
+    public function test_a_chat_reply_goes_to_the_worker_who_raised_the_grievance(): void
+    {
+        $this->worker('tok-mine', 'Production');
+        $this->worker('tok-other', 'Production');
+        $userId = DB::table('users')->where('remember_token', 'tok-mine')->value('id');
+
+        $this->service()->pushChat('ViewTicketScreen', (object) [
+            'id' => 9, 'user_id' => $userId, 'ticket_number' => 'RES-9', 'topic' => 'Safety', 'title' => 'Exit blocked',
+            'details' => str_repeat('The exit is blocked. ', 250), 'status' => 'open', 'anonymus' => 1, 'imageUrl' => 'ticket.jpg',
+            'created_at' => '2026-12-17 09:00:00', 'secret' => 'not sent',
+        ]);
+
+        $this->assertSame(['tok-mine'], $this->tokensSent());
+        $message = $this->payload();
+        $item = json_decode($message['data']['item'], true);
+        $this->assertArrayNotHasKey('secret', $item);
+        $this->assertSame('RES-9', $item['ticket_number']);
+        $this->assertSame('1', $message['data']['truncated']);
+        $this->assertSame(0, DB::table('push_deliveries')->count()); // chat replies are not logged as deliveries
+    }
+
+    public function test_without_firebase_credentials_nothing_is_attempted_and_nothing_breaks(): void
+    {
+        config(['services.firebase.credentials' => null]);
+        $this->worker('tok-a', 'Production');
+
+        $result = (new FirebaseService)->pushNotification('ViewNoticeScreen', $this->notice());
+
+        $this->assertSame([0, 0], [$result->recipients, $result->sent]);
+        $this->assertSame(0, DB::table('push_deliveries')->count());
+    }
+}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Content;
 use App\Models\Question;
 use App\Models\Survey;
 use App\Models\SurveyResponse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -41,7 +42,46 @@ class QuizController extends ContentController
 
     protected function row(Model $item): array
     {
-        return $item->only(['id', 'title', 'date', 'departments', 'endDate', 'imageUrl', 'author']);
+        return $item->only(['id', 'title', 'date', 'departments', 'endDate', 'imageUrl', 'author', 'draft']) + ['status' => $this->statusOf($item)];
+    }
+
+    protected function startsAsDraft(): bool
+    {
+        return true;
+    }
+
+    protected function questionCount(Model $item): int
+    {
+        return Question::query()->where('surveyId', $item->id)->count();
+    }
+
+    protected function applyFilters(Builder $query, array $filters): void
+    {
+        $this->filterByStatus($query, $filters['status'] ?? null);
+    }
+
+    protected function exportHeading(): string
+    {
+        return 'Quiz & Learn';
+    }
+
+    protected function exportFileName(): string
+    {
+        return 'quizzes';
+    }
+
+    protected function exportColumns(): array
+    {
+        $questions = Question::query()->selectRaw('surveyId, count(*) as total')->groupBy('surveyId')->pluck('total', 'surveyId');
+
+        return [
+            'Title' => fn (Model $item) => $item->title,
+            'Author' => fn (Model $item) => $item->author,
+            'Departments' => fn (Model $item) => $this->departmentList($item),
+            'Published' => fn (Model $item) => $item->draft ? 'Draft' : $this->published($item),
+            'Ends' => fn (Model $item) => $item->endDate ? substr((string) $item->endDate, 0, 10) : '',
+            'Questions' => fn (Model $item) => (int) ($questions[$item->id] ?? 0),
+        ];
     }
 
     protected function sortable(): array

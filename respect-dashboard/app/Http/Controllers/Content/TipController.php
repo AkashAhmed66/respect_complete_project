@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Content;
 
 use App\Models\NotificationQueue;
 use App\Models\Tips;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -50,6 +51,40 @@ class TipController extends ContentController
     protected function sortable(): array
     {
         return parent::sortable() + ['categoryId' => 'categoryId'];
+    }
+
+    protected function applyFilters(Builder $query, array $filters): void
+    {
+        if (isset($filters['category'])) {
+            $query->where('categoryId', $filters['category']);
+        }
+    }
+
+    protected function exportHeading(): string
+    {
+        return 'Tips';
+    }
+
+    protected function exportFileName(): string
+    {
+        return 'tips';
+    }
+
+    protected function exportColumns(): array
+    {
+        // Some legacy category names end in a literal "\n".
+        $categories = DB::table('tipscategories')->pluck('category', 'id')
+            ->map(fn ($name) => trim(str_replace('\\n', '', (string) $name)));
+
+        return [
+            'Title' => fn (Model $item) => $item->title,
+            'Category' => fn (Model $item) => $categories[$item->categoryId] ?? '',
+            'Description' => fn (Model $item) => $item->description,
+            'Author' => fn (Model $item) => $item->author,
+            'Link' => fn (Model $item) => $item->link,
+            'Departments' => fn (Model $item) => $this->departmentList($item),
+            'Published' => fn (Model $item) => $this->published($item),
+        ];
     }
 
     protected function searchable(): array
