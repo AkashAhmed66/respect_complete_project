@@ -70,7 +70,7 @@ class Ticket extends Model
             return null;
         }
 
-        return preg_match('#^https?://#i', $name) ? $name : asset('images/'.ltrim($name, '/'));
+        return \App\Helpers\Helpers::imageUrl($name);
     }
 
     /** The evidence picture on this server's disk, when it is there (for embedding in exports). */
@@ -82,7 +82,37 @@ class Ticket extends Model
         }
         $path = public_path('images/'.ltrim($name, '/'));
 
-        return is_file($path) ? $path : null;
+        return is_file($path) ? $path : $this->fetchFromApi($name);
+    }
+
+    /** @var array<string, string|null> downloaded evidence files, by name (one download per file per request) */
+    private static array $fetched = [];
+
+    /** Photos uploaded through the API may live on another server: copy one to a temp file for embedding. */
+    private function fetchFromApi(string $name): ?string
+    {
+        $base = config('services.api_images_url');
+        if (! $base) {
+            return null;
+        }
+        $name = basename($name);
+        if (array_key_exists($name, self::$fetched)) {
+            return self::$fetched[$name];
+        }
+
+        $path = null;
+        try {
+            $response = \Illuminate\Support\Facades\Http::timeout(8)->get(rtrim($base, '/').'/'.rawurlencode($name));
+            if ($response->successful() && $response->body() !== '') {
+                $path = tempnam(sys_get_temp_dir(), 'ev');
+                file_put_contents($path, $response->body());
+                register_shutdown_function(static fn () => @unlink($path));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return self::$fetched[$name] = $path;
     }
 
     public function scopeAnonymous(Builder $query, bool $anonymous = true): Builder
