@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Content;
 
+use App\Exports\ContentExport;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
+use App\Models\Factory;
 use App\Models\User;
 use App\Services\FirebaseService;
 use App\Services\Media\ImageStore;
@@ -15,8 +17,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Content a factory publishes to its workers (notices, tips, trainings,
@@ -33,6 +39,13 @@ use Illuminate\View\View;
  * (and editing) stamps `date` with "now" in the factory's timezone, which is
  * when the mobile app shows it. New content is pushed to its audience and
  * raises their unread badge; deleting it lowers the badge again.
+ *
+ * Every list can be narrowed by the page's filter bar (author, department, publish date, plus a category for
+ * tips and a status for quizzes and surveys) and downloaded as Excel with the same filters (export()).
+ *
+ * Quizzes and satisfaction surveys (startsAsDraft()) are different: they are saved as drafts, which
+ * workers cannot see, and nothing is pushed until the admin publishes them with publish() once their
+ * questions are in.
  */
 abstract class ContentController extends Controller
 {
@@ -84,6 +97,34 @@ abstract class ContentController extends Controller
         return null;
     }
 
+    /** Does new content of this kind wait as a draft until it is published (quizzes, surveys)? */
+    protected function startsAsDraft(): bool
+    {
+        return false;
+    }
+
+    /** How many questions the item has; a draft needs at least one before it can go live. */
+    protected function questionCount(Model $item): int
+    {
+        return 1;
+    }
+
+    /** draft, live or ended (past its end date): the status column of quizzes and surveys. */
+    protected function statusOf(Model $item): string
+    {
+        if ($this->isDraft($item)) {
+            return 'draft';
+        }
+        $ended = $item->endDate && Carbon::parse($item->endDate)->lt(Carbon::parse($this->context->now()));
+
+        return $ended ? 'ended' : 'live';
+    }
+
+    protected function isDraft(Model $item): bool
+    {
+        return (bool) ($item->draft ?? false);
+    }
+
     protected function created(Model $item): void {}
 
     protected function deleting(Model $item): void {}
@@ -98,7 +139,7 @@ abstract class ContentController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return DataTable::of($this->query())
+        return DataTable::of($this->filtered($request))
             ->sortable($this->sortable())
             ->searchable($this->searchable())
             ->transform(fn (Model $item) => $this->row($item))
@@ -118,28 +159,172 @@ abstract class ContentController extends Controller
 
         $this->fill($item, $input);
         $item->date = $this->context->now();
+        if ($isNew && $this->startsAsDraft()) {
+            $item->draft = true;
+        }
         if ($this->defaultImage() !== null) {
             $item->imageUrl = $this->images->storeOr($request->file('image'), $item->imageUrl ?: $this->defaultImage());
         }
 
-        DB::transaction(function () use ($item, $isNew) {
+        // A draft is neither announced (badge, push) nor visible to workers until it is published.
+        $announce = $isNew && ! $this->isDraft($item);
+
+        DB::transaction(function () use ($item, $isNew, $announce) {
             $item->save();
             if ($isNew) {
                 $this->created($item);
-                $this->badges->published($this->badgeCounter(), $item->factory_id, $item->departments);
+                if ($announce) {
+                    $this->badges->published($this->badgeCounter(), $item->factory_id, $item->departments);
+                }
             }
         });
 
-        if ($isNew && ($screen = $this->pushScreen())) {
+        if ($announce && ($screen = $this->pushScreen())) {
             $this->push->pushNotification($screen, $item);
         }
 
         return response()->json($isNew ? 'Created' : 'Updated');
     }
 
+    /** The list as an Excel file, narrowed by the same filters and search as the table. */
+    public function export(Request $request): BinaryFileResponse
+    {
+        $query = $this->filtered($request);
+
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '' && $this->searchable() !== []) {
+            $query->where(function (Builder $q) use ($search) {
+                foreach ($this->searchable() as $column) {
+                    $q->orWhere($column, 'LIKE', '%'.addcslashes($search, '%_\\').'%');
+                }
+            });
+        }
+
+        $columns = $this->exportColumns();
+        if ($this->context->isPlatform()) {
+            $factories = Factory::query()->pluck('name', 'id');
+            $columns = ['Factory' => fn (Model $item) => $factories[$item->factory_id] ?? 'All factories'] + $columns;
+        }
+
+        return Excel::download(
+            new ContentExport($query, $this->exportHeading(), $columns),
+            $this->exportFileName().'-'.now()->format('Y-m-d').'.xlsx',
+        );
+    }
+
+    /** @return array<string, callable> spreadsheet heading => fn (Model): value */
+    abstract protected function exportColumns(): array;
+
+    abstract protected function exportHeading(): string;
+
+    abstract protected function exportFileName(): string;
+
+    /** "Production,       Finishing" as "Production, Finishing" (the stored separator is a comma and spaces). */
+    protected function departmentList(Model $item): string
+    {
+        return implode(', ', array_filter(array_map('trim', explode(',', (string) $item->departments)), fn ($name) => $name !== ''));
+    }
+
+    protected function published(Model $item): ?string
+    {
+        return $item->date ? substr((string) $item->date, 0, 16) : null;
+    }
+
+    /** Does this kind of content have an author to filter by? (Satisfaction surveys do not.) */
+    protected function hasAuthor(): bool
+    {
+        return true;
+    }
+
+    /**
+     * The current context's items narrowed by the filter bar: author (contains), department (exactly), publish
+     * date range (days in the factory's time zone, which is how `date` is stored) and, by kind, category or status.
+     */
+    protected function filtered(Request $request): Builder
+    {
+        $filters = $request->validate([
+            'author' => ['nullable', 'string', 'max:255'],
+            'department' => ['nullable', 'string', 'max:255'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'category' => ['nullable', 'integer'],
+            'status' => ['nullable', 'in:draft,live,ended'],
+        ]);
+
+        $query = $this->query()
+            ->when($this->hasAuthor() ? ($filters['author'] ?? null) : null, fn (Builder $q, string $author) => $q->where('author', 'like', '%'.addcslashes($author, '%_\\').'%'))
+            ->when($filters['department'] ?? null, function (Builder $q, string $department) {
+                // The stored list is comma separated with irregular spaces, so match whole names, not parts.
+                $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $department);
+
+                return $q->whereRaw(
+                    "CONCAT(',', REGEXP_REPLACE(TRIM(departments), '[[:space:]]*,[[:space:]]*', ','), ',') LIKE ?",
+                    ['%,'.$escaped.',%'],
+                );
+            })
+            ->when($filters['date_from'] ?? null, fn (Builder $q, string $day) => $q->where('date', '>=', $day.' 00:00:00'))
+            ->when($filters['date_to'] ?? null, fn (Builder $q, string $day) => $q->where('date', '<=', $day.' 23:59:59'));
+
+        $this->applyFilters($query, $filters);
+
+        return $query;
+    }
+
+    /** Filters particular to one kind of content (tips: category, quizzes and surveys: status). */
+    protected function applyFilters(Builder $query, array $filters): void {}
+
+    /** Draft, live or ended (past its end date); only meaningful for content that has drafts and an end date. */
+    protected function filterByStatus(Builder $query, ?string $status): void
+    {
+        if ($status === null) {
+            return;
+        }
+        $now = Carbon::parse($this->context->now())->format('Y-m-d H:i:s');
+
+        match ($status) {
+            'draft' => $query->where('draft', true),
+            'live' => $query->where('draft', false)->where(fn (Builder $q) => $q->whereNull('endDate')->orWhere('endDate', '>=', $now)),
+            'ended' => $query->where('draft', false)->whereNotNull('endDate')->where('endDate', '<', $now),
+        };
+    }
+
     public function edit(int $id): JsonResponse
     {
         return response()->json($this->find($id));
+    }
+
+    /**
+     * Make a draft live: it gets its publish time (when the app starts showing it), raises the audience's
+     * unread badge and is pushed to them, exactly once. A draft needs at least one question.
+     */
+    public function publish(int $id): JsonResponse
+    {
+        abort_unless($this->startsAsDraft(), 404);
+
+        $item = null;
+        $published = DB::transaction(function () use ($id, &$item) {
+            // Locked, so two clicks (or two admins) cannot publish, and announce, the same draft twice.
+            $item = $this->query()->lockForUpdate()->findOrFail($id);
+            if (! $this->isDraft($item)) {
+                return false;
+            }
+            if ($this->questionCount($item) === 0) {
+                throw ValidationException::withMessages(['draft' => 'Add at least one question before publishing.']);
+            }
+
+            $item->draft = false;
+            $item->date = $this->context->now();
+            $item->save();
+            $this->badges->published($this->badgeCounter(), $item->factory_id, $item->departments);
+
+            return true;
+        });
+
+        if ($published && ($screen = $this->pushScreen())) {
+            $this->push->pushNotification($screen, $item);
+        }
+
+        return response()->json($published ? 'Published' : 'Already live');
     }
 
     public function destroy(int $id): Response
@@ -149,7 +334,10 @@ abstract class ContentController extends Controller
         DB::transaction(function () use ($item) {
             $this->deleting($item);
             $item->delete();
-            $this->badges->withdrawn($this->badgeCounter(), $item->factory_id, $item->departments);
+            // A draft was never announced, so there is no badge to lower.
+            if (! $this->isDraft($item)) {
+                $this->badges->withdrawn($this->badgeCounter(), $item->factory_id, $item->departments);
+            }
         });
 
         return response()->noContent();
@@ -182,7 +370,9 @@ abstract class ContentController extends Controller
     /** Latest item published in the current factory (for the "seen by" figures). */
     protected function latestInFactory(): ?Model
     {
-        return $this->model()::query()->where('factory_id', $this->context->id())->latest()->first();
+        return $this->model()::query()->where('factory_id', $this->context->id())
+            ->when($this->startsAsDraft(), fn (Builder $query) => $query->where('draft', false))
+            ->latest()->first();
     }
 
     protected function countInFactory(): int

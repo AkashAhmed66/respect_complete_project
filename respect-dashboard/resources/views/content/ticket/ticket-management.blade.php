@@ -103,9 +103,9 @@
 <div class="card">
   <div class="card-header pb-0">
     <h5 class="card-title mb-4">Search Filter</h5>
-    <form id="grievance-filters" class="row g-4 align-items-center" autocomplete="off">
+    <form id="grievance-filters" class="rx-filter-bar" style="--rx-filter-cols: {{ $factories->isNotEmpty() ? 6 : 5 }}" autocomplete="off">
       @if ($factories->isNotEmpty())
-      <div class="col-sm-6 col-lg-4 col-xxl-2">
+      <div class="rx-filter-field">
         <div class="form-floating form-floating-outline">
           <select id="filter-factory" name="factory" class="form-select">
             <option value="">All factories</option>
@@ -117,7 +117,7 @@
         </div>
       </div>
       @endif
-      <div class="col-sm-6 col-lg-4 col-xxl-2">
+      <div class="rx-filter-field">
         <div class="form-floating form-floating-outline">
           <select id="filter-topic" name="topic" class="form-select">
             <option value="">All topics</option>
@@ -128,7 +128,7 @@
           <label for="filter-topic">Topic</label>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-4 col-xxl-2">
+      <div class="rx-filter-field">
         <div class="form-floating form-floating-outline">
           <select id="filter-status" name="status" class="form-select">
             <option value="">All</option>
@@ -138,7 +138,7 @@
           <label for="filter-status">Status</label>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-4 col-xxl-2">
+      <div class="rx-filter-field">
         <div class="form-floating form-floating-outline">
           <select id="filter-anonymous" name="anonymous" class="form-select">
             <option value="">All</option>
@@ -148,21 +148,24 @@
           <label for="filter-anonymous">Anonymous</label>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-4 col-xxl-2">
+      <div class="rx-filter-field">
         <div class="form-floating form-floating-outline">
           <input type="date" id="filter-date-from" name="date_from" class="form-control">
           <label for="filter-date-from">From date</label>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-4 col-xxl-2">
+      <div class="rx-filter-field">
         <div class="form-floating form-floating-outline">
           <input type="date" id="filter-date-to" name="date_to" class="form-control">
           <label for="filter-date-to">To date</label>
         </div>
       </div>
-      <div class="col-12">
+      <div class="rx-filter-actions">
         <button type="reset" class="btn btn-outline-secondary btn-sm">
           <i class="ri-refresh-line me-1"></i>Clear filters
+        </button>
+        <button type="button" class="btn btn-success btn-sm" data-rx-download title="Download the grievances shown here (with these filters) as an Excel file">
+          <i class="ri-file-excel-2-line me-1"></i>Download
         </button>
       </div>
     </form>

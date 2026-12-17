@@ -33,6 +33,20 @@
 
 @section('content')
 
+@if ($parentItem->draft)
+<div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-3 mb-6" role="status" id="draft-banner">
+  <div>
+    <strong>This survey is a draft.</strong>
+    Workers cannot see it and nobody has been notified. Add its questions, then publish it.
+  </div>
+  @can('surveys.manage')
+  <button type="button" class="btn btn-warning btn-sm" id="publish-draft" data-url="{{ route('happiness-list.publish', $happy_id) }}" data-noun="survey">
+    <i class="ri-send-plane-line me-1"></i>Publish survey
+  </button>
+  @endcan
+</div>
+@endif
+
 <div class="row g-6 mb-6">
   <div class="col-sm-6 col-xl-4">
     <div class="card">
@@ -119,38 +133,10 @@
   </div>
 
   @can('surveys.manage')
-  <!-- Offcanvas to add or edit a question -->
-  <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
-    <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Question</h5>
-      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-    </div>
-    <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-      <form class="add-new-user pt-0" id="addNewQuestionForm">
-        <input type="hidden" name="id" id="data_id">
-        <input type="hidden" name="happy_id" id="happy_id" value="{{ $happy_id }}">
-
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="add-question" placeholder="How satisfied are you with your work environment?" name="question" />
-          <label for="add-question">Question</label>
-        </div>
-        @php $maxOptions = \App\Http\Controllers\Content\SurveyQuestionController::MAX_OPTIONS; @endphp
-        <!-- Options: five to start with; the script adds and removes rows (2 to {{ $maxOptions }}). -->
-        <div class="mb-5">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h6 class="mb-0">Options</h6>
-            <small class="text-muted">2 to {{ $maxOptions }}</small>
-          </div>
-          <div id="option-list" data-max="{{ $maxOptions }}"></div>
-          <button type="button" id="add-option" class="btn btn-sm btn-outline-primary">
-            <i class="ri-add-line me-1"></i>Add option
-          </button>
-        </div>
-        <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
-        <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
-      </form>
-    </div>
-  </div>
+  @php $maxOptions = \App\Http\Controllers\Content\SurveyQuestionController::MAX_OPTIONS; @endphp
+  <x-question-editor.panel kind="survey" title="Add questions" app-section="Survey" parent-field="happy_id"
+    :parent-id="$happy_id" :single-url="route('happy-question-list.store')" :many-url="route('happy-question-list.store-many')"
+    accent="#0B8794" icon="ri-questionnaire-line" :max-options="$maxOptions" :default-options="5" />
   @endcan
 </div>
 @endsection

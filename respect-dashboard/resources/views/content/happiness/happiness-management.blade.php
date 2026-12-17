@@ -111,9 +111,7 @@
 </div>
 <!-- Satisfaction Survey List Table -->
 <div class="card">
-  <div class="card-header pb-0">
-    <h5 class="card-title mb-0">Search Filter</h5>
-  </div>
+  <x-content-filters :departments="$departments" :author="false" status download-url="{{ route('happiness-export') }}" noun="surveys" />
   <div class="card-datatable table-responsive">
     <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('surveys.manage') ? 1 : 0 }}">
       <thead>
@@ -123,6 +121,7 @@
           <th>Departments</th>
           <th>Date</th>
           <th>End Date</th>
+          <th>Status</th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -130,7 +129,7 @@
   </div>
   @can('surveys.manage')
   <x-content-editor.panel form-id="addNewHappinessForm" module="survey" title="Add Survey" app-section="Survey"
-    default-image="happiness.jpg" accent="#0B8794" icon="ri-emotion-happy-line" publish-label="Publish survey">
+    default-image="happiness.jpg" accent="#0B8794" icon="ri-emotion-happy-line" publish-label="Save as draft">
     <input type="hidden" name="id" id="data_id">
     <input type="hidden" name="date" id="add-date">
 

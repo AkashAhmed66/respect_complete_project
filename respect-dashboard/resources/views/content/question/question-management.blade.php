@@ -33,6 +33,20 @@
 
 @section('content')
 
+@if ($parentItem->draft)
+<div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-3 mb-6" role="status" id="draft-banner">
+  <div>
+    <strong>This quiz is a draft.</strong>
+    Workers cannot see it and nobody has been notified. Add its questions, then publish it.
+  </div>
+  @can('quizzes.manage')
+  <button type="button" class="btn btn-warning btn-sm" id="publish-draft" data-url="{{ route('survey-list.publish', $SurveyId) }}" data-noun="quiz">
+    <i class="ri-send-plane-line me-1"></i>Publish quiz
+  </button>
+  @endcan
+</div>
+@endif
+
 <div class="row g-6 mb-6">
   <div class="col-sm-6 col-xl-4">
     <div class="card">
@@ -124,46 +138,9 @@
   </div>
 
   @can('quizzes.manage')
-  <!-- Offcanvas to add or edit a question -->
-  <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAddUser" aria-labelledby="offcanvasAddUserLabel">
-    <div class="offcanvas-header border-bottom">
-      <h5 id="offcanvasAddUserLabel" class="offcanvas-title">Add Question</h5>
-      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-    </div>
-    <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-      <form class="add-new-user pt-0" id="addNewQuestionForm">
-        <input type="hidden" name="id" id="data_id">
-        <input type="hidden" name="survey_id" id="survey_id" value="{{ $SurveyId }}">
-
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" class="form-control" id="add-question" placeholder="What is the first step in fire safety protocol?" name="question" />
-          <label for="add-question">Question</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-option1" class="form-control" placeholder="Sound the alarm" name="option1" />
-          <label for="add-option1">Option1</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-option2" class="form-control" placeholder="Exit the building" name="option2" />
-          <label for="add-option2">Option2</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-option3" name="option3" class="form-control" placeholder="Call emergency services" />
-          <label for="add-option3">Option3</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-option4" name="option4" class="form-control" placeholder="Fight the fire" />
-          <label for="add-option4">Option4</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="number" id="add-answer" name="answer" class="form-control" placeholder="1" min="1" max="4" step="1" />
-          <label for="add-answer">Correct Option (1-4)</label>
-        </div>
-        <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
-        <button type="reset" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
-      </form>
-    </div>
-  </div>
+  <x-question-editor.panel kind="quiz" title="Add questions" app-section="Quiz & Learn" parent-field="survey_id"
+    :parent-id="$SurveyId" :single-url="route('question-list.store')" :many-url="route('question-list.store-many')"
+    accent="#B86E00" icon="ri-questionnaire-line" :max-options="4" :default-options="4" />
   @endcan
 </div>
 @endsection

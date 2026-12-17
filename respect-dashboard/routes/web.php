@@ -156,10 +156,14 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
             Route::get("/{$module}-management", [$controller, 'page'])->name("{$module}-management");
             Route::get("/{$module}-list", [$controller, 'index'])->name("{$module}-list.index");
             Route::get("/{$module}-list/{id}/edit", [$controller, 'edit'])->name("{$module}-list.edit");
+            Route::get("/{$module}-export", [$controller, 'export'])->name("{$module}-export");
         });
         Route::middleware("can:{$permission}.manage")->group(function () use ($module, $controller) {
             Route::post("/{$module}-list", [$controller, 'store'])->name("{$module}-list.store");
             Route::delete("/{$module}-list/{id}", [$controller, 'destroy'])->name("{$module}-list.destroy");
+            if (in_array($module, ['survey', 'happiness'], true)) {
+                Route::post("/{$module}-list/{id}/publish", [$controller, 'publish'])->name("{$module}-list.publish");
+            }
         });
     }
     Route::get('/download-summary/{id}/{type}/{heading}/{fileName}', AttendanceExportController::class)->name('download-summary');
@@ -173,6 +177,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     });
     Route::middleware('can:quizzes.manage')->group(function () {
         Route::post('/question-list', [QuizQuestionController::class, 'store'])->name('question-list.store');
+        Route::post('/question-list/batch', [QuizQuestionController::class, 'storeMany'])->name('question-list.store-many');
         Route::delete('/question-list/{id}', [QuizQuestionController::class, 'destroy'])->name('question-list.destroy');
     });
 
@@ -187,6 +192,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     });
     Route::middleware('can:surveys.manage')->group(function () {
         Route::post('/happy-question-list', [SurveyQuestionController::class, 'store'])->name('happy-question-list.store');
+        Route::post('/happy-question-list/batch', [SurveyQuestionController::class, 'storeMany'])->name('happy-question-list.store-many');
         Route::delete('/happy-question-list/{id}', [SurveyQuestionController::class, 'destroy'])->name('happy-question-list.destroy');
     });
 

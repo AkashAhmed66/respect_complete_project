@@ -111,6 +111,16 @@ Open http://localhost:8001 and sign in as `superadmin@respect.test` / `Admin@123
 | `MAIL_MAILER=log` (default) | Emails are written to `storage/logs/laravel.log` instead of being sent. Deleting a factory or a brand mails a 4-digit code; find it there. Use real SMTP settings in production |
 | `FIREBASE_CREDENTIALS` | Path to the Firebase service-account key used to send push notifications. Defaults to `storage/respect-79093-d096b1df81e2.json`. Without the file, pushes are logged and skipped; everything else works |
 
+**Quizzes and satisfaction surveys start as drafts.** A new one is saved as a draft: workers do not see it and nobody
+is notified. Add its questions (several can be written and saved in one go), then publish it from the list or from
+its Questions page; only then does it appear in the app and the push notification go out. Everything created before
+this existed stays live. The draft flag is a dashboard migration (`php artisan migrate`), so run it before deploying the
+API, which hides drafts from workers.
+
+**Lists can be filtered and downloaded.** The notice, tips, training, quiz and survey lists (like grievances and
+employees) have a filter bar (author, department, publish date, category or status) and a **Download** button that
+exports exactly what the filters and search show, as Excel.
+
 **Roles and permissions:** what each role can do is set on the dashboard's *Roles & Permissions* page (Super Admin
 only), not in code. The list of permissions is in `config/permissions.php`; after editing it run
 `php artisan permissions:sync`. More detail is in [`respect-dashboard/README.md`](respect-dashboard/README.md).

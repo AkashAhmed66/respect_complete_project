@@ -72,7 +72,7 @@ function storedImageUrl(name) {
  * @param {string} [options.noun]          "notice", used in the footer hint
  * @param {string} [options.action]        button text in the preview for quizzes and surveys
  */
-export function initContentEditor({ form, fields = {}, noun = 'item', action = null }) {
+export function initContentEditor({ form, fields = {}, noun = 'item', action = null, drafts = false }) {
   if (!form) return null;
 
   const panel = form.closest('.offcanvas');
@@ -87,6 +87,7 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
   const setText = (name, text) => preview(name).forEach(el => (el.textContent = text));
 
   let mode = 'create';
+  let isDraft = false; // the item being edited is still a draft (quizzes and surveys only)
   let currentImage = ''; // URL of the saved picture while editing
   let usingDefault = true;
   let pickedUrl = ''; // object URL of a newly picked file
@@ -399,6 +400,16 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
 
   /* ---------- Modes ---------- */
 
+  /** What the footer says about notifying workers. */
+  function hint(next) {
+    if (drafts && (next === 'create' || isDraft)) {
+      return `Saved as a draft: workers see nothing and are not notified until you add the questions and publish this ${noun}.`;
+    }
+    return next === 'edit'
+      ? 'Changes show in the app straight away. Workers are not notified again.'
+      : `Workers in the chosen departments get a notification when you publish this ${noun}.`;
+  }
+
   function setMode(next) {
     mode = next;
     if (submit && !submit.disabled) {
@@ -408,10 +419,7 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
           : `<i class="ri-send-plane-line me-1"></i>${publishLabel}`;
     }
     if (footerHint) {
-      footerHint.textContent =
-        next === 'edit'
-          ? `Changes show in the app straight away. Workers are not notified again.`
-          : `Workers in the chosen departments get a notification when you publish this ${noun}.`;
+      footerHint.textContent = hint(next);
     }
   }
 
@@ -425,6 +433,7 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
 
   /** A new, empty item. */
   function create() {
+    isDraft = false;
     setMode('create');
     currentImage = '';
     usingDefault = true;
@@ -438,6 +447,7 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
 
   /** An existing item, after the page script has filled the fields. */
   function edit(record = {}) {
+    isDraft = Boolean(record.draft);
     setMode('edit');
     releasePicked();
     if (imageInput) imageInput.value = '';

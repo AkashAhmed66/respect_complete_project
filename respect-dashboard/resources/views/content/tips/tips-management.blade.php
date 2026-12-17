@@ -110,9 +110,7 @@
 </div>
 <!-- Tips List Table -->
 <div class="card">
-  <div class="card-header pb-0">
-    <h5 class="card-title mb-0">Search Filter</h5>
-  </div>
+  <x-content-filters :departments="$departments" :categories="$categories" download-url="{{ route('tips-export') }}" noun="tips" />
   <div class="card-datatable table-responsive">
     <table class="datatables-users table" data-categories='@json($categories)' data-can-manage="{{ auth()->user()->can('tips.manage') ? 1 : 0 }}">
       <thead>

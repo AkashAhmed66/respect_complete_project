@@ -111,9 +111,7 @@
 </div>
 <!-- Quiz & Learn List Table -->
 <div class="card">
-  <div class="card-header pb-0">
-    <h5 class="card-title mb-0">Search Filter</h5>
-  </div>
+  <x-content-filters :departments="$departments" status download-url="{{ route('survey-export') }}" noun="quizzes" />
   <div class="card-datatable table-responsive">
     <table class="datatables-users table" data-can-manage="{{ auth()->user()->can('quizzes.manage') ? 1 : 0 }}">
       <thead>
@@ -124,17 +122,18 @@
           <th>Date</th>
           <th>End Date</th>
           <th>Author</th>
+          <th>Status</th>
           <th>Actions</th>
         </tr>
       </thead>
     </table>
   </div>
   @can('quizzes.manage')
-  <x-content-editor.panel form-id="addNewSurveyForm" module="quiz" title="Add Quiz &amp; Learn" app-section="Quiz &amp; Learn"
-    default-image="survey.jpg" accent="#B86E00" icon="ri-question-answer-line" publish-label="Publish quiz">
+  <x-content-editor.panel form-id="addNewSurveyForm" module="quiz" title="Add Quiz & Learn" app-section="Quiz & Learn"
+    default-image="survey.jpg" accent="#B86E00" icon="ri-question-answer-line" publish-label="Save as draft">
     <input type="hidden" name="id" id="data_id">
 
-    <x-content-editor.section title="Quiz" icon="ri-file-text-line" hint="Add the questions after saving, from the quiz's Questions page.">
+    <x-content-editor.section title="Quiz" icon="ri-file-text-line" hint="Saved as a draft first. Add the questions, then publish it from the list.">
       <div class="ce-field">
         <div class="ce-label-row">
           <label class="form-label" for="add-title">Title <span class="text-danger" aria-hidden="true">*</span></label>

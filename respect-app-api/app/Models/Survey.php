@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HidesDrafts;
 use App\Models\Concerns\VisibleToUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** A quiz ("Quiz & Learn"). */
 class Survey extends Model
 {
-    use VisibleToUser;
+    use HidesDrafts, VisibleToUser;
 
     protected $table = 'surveys';
 

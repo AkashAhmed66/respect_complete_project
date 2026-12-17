@@ -36,7 +36,9 @@ class FactoryStats
 
         $members = fn () => $inScope($this->workers());
         // The latest item of each kind: the factory's own, or in the platform view the platform-wide ones (factory 0).
-        $latest = fn (string $model) => $model::query()->where('factory_id', $platform ? 0 : $factoryId)->latest()->first();
+        $latest = fn (string $model) => $model::query()->where('factory_id', $platform ? 0 : $factoryId)
+            ->when(in_array($model, [Survey::class, Happiness::class], true), fn (Builder $query) => $query->where('draft', false))
+            ->latest()->first();
         $responses = fn (Builder $query) => $platform ? $query : $query->where('factory_id', $factoryId);
 
         $notice = $latest(Notice::class);
@@ -85,8 +87,8 @@ class FactoryStats
                 'Notices' => $inScope(Notice::query())->count(),
                 'Tips' => $inScope(Tips::query())->count(),
                 'Training' => $inScope(Training::query())->count(),
-                'Quizzes' => $inScope(Survey::query())->count(),
-                'Surveys' => $inScope(Happiness::query())->count(),
+                'Quizzes' => $inScope(Survey::query())->where('draft', false)->count(),
+                'Surveys' => $inScope(Happiness::query())->where('draft', false)->count(),
             ],
             'trend' => $this->trend($inScope),
             'topics' => $this->topics($inScope),

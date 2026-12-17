@@ -512,3 +512,64 @@ html.dark-style {
 .rx-chart-slot .rx-chart-empty {
   min-height: 280px;
 }
+
+/*
+ * Filter bars (content lists, grievances, employees): the fields share one grid, so every row fills the full
+ * width with equal columns however many fields a page has; the buttons sit on their own row underneath.
+ * --rx-filter-cols is the number of columns on wide screens (set per bar).
+ */
+.rx-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(var(--rx-filter-cols, 4), minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+  padding-bottom: 1.25rem;
+}
+
+.rx-filter-bar .rx-filter-field {
+  min-width: 0;
+}
+
+.rx-filter-bar .rx-filter-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 1199.98px) {
+  .rx-filter-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .rx-filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 479.98px) {
+  .rx-filter-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * Floating footer (desktop), the same card as the header and sidebar: same surface, radius and shadow, and it
+ * lines up with the content's left and right edges (the footer's container has the content's side padding).
+ */
+@media (min-width: 1200px) {
+  html.layout-menu-fixed .content-footer.footer {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html.layout-menu-fixed .content-footer .footer-container {
+    margin-bottom: var(--rx-menu-gap, 0.75rem);
+    padding: 0.875rem 1.5rem !important;
+    border-radius: var(--bs-border-radius-xl, 1rem);
+    background-color: var(--rx-surface);
+    box-shadow: var(--rx-surface-shadow);
+  }
+}

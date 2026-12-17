@@ -120,6 +120,9 @@ Invisible content is `404`. All images are absolute URLs.
 //   2 to 10 options per question, in order; a value may be skipped when the dashboard left that option empty.
 ```
 
+> Quizzes and satisfaction surveys that an admin has not published yet (drafts in the dashboard) are not listed, cannot
+> be opened and cannot be answered: they answer `404` like any other item the caller cannot see.
+
 ### Surveys (quiz)
 `POST /surveys/{id}/attempts`
 ```json

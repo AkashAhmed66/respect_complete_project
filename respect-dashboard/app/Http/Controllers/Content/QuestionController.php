@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -18,6 +19,9 @@ use Illuminate\View\View;
  */
 abstract class QuestionController extends Controller
 {
+    /** Most questions saved in one go. */
+    public const MAX_BATCH = 50;
+
     public function __construct(protected readonly FactoryContext $context) {}
 
     /** @return class-string<Model> the quiz/survey model */
@@ -47,6 +51,9 @@ abstract class QuestionController extends Controller
 
     protected function fillExtra(Model $question, array $input): void {}
 
+    /** Called for each question about to be created in a batch; throw a ValidationException to refuse. */
+    protected function checkNew(array $question, int $index): void {}
+
     /** Called before an existing question is changed; throw a ValidationException to refuse. */
     protected function checkUpdate(Model $question, array $input): void {}
 
@@ -57,10 +64,11 @@ abstract class QuestionController extends Controller
 
     public function page(int $parent): View
     {
-        $this->findParent($parent);
+        $item = $this->findParent($parent);
 
         return view($this->view(), [
             $this->viewParentVariable() => $parent,
+            'parentItem' => $item,
             'totalUser' => $this->model()::query()->where($this->parentKey(), $parent)->count(),
             'verified' => 0,
             'notVerified' => 0,
@@ -111,6 +119,51 @@ abstract class QuestionController extends Controller
         $question->save();
 
         return response()->json($isNew ? 'Created' : 'Updated');
+    }
+
+    /**
+     * Several new questions at once (the panel's "Add another question"). Every question is checked first and they
+     * are saved together, so a mistake in one leaves nothing behind.
+     */
+    public function storeMany(Request $request): JsonResponse
+    {
+        $rules = [
+            $this->parentField() => ['required', 'integer'],
+            'questions' => ['required', 'array', 'min:1', 'max:'.self::MAX_BATCH],
+            'questions.*' => ['array'],
+            'questions.*.question' => ['required', 'string', 'max:1000'],
+        ];
+        foreach ($this->options() as $index => $option) {
+            $rules['questions.*.'.$option] = [$index < 2 ? 'required' : 'nullable', 'string', 'max:255'];
+        }
+        foreach ($this->extraRules() as $field => $fieldRules) {
+            $rules['questions.*.'.$field] = $fieldRules;
+        }
+
+        $input = $request->validate($rules);
+        $parentId = $input[$this->parentField()];
+        $this->findParent($parentId);
+
+        $questions = array_values($input['questions']);
+        foreach ($questions as $index => $data) {
+            $this->checkNew($data, $index);
+        }
+
+        DB::transaction(function () use ($questions, $parentId) {
+            $class = $this->model();
+            foreach ($questions as $data) {
+                $question = new $class;
+                $question->questions = $data['question'];
+                foreach ($this->options() as $option) {
+                    $question->{$option} = $data[$option] ?? null;
+                }
+                $question->{$this->parentKey()} = $parentId;
+                $this->fillExtra($question, $data);
+                $question->save();
+            }
+        });
+
+        return response()->json(['created' => count($questions)]);
     }
 
     public function edit(int $id): JsonResponse
