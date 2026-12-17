@@ -103,7 +103,7 @@
 <div class="card">
   <div class="card-header pb-0">
     <h5 class="card-title mb-4">Search Filter</h5>
-    <form id="grievance-filters" class="rx-filter-bar" style="--rx-filter-cols: {{ $factories->isNotEmpty() ? 6 : 5 }}" autocomplete="off">
+    <form id="grievance-filters" class="rx-filter-bar" style="--rx-filter-cols: {{ $factories->isNotEmpty() ? 3 : 5 }}" autocomplete="off">
       @if ($factories->isNotEmpty())
       <div class="rx-filter-field">
         <div class="form-floating form-floating-outline">

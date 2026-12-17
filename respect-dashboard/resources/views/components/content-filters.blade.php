@@ -19,7 +19,7 @@
 
 <div class="card-header pb-0">
   <h5 class="card-title mb-4">Search Filter</h5>
-  <form id="content-filters" class="rx-filter-bar" style="--rx-filter-cols: {{ min($fields + 1, 5) }}" autocomplete="off"
+  <form id="content-filters" class="rx-filter-bar" style="--rx-filter-cols: {{ min($fields, 5) }}" autocomplete="off"
     data-download-url="{{ $downloadUrl }}">
     @if ($author)
       <div class="rx-filter-field">

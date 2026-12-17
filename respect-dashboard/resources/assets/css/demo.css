@@ -514,44 +514,50 @@ html.dark-style {
 }
 
 /*
- * Filter bars (content lists, grievances, employees): the fields share one grid, so every row fills the full
- * width with equal columns however many fields a page has; the buttons sit on their own row underneath.
- * --rx-filter-cols is the number of columns on wide screens (set per bar).
+ * Filter bars (content lists, grievances, employees): the fields wrap in rows and every field stretches, so each row
+ * always fills the full width, whatever the number of fields or the screen size (a last row with fewer fields
+ * spreads them out instead of leaving a gap). The buttons sit on their own row underneath.
+ * --rx-filter-cols is how many fields fit in a row on wide screens (set per bar); narrower screens use 3, 2, 1.
  */
 .rx-filter-bar {
-  display: grid;
-  grid-template-columns: repeat(var(--rx-filter-cols, 4), minmax(0, 1fr));
-  gap: 1rem;
-  align-items: start;
+  --rx-gap: 1rem;
+  --rx-per-row: var(--rx-filter-cols, 4);
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rx-gap);
+  align-items: flex-start;
   padding-bottom: 1.25rem;
 }
 
 .rx-filter-bar .rx-filter-field {
+  /* Exactly one row's share, minus a hair so rounding never pushes a field onto the next row. */
+  flex: 1 1 calc((100% - (var(--rx-per-row) - 1) * var(--rx-gap)) / var(--rx-per-row) - 0.5px);
   min-width: 0;
 }
 
 .rx-filter-bar .rx-filter-actions {
   display: flex;
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 @media (max-width: 1199.98px) {
   .rx-filter-bar {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --rx-per-row: 3;
   }
 }
 
 @media (max-width: 767.98px) {
   .rx-filter-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --rx-per-row: 2;
   }
 }
 
 @media (max-width: 479.98px) {
   .rx-filter-bar {
-    grid-template-columns: minmax(0, 1fr);
+    --rx-per-row: 1;
   }
 }
 
