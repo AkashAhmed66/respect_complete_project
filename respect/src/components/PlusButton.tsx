@@ -1,32 +1,35 @@
 import React from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import Icon from 'react-native-vector-icons/Entypo';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { TicketStackParamList } from '../navigation/types';
+import { colors, touch } from '../theme';
+import { PressableScale } from './ui';
 
+/** Header shortcut to report a problem. */
 export default function PlusButton() {
   const navigation =
     useNavigation<NativeStackNavigationProp<TicketStackParamList>>();
   const { t } = useTranslation();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={t('ticketNew')}
+      accessibilityLabel={t('tellUsProblem')}
       hitSlop={8}
       style={styles.button}
       onPress={() => navigation.navigate('createTicket')}
     >
-      <Icon name="plus" size={30} color="#0333f5" />
-    </Pressable>
+      <Icon name="plus" size={30} color={colors.accent} />
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: touch.min,
+    minHeight: touch.min,
     alignItems: 'center',
     justifyContent: 'center',
   },

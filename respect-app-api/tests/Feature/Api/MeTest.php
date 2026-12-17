@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Api;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Fixtures;
@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 class MeTest extends TestCase
 {
-    use Fixtures, RefreshDatabase;
+    use DatabaseTransactions, Fixtures;
 
     public function test_me_returns_the_profile_with_the_placeholder_avatar_as_null(): void
     {

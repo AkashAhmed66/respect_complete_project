@@ -1,29 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  Image,
+  BackHandler,
   KeyboardAvoidingView,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import Icon from 'react-native-vector-icons/Entypo';
 import { createActionKey, ticketsApi, toApiError } from '../api';
 import type { TicketStackParamList } from '../navigation/types';
-import { colors, fontSize, radius, spacing } from '../theme';
+import { colors, spacing } from '../theme';
 import ChooseTopic from './ChooseTopic';
-import { ScreenBackground } from './ui';
+import { AppText, Button, ScreenBackground, StitchProgress } from './ui';
+import DetailsStep from './ticket/DetailsStep';
 import { compressImage } from './ticket/compressImage';
+import { canLeaveStep, jpegName, validateDetails } from './ticket/ticketLogic';
 import { useTicketImage } from './ticket/useTicketImage';
 
 type Navigation = NativeStackNavigationProp<
@@ -31,58 +25,93 @@ type Navigation = NativeStackNavigationProp<
   'createTicket'
 >;
 
+const TOTAL_STEPS = 3;
+// Long enough to see the chosen tile, short enough not to feel slow.
+const ADVANCE_DELAY_MS = 280;
+
+/** The report wizard: step 1 category, step 2 details; step 3 is the `ticketSubmitSuccess` route. */
 export default function CreateTicket() {
   const { t } = useTranslation();
   const navigation = useNavigation<Navigation>();
   const { image, pickError, pick, clear } = useTicketImage();
 
+  const [step, setStep] = useState<1 | 2>(1);
   const [topic, setTopic] = useState('');
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [anonymous, setAnonymous] = useState(false);
-  const [topicOpen, setTopicOpen] = useState(false);
+  const [attempted, setAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [banner, setBanner] = useState<string | null>(null);
   const mounted = useRef(true);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   // One idempotency key per create action; reused on retries of the same ticket, renewed on success.
   const actionKey = useRef(createActionKey()).current;
 
   useEffect(
     () => () => {
       mounted.current = false;
+      if (advanceTimer.current) {
+        clearTimeout(advanceTimer.current);
+      }
     },
     [],
   );
 
-  useEffect(() => {
-    if (pickError) {
-      Alert.alert(t('ticketImagePickFailed'));
+  const goBack = useCallback(() => {
+    if (step === 2 && !submitting) {
+      setBanner(null);
+      setStep(1);
+    } else if (step === 1) {
+      navigation.goBack();
     }
-  }, [pickError, t]);
+  }, [navigation, step, submitting]);
+
+  useEffect(() => {
+    if (step !== 2) {
+      return undefined;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      goBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [goBack, step]);
 
   const handleSelectTopic = useCallback((key: string) => {
     setTopic(key);
-    setTopicOpen(false);
+    if (advanceTimer.current) {
+      clearTimeout(advanceTimer.current);
+    }
+    advanceTimer.current = setTimeout(() => setStep(2), ADVANCE_DELAY_MS);
   }, []);
 
+  const errors = attempted ? validateDetails(title, details) : {};
+  const pickMessage = pickError ? t('ticketImagePickFailed') : null;
+
   const handleSubmit = useCallback(async () => {
-    const cleanTitle = title.trim();
-    const cleanDetails = details.trim();
     if (submitting) {
       return;
     }
-    if (!topic || !cleanTitle || !cleanDetails) {
-      Alert.alert(t('ticketFormIncomplete'));
+    setAttempted(true);
+    if (!canLeaveStep(2, topic, title, details)) {
       return;
     }
+    const cleanTitle = title.trim();
+    const cleanDetails = details.trim();
+    setBanner(null);
     setSubmitting(true);
     try {
-      const file = image
-        ? {
-            uri: await compressImage(image.uri),
-            name: image.name,
-            type: 'image/jpeg',
-          }
-        : null;
+      // Kept as plain statements: Hermes mis-evaluates an `await` inside a conditional object
+      // literal (`image ? { uri: await … } : null` came out as the number 0), which silently
+      // dropped the photo and sent the report as JSON without it.
+      let file: { uri: string; name: string; type: string } | null = null;
+      if (image) {
+        const uri = await compressImage(image.uri);
+        file = { uri, name: jpegName(image.name), type: 'image/jpeg' };
+      }
       const input = {
         topic,
         title: cleanTitle,
@@ -97,25 +126,35 @@ export default function CreateTicket() {
         anonymous,
         image?.uri,
       ]);
-      await ticketsApi.createTicket(input, actionKey.get(fingerprint));
+      const ticket = await ticketsApi.createTicket(
+        input,
+        actionKey.get(fingerprint),
+      );
       actionKey.reset();
       if (mounted.current) {
-        navigation.replace('ticketSubmitSuccess');
+        navigation.replace('ticketSubmitSuccess', { number: ticket.number });
       }
     } catch (e) {
-      const { kind } = toApiError(e);
-      Alert.alert(
-        t(
-          kind === 'network'
-            ? 'networkError'
-            : kind === 'validation'
-            ? 'ticketFormIncomplete'
-            : kind === 'rateLimited'
-            ? 'tooManyAttempts'
-            : 'ticketSubmitFailed',
-        ),
-      );
+      const error = toApiError(e);
+      const { kind } = error;
+      // The server refused the photo (wrong type, too large for the web server): say so, rather
+      // than suggesting the form is incomplete.
+      const photoRefused =
+        image !== null && (error.status === 413 || error.errors.image != null);
       if (mounted.current) {
+        setBanner(
+          t(
+            photoRefused
+              ? 'ticketImageRejected'
+              : kind === 'network'
+              ? 'networkError'
+              : kind === 'validation'
+              ? 'ticketFormIncomplete'
+              : kind === 'rateLimited'
+              ? 'tooManyAttempts'
+              : 'ticketSubmitFailed',
+          ),
+        );
         setSubmitting(false);
       }
     }
@@ -133,16 +172,6 @@ export default function CreateTicket() {
 
   return (
     <ScreenBackground>
-      <Modal
-        visible={topicOpen}
-        animationType="slide"
-        onRequestClose={() => setTopicOpen(false)}
-      >
-        <ChooseTopic
-          onSelect={handleSelectTopic}
-          onClose={() => setTopicOpen(false)}
-        />
-      </Modal>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -151,99 +180,57 @@ export default function CreateTicket() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
         >
-          <View style={styles.anonymousRow}>
-            <Text style={styles.anonymousLabel}>{t('ticketAnonymous')}</Text>
-            <Switch
-              value={anonymous}
-              onValueChange={setAnonymous}
-              accessibilityLabel={t('ticketAnonymous')}
+          <View style={styles.top}>
+            <Button
+              variant="ghost"
+              size="md"
+              icon="arrow-left"
+              title={t('back')}
+              onPress={goBack}
               disabled={submitting}
+              style={styles.back}
             />
+            <AppText variant="label" color={colors.textMuted}>
+              {t('ticketStepOf', { current: step, total: TOTAL_STEPS })}
+            </AppText>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={topic ? t(topic) : t('pleaseTopic')}
-            onPress={() => setTopicOpen(true)}
-            disabled={submitting}
-            style={styles.topicButton}
-          >
-            <Text
-              style={[styles.topicText, !topic && styles.placeholder]}
-              numberOfLines={1}
-            >
-              {topic ? t(topic) : t('pleaseTopic')}
-            </Text>
-            <Icon name="chevron-small-right" size={30} color={colors.text} />
-          </Pressable>
-          <TextInput
-            placeholder={t('pleaseTitle')}
-            placeholderTextColor={colors.textMuted}
-            value={title}
-            onChangeText={setTitle}
-            editable={!submitting}
-            returnKeyType="next"
-            maxLength={200}
-            style={[styles.input, styles.titleInput]}
+          <StitchProgress
+            step={step}
+            total={TOTAL_STEPS}
+            color={colors.accent}
           />
-          <TextInput
-            placeholder={t('pleaseDetails')}
-            placeholderTextColor={colors.textMuted}
-            value={details}
-            onChangeText={setDetails}
-            editable={!submitting}
-            multiline
-            maxLength={4000}
-            textAlignVertical="top"
-            style={[styles.input, styles.detailsInput]}
-          />
-          <View style={styles.imageRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('ticketUploadImage')}
-              onPress={pick}
-              disabled={submitting}
-              style={styles.imageButton}
-            >
-              <Image
-                style={styles.thumb}
-                source={require('../assets/images/add-photo.jpg')}
+          <AppText variant="title" accessibilityRole="header">
+            {step === 1 ? t('ticketStepWhat') : t('ticketStepMore')}
+          </AppText>
+          {step === 1 ? (
+            <ChooseTopic selected={topic} onSelect={handleSelectTopic} />
+          ) : (
+            <>
+              <DetailsStep
+                topic={topic}
+                title={title}
+                details={details}
+                anonymous={anonymous}
+                image={image}
+                errors={errors}
+                submitting={submitting}
+                banner={banner ?? pickMessage}
+                onTitle={setTitle}
+                onDetails={setDetails}
+                onAnonymous={setAnonymous}
+                onChangeTopic={goBack}
+                onPick={pick}
+                onClearImage={clear}
               />
-              <Text style={styles.uploadLabel}>{t('ticketUploadImage')}</Text>
-            </Pressable>
-            {image ? (
-              <View>
-                <Image
-                  style={styles.thumb}
-                  source={{ uri: image.uri }}
-                  accessibilityLabel={t('ticketAttachedImage')}
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('ticketRemoveImage')}
-                  onPress={clear}
-                  disabled={submitting}
-                  hitSlop={8}
-                  style={styles.removeImage}
-                >
-                  <Icon name="cross" size={18} color={colors.background} />
-                </Pressable>
-              </View>
-            ) : null}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('submit')}
-            accessibilityState={{ disabled: submitting, busy: submitting }}
-            onPress={handleSubmit}
-            disabled={submitting}
-            style={[styles.submit, submitting && styles.submitDisabled]}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.background} />
-            ) : (
-              <Text style={styles.submitText}>{t('submit')}</Text>
-            )}
-          </Pressable>
+              <Button
+                variant="danger"
+                icon="send"
+                title={t('ticketSend')}
+                onPress={handleSubmit}
+                loading={submitting}
+              />
+            </>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </ScreenBackground>
@@ -252,92 +239,11 @@ export default function CreateTicket() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xl },
-  anonymousRow: {
+  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
+  top: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 0, 0, 0.3)',
-    borderRadius: radius.lg,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    minHeight: 48,
   },
-  anonymousLabel: {
-    flex: 1,
-    fontSize: fontSize.small,
-    fontWeight: 'bold',
-    color: colors.text,
-    marginEnd: spacing.md,
-  },
-  topicButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 48,
-    marginTop: spacing.md,
-    paddingStart: spacing.md,
-    paddingEnd: spacing.xs,
-    backgroundColor: colors.background,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: 'rgba(0,0,0,0.04)',
-  },
-  topicText: {
-    flex: 1,
-    color: colors.text,
-    fontWeight: 'bold',
-    fontSize: fontSize.small,
-  },
-  placeholder: { color: colors.textMuted },
-  input: {
-    color: colors.text,
-    backgroundColor: colors.background,
-    borderRadius: radius.lg,
-    elevation: 3,
-    shadowColor: colors.text,
-    shadowOpacity: 0.1,
-    shadowRadius: 3.5,
-    paddingHorizontal: spacing.md,
-    fontSize: fontSize.small,
-  },
-  titleInput: { minHeight: 48, marginTop: spacing.md },
-  detailsInput: {
-    minHeight: 200,
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-  },
-  imageRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
-  },
-  imageButton: { alignItems: 'center', minHeight: 44, marginEnd: spacing.lg },
-  uploadLabel: { color: colors.text, fontWeight: 'bold' },
-  thumb: { height: 80, width: 80, borderRadius: radius.sm },
-  removeImage: {
-    position: 'absolute',
-    top: -spacing.sm,
-    end: -spacing.sm,
-    width: 24,
-    height: 24,
-    borderRadius: radius.pill,
-    backgroundColor: colors.danger,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  submit: {
-    minHeight: 48,
-    marginTop: spacing.lg,
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  submitDisabled: { opacity: 0.6 },
-  submitText: {
-    color: colors.background,
-    fontSize: fontSize.body,
-    fontWeight: 'bold',
-  },
+  back: { alignSelf: 'flex-start', paddingHorizontal: spacing.sm },
 });

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Homescreen from '../screens/Homescreen';
 import ViewTicketScreen from '../screens/ViewTicketScreen';
 import ChangeLanguage from '../screens/ChangeLanguage';
-import { stackScreenOptions } from './screenOptions';
+import { headerlessContentStyle, stackScreenOptions } from './screenOptions';
 import { sharedContentScreens } from './sharedScreens';
 import type { HomeStackParamList } from './types';
 
@@ -17,7 +17,7 @@ export default function HomeStack() {
       <Stack.Screen
         name="home"
         component={Homescreen}
-        options={{ headerShown: false }}
+        options={{ headerShown: false, contentStyle: headerlessContentStyle }}
       />
       {sharedContentScreens(Stack, t)}
       <Stack.Screen

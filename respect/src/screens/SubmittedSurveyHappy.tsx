@@ -13,7 +13,9 @@ export default function SubmittedSurveyHappy({ navigation }: Props) {
   const { t } = useTranslation();
   return (
     <SubmissionResult
-      message={t('alreadySubmited')}
+      calm
+      title={t('svAlreadyDone')}
+      message={t('svAlreadyDoneHint')}
       onDone={() => navigation.navigate('happySurvey')}
     />
   );

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Legacy;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Fixtures;
 use Tests\TestCase;
@@ -10,7 +10,7 @@ use Tests\TestCase;
 /** Pins the JSON the already-installed (pre-v1) app versions rely on. */
 class LegacyContractTest extends TestCase
 {
-    use Fixtures, RefreshDatabase;
+    use DatabaseTransactions, Fixtures;
 
     public function test_routes_carry_deprecation_headers(): void
     {
@@ -186,6 +186,8 @@ class LegacyContractTest extends TestCase
 
         $id = $created->json('id');
         $this->assertSame(\App\Models\Ticket::numberFor($id), $created->json('ticket_number'));
+        // Old clients send `anonymus` = 1 for "disclose my identity": the same ticket is not anonymous in v1.
+        $this->getJson("/api/v1/tickets/{$id}", $this->bearer($user))->assertOk()->assertJsonPath('data.anonymous', false);
         // The client-supplied factory is ignored: the ticket belongs to the user's own factory.
         $this->assertSame($user->factory_id, $created->json('factory_id'));
 

@@ -1,7 +1,9 @@
 import React from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ContentDetail } from '../components/content/ContentDetail';
+import { DEFAULT_IMAGES } from '../components/content/defaultImages';
 import { useMarkSeenOnOpen } from '../components/content/useMarkSeenOnOpen';
+import { formatApiDate } from '../utils/date';
 import type { SharedContentParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<
@@ -19,6 +21,8 @@ const ViewTrainingScreen = ({ route }: Props) => {
       description={training.description}
       author={training.author}
       imageUri={training.imageUrl}
+      fallbackImage={DEFAULT_IMAGES.training}
+      date={formatApiDate(training.publishedAt)}
       link={training.link}
     />
   );

@@ -1,16 +1,16 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { createActionKey, hasErrorCode, surveysApi } from '../api';
-import { QuestionCard } from '../components/survey/QuestionCard';
-import { SubmitButton } from '../components/survey/SubmitButton';
+import { SurveyStepper } from '../components/survey/SurveyStepper';
 import { SurveyGate } from '../components/survey/SurveyGate';
 import { submitErrorKey } from '../components/survey/submitError';
 import { useSurveyDetail } from '../components/survey/useSurveyDetail';
 import type { SharedContentParamList } from '../navigation/types';
 import type { Question } from '../types/models';
 import { isPast } from '../utils/date';
+import { feature } from '../theme';
 
 type Props = NativeStackScreenProps<SharedContentParamList, 'viewHappySurvey'>;
 
@@ -92,18 +92,15 @@ export default function ViewHappySurvey({ route, navigation }: Props) {
       ended={ended || isPast(detail?.endsAt)}
       questionCount={questions.length}
     >
-      <ScrollView keyboardShouldPersistTaps="handled">
-        {questions.map(question => (
-          <QuestionCard
-            key={question.id}
-            question={question}
-            selected={answers[question.id]}
-            onSelect={handleSelect}
-            disabled={submitting}
-          />
-        ))}
-        <SubmitButton pending={submitting} onPress={handleSubmit} />
-      </ScrollView>
+      <SurveyStepper
+        questions={questions}
+        answers={answers}
+        onSelect={handleSelect}
+        accent={feature.survey}
+        finalLabel={t('svSend')}
+        submitting={submitting}
+        onSubmit={handleSubmit}
+      />
     </SurveyGate>
   );
 }

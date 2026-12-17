@@ -3,6 +3,7 @@
 namespace Tests\Support;
 
 use App\Models\Factory;
+use App\Models\HappyQuestion;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -113,10 +114,9 @@ trait Fixtures
         ]);
 
         foreach ($questions as $q) {
-            $opts = array_pad($q['options'] ?? ['Great', 'Good', 'Okay', 'Poor', 'Bad'], 5, null);
-            DB::table('happy_questions')->insert([
+            $opts = array_pad($q['options'] ?? ['Great', 'Good', 'Okay', 'Poor', 'Bad'], HappyQuestion::MAX_OPTIONS, null);
+            DB::table('happy_questions')->insert(array_combine(HappyQuestion::optionColumns(), $opts) + [
                 'questions' => $q['text'] ?? 'Question?',
-                'option1' => $opts[0], 'option2' => $opts[1], 'option3' => $opts[2], 'option4' => $opts[3], 'option5' => $opts[4],
                 'happy_id' => $id,
             ]);
         }

@@ -5,6 +5,7 @@
  * Each file in src/i18n/pending/*.json has the shape:
  *   { "someKey": { "en": "...", "bn": "...", "hi": "...", "ur": "...", "zh": "...", "si": "...", "vi": "...", "km": "..." } }
  *
+ * The language-first shape { "en": { "key": "..." }, "bn": { ... } } is accepted too and normalised.
  * Every key must have all eight languages. Merged files are deleted from `pending/`.
  */
 const fs = require('fs');
@@ -14,6 +15,22 @@ const ROOT = path.join(__dirname, '..', 'src', 'i18n');
 const LOCALES = path.join(ROOT, 'locales');
 const PENDING = path.join(ROOT, 'pending');
 const CODES = ['en', 'bn', 'hi', 'ur', 'zh', 'si', 'vi', 'km'];
+
+/** Accept { lang: { key: text } } as well as { key: { lang: text } }. */
+function normalise(pending) {
+  const topKeys = Object.keys(pending);
+  const languageFirst = topKeys.length > 0 && topKeys.every(key => CODES.includes(key));
+  if (!languageFirst) {
+    return pending;
+  }
+  const byKey = {};
+  for (const code of topKeys) {
+    for (const [key, text] of Object.entries(pending[code])) {
+      (byKey[key] ||= {})[code] = text;
+    }
+  }
+  return byKey;
+}
 
 const files = fs.existsSync(PENDING) ? fs.readdirSync(PENDING).filter(f => f.endsWith('.json')) : [];
 if (files.length === 0) {
@@ -28,7 +45,7 @@ const locales = Object.fromEntries(
 let added = 0;
 const problems = [];
 for (const file of files) {
-  const pending = JSON.parse(fs.readFileSync(path.join(PENDING, file), 'utf8'));
+  const pending = normalise(JSON.parse(fs.readFileSync(path.join(PENDING, file), 'utf8')));
   for (const [key, translations] of Object.entries(pending)) {
     const missing = CODES.filter(code => !translations[code]);
     if (missing.length) {

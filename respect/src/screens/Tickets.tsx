@@ -2,10 +2,8 @@ import React, { useCallback, useRef } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
-  Pressable,
+  RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -13,12 +11,18 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { ticketsApi } from '../api';
 import AllTickets from '../components/AllTickets';
-import { ErrorState, ScreenBackground, ScreenLoader } from '../components/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  FeedSkeleton,
+  ScreenBackground,
+} from '../components/ui';
 import { useNotificationCounts } from '../context/NotificationCountsContext';
 import { useFeed } from '../hooks/useFeed';
 import type { TicketStackParamList } from '../navigation/types';
 import type { Ticket } from '../types/models';
-import { colors, fontSize, radius, spacing } from '../theme';
+import { colors, shadow, spacing, touch } from '../theme';
 
 type Navigation = NativeStackNavigationProp<TicketStackParamList, 'ticket'>;
 
@@ -56,11 +60,15 @@ export default function Tickets() {
     (ticket: Ticket) => navigation.navigate('ViewTicketScreen', ticket),
     [navigation],
   );
+  const report = useCallback(
+    () => navigation.navigate('createTicket'),
+    [navigation],
+  );
 
   if (status === 'loading') {
     return (
       <ScreenBackground>
-        <ScreenLoader />
+        <FeedSkeleton />
       </ScreenBackground>
     );
   }
@@ -73,6 +81,7 @@ export default function Tickets() {
     );
   }
 
+  const empty = items.length === 0;
   return (
     <ScreenBackground>
       <FlatList
@@ -81,10 +90,20 @@ export default function Tickets() {
         renderItem={({ item }) => (
           <AllTickets ticket={item} onPress={openTicket} />
         )}
-        refreshing={refreshing}
-        onRefresh={refresh}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} />
+        }
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
+        ListEmptyComponent={
+          <EmptyState
+            icon="shield-account"
+            message={t('ticketsEmpty')}
+            hint={t('ticketsEmptyHint')}
+            actionLabel={t('tellUsProblem')}
+            onAction={report}
+          />
+        }
         ListFooterComponent={
           loadingMore ? (
             <View style={styles.footer}>
@@ -92,47 +111,34 @@ export default function Tickets() {
             </View>
           ) : null
         }
-        contentContainerStyle={styles.list}
-        ListHeaderComponent={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('ticketNew')}
-            style={styles.add}
-            onPress={() => navigation.navigate('createTicket')}
-          >
-            <Image
-              source={require('../assets/images/AddGreivance.jpg')}
-              style={styles.addImage}
-            />
-            <Text style={styles.addText}>{t('logGriv')}</Text>
-          </Pressable>
-        }
+        contentContainerStyle={empty ? styles.emptyList : styles.list}
       />
+      {empty ? null : (
+        <View style={styles.floating} pointerEvents="box-none">
+          <Button
+            variant="danger"
+            icon="message-alert"
+            title={t('tellUsProblem')}
+            onPress={report}
+            style={shadow.raised}
+          />
+        </View>
+      )}
     </ScreenBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { padding: spacing.md, paddingBottom: spacing.xl },
-  add: {
-    minHeight: 150,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    elevation: 3,
-    shadowColor: colors.text,
-    shadowOpacity: 0.1,
-    shadowRadius: 3.5,
-    marginBottom: spacing.sm,
+  list: {
+    paddingTop: spacing.sm,
+    paddingBottom: touch.primary + spacing.xl * 2,
   },
+  emptyList: { flexGrow: 1 },
   footer: { padding: spacing.md, alignItems: 'center' },
-  addImage: { height: 65, width: 65, marginBottom: spacing.md },
-  addText: {
-    color: colors.text,
-    fontSize: fontSize.small,
-    fontWeight: 'bold',
-    textAlign: 'center',
+  floating: {
+    position: 'absolute',
+    start: spacing.lg,
+    end: spacing.lg,
+    bottom: spacing.lg,
   },
 });

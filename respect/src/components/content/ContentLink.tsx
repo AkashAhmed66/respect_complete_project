@@ -1,12 +1,13 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Text } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { AppText, Button } from '../ui';
+import { colors, radius, spacing } from '../../theme';
 
 export const isWebLink = (link: string | null | undefined): link is string =>
   !!link && /^https?:\/\//i.test(link.trim());
 
-/** A tappable external link. Failure to open is reported, never thrown. */
+/** An external link as a rounded block with a big button. Failure to open is reported, never thrown. */
 export function ContentLink({ url }: { url: string }) {
   const { t } = useTranslation();
   const [opening, setOpening] = useState(false);
@@ -30,33 +31,31 @@ export function ContentLink({ url }: { url: string }) {
   }, [opening, url, t]);
 
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={t('openLink')}
-      onPress={open}
-      disabled={opening}
-      style={styles.link}
-    >
-      <Text style={styles.label}>{t('openLink')}</Text>
-      <Text style={styles.url} numberOfLines={2}>
+    <View style={styles.block}>
+      <Button
+        title={t('openLink')}
+        icon="open-in-new"
+        onPress={open}
+        loading={opening}
+      />
+      <AppText
+        variant="caption"
+        color={colors.textMuted}
+        numberOfLines={2}
+        style={styles.url}
+      >
         {url}
-      </Text>
-    </Pressable>
+      </AppText>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  link: {
-    minHeight: 44,
-    justifyContent: 'center',
+  block: {
     padding: spacing.lg,
+    gap: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
   },
-  label: { color: colors.primary, fontSize: fontSize.body, fontWeight: '600' },
-  url: {
-    color: colors.textMuted,
-    fontSize: fontSize.caption,
-    marginTop: spacing.xs,
-  },
+  url: { textAlign: 'center' },
 });

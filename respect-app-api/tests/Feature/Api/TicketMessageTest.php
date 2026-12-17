@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Api;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Fixtures;
 use Tests\TestCase;
 
 class TicketMessageTest extends TestCase
 {
-    use Fixtures, RefreshDatabase, TicketFixtures;
+    use DatabaseTransactions, Fixtures, TicketFixtures;
 
     private function addMessages(int $ticketId, int $count, string $from = 'admin'): array
     {

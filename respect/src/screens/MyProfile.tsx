@@ -1,34 +1,28 @@
 import React, { useCallback } from 'react';
-import {
-  Alert,
-  Image,
-  ImageBackground,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { BlurView } from '@react-native-community/blur';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { ScreenBackground } from '../components/ui';
+import { AppText, Avatar, Button, ScreenBackground } from '../components/ui';
+import { MenuGroup } from '../components/profile/MenuGroup';
 import { MenuRow } from '../components/profile/MenuRow';
+import { profileSubtitle } from '../components/profile/profileInfo';
 import { useAuth } from '../context/AuthContext';
 import { useNotificationCounts } from '../context/NotificationCountsContext';
-import { colors, fontSize, spacing } from '../theme';
+import { LANGUAGES, normaliseLanguage } from '../i18n/languages';
+import { colors, feature, spacing } from '../theme';
 import type { MoreStackParamList } from '../navigation/types';
 
 type Navigation = NativeStackNavigationProp<MoreStackParamList, 'myprofile'>;
 
-const avatarFallback = require('../assets/images/user555.jpg');
-
 export default function MyProfile() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<Navigation>();
   const { user, signOut } = useAuth();
   const { counts, refresh } = useNotificationCounts();
+  const language = LANGUAGES.find(
+    item => item.code === normaliseLanguage(i18n.language),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -43,65 +37,93 @@ export default function MyProfile() {
     ]);
   }, [signOut, t]);
 
-  const uri = user?.imageUrl ?? undefined;
-  const avatar = uri ? { uri } : avatarFallback;
+  const name = user?.name ?? '';
+  const subtitle = user ? profileSubtitle(user) : '';
 
   return (
     <ScreenBackground>
       <ScrollView contentContainerStyle={styles.content}>
-        <ImageBackground source={avatar} style={styles.head}>
-          <BlurView
-            style={StyleSheet.absoluteFill}
-            blurType="light"
-            blurAmount={10}
-          />
-          <Image
-            style={styles.avatar}
-            source={avatar}
-            accessibilityIgnoresInvertColors
-          />
-          <Text style={styles.name} numberOfLines={2}>
-            {user?.name}
-          </Text>
-          <Pressable
-            style={styles.profileButton}
-            onPress={() => navigation.navigate('profile')}
-            accessibilityRole="button"
-            accessibilityLabel={t('MyProfile')}
+        <View style={styles.head}>
+          <Avatar uri={user?.imageUrl} name={name} size={72} />
+          <AppText
+            variant="title"
+            align="center"
+            numberOfLines={2}
+            style={styles.name}
           >
-            <Text style={styles.profileButtonText}>{t('MyProfile')}</Text>
-          </Pressable>
-        </ImageBackground>
+            {name}
+          </AppText>
+          {subtitle ? (
+            <AppText variant="label" color={colors.textMuted} align="center">
+              {subtitle}
+            </AppText>
+          ) : null}
+          <Button
+            variant="secondary"
+            size="md"
+            icon="account"
+            title={t('MyProfile')}
+            onPress={() => navigation.navigate('profile')}
+            style={styles.profileButton}
+          />
+        </View>
 
-        <View style={styles.menu}>
+        <AppText variant="label" color={colors.textMuted} style={styles.group}>
+          {t('learnGroup')}
+        </AppText>
+        <MenuGroup>
           <MenuRow
-            icon={require('../assets/images/quiz141.jpg')}
+            icon="head-lightbulb"
+            color={feature.quiz}
             label={t('QuizLearn')}
             badge={counts.quiz}
             onPress={() => navigation.navigate('survey')}
           />
           <MenuRow
-            icon={require('../assets/images/rate.jpg')}
+            icon="emoticon-happy"
+            color={feature.survey}
             label={t('SatisfactionSurvey')}
             badge={counts.survey}
             onPress={() => navigation.navigate('happySurvey')}
           />
           <MenuRow
-            icon={require('../assets/images/presentation.jpg')}
+            icon="school"
+            color={feature.training}
             label={t('Training')}
             badge={counts.training}
             onPress={() => navigation.navigate('trainings')}
           />
+        </MenuGroup>
+
+        <AppText variant="label" color={colors.textMuted} style={styles.group}>
+          {t('accountGroup')}
+        </AppText>
+        <MenuGroup>
           <MenuRow
-            icon={require('../assets/images/settings.jpg')}
+            icon="cog"
+            color={colors.primary}
             label={t('Setting')}
             onPress={() => navigation.navigate('settings')}
           />
           <MenuRow
-            icon={require('../assets/images/turn-off.jpg')}
-            label={t('Logout')}
-            onPress={confirmLogout}
+            icon="translate"
+            color={colors.primary}
+            label={t('language')}
+            value={language?.nativeName}
+            onPress={() => navigation.navigate('changeLanguage')}
           />
+        </MenuGroup>
+
+        <View style={styles.logout}>
+          <MenuGroup>
+            <MenuRow
+              icon="logout"
+              color={colors.danger}
+              label={t('Logout')}
+              onPress={confirmLogout}
+              danger
+            />
+          </MenuGroup>
         </View>
       </ScrollView>
     </ScreenBackground>
@@ -109,32 +131,17 @@ export default function MyProfile() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: spacing.xl },
+  content: { paddingBottom: spacing.xxl },
   head: {
-    minHeight: 250,
-    width: '100%',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
+    padding: spacing.xl,
   },
-  avatar: { height: 80, width: 80, borderRadius: 40 },
-  name: {
-    marginTop: spacing.md,
-    color: colors.text,
-    fontWeight: 'bold',
-    fontSize: fontSize.body,
-    textAlign: 'center',
+  name: { marginTop: spacing.md },
+  profileButton: { marginTop: spacing.lg, alignSelf: 'center' },
+  group: {
+    marginHorizontal: spacing.xl,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
   },
-  profileButton: {
-    marginTop: spacing.md,
-    minHeight: 44,
-    minWidth: 100,
-    paddingHorizontal: spacing.lg,
-    borderRadius: 22,
-    backgroundColor: '#14CEE7',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  profileButtonText: { color: colors.background, fontSize: fontSize.small },
-  menu: { alignItems: 'center', marginTop: spacing.sm },
+  logout: { marginTop: spacing.xl },
 });

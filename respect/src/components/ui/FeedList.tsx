@@ -6,7 +6,8 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { EmptyState, ErrorState, ScreenLoader } from './StateViews';
+import { EmptyState, ErrorState } from './StateViews';
+import { FeedSkeleton } from './Skeleton';
 import { colors, spacing } from '../../theme';
 import type { FeedStatus } from '../../hooks/useFeed';
 import type { FeedBase } from '../../types/models';
@@ -40,7 +41,7 @@ export function FeedList<T extends FeedBase>({
   header,
 }: Props<T>) {
   if (feed.status === 'loading') {
-    return <ScreenLoader />;
+    return <FeedSkeleton />;
   }
   if (feed.status === 'error') {
     return <ErrorState onRetry={feed.retry} />;

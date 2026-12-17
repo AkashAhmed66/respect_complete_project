@@ -1,18 +1,18 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { createActionKey, hasErrorCode, surveysApi } from '../api';
-import { QuestionCard } from '../components/survey/QuestionCard';
-import { SubmitButton } from '../components/survey/SubmitButton';
+import { QuizResult } from '../components/survey/QuizResult';
+import { SurveyStepper } from '../components/survey/SurveyStepper';
+import { toVerdicts, type Verdict } from '../components/survey/flow';
 import { SurveyGate } from '../components/survey/SurveyGate';
 import { submitErrorKey } from '../components/survey/submitError';
 import { useSurveyDetail } from '../components/survey/useSurveyDetail';
-import type { Review } from '../components/survey/OptionGroup';
 import type { SharedContentParamList } from '../navigation/types';
 import type { Question } from '../types/models';
 import { isPast } from '../utils/date';
-import { colors, fontSize, radius, spacing } from '../theme';
+import { feature } from '../theme';
 
 type Props = NativeStackScreenProps<SharedContentParamList, 'viewSurvey'>;
 
@@ -32,9 +32,13 @@ export default function ViewSurvey({ route, navigation }: Props) {
   const questions = detail?.questions ?? NO_QUESTIONS;
 
   const [answers, setAnswers] = useState<Record<number, number>>({});
-  // Verdicts of the last scored attempt, per question; cleared when the user changes that answer.
-  const [reviews, setReviews] = useState<Record<number, Review>>({});
-  const [percent, setPercent] = useState<number | null>(null);
+  // The last scored attempt that was not perfect; shown until the user tries again.
+  const [outcome, setOutcome] = useState<{
+    percent: number;
+    verdicts: Verdict[];
+  } | null>(null);
+  // Remounts the stepper so a new attempt starts at question 1.
+  const [attemptNo, setAttemptNo] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [ended, setEnded] = useState(false);
   const submittingRef = useRef(false);
@@ -43,14 +47,12 @@ export default function ViewSurvey({ route, navigation }: Props) {
 
   const handleSelect = useCallback((questionId: number, value: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: value }));
-    setReviews(prev => {
-      if (!(questionId in prev)) {
-        return prev;
-      }
-      const next = { ...prev };
-      delete next[questionId];
-      return next;
-    });
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    setAnswers({});
+    setOutcome(null);
+    setAttemptNo(n => n + 1);
   }, []);
 
   const payload = useMemo(
@@ -84,19 +86,11 @@ export default function ViewSurvey({ route, navigation }: Props) {
         navigation.replace('SurveySubmit', { score: result.scorePercent });
         return;
       }
-      // Not all correct: show the score, mark each answer, allow another attempt.
-      const verdicts = new Map(
-        result.results.map(item => [item.questionId, item.correct]),
-      );
-      const next: Record<number, Review> = {};
-      questions.forEach(question => {
-        next[question.id] = {
-          correct: verdicts.get(question.id) === true,
-          selected: answers[question.id],
-        };
+      // Not all correct: show the score and mark each answer; Try again starts over.
+      setOutcome({
+        percent: result.scorePercent,
+        verdicts: toVerdicts(questions, result.results),
       });
-      setReviews(next);
-      setPercent(result.scorePercent);
     } catch (error) {
       if (hasErrorCode(error, 'already_submitted')) {
         navigation.replace('submitedSurvey');
@@ -120,43 +114,24 @@ export default function ViewSurvey({ route, navigation }: Props) {
       ended={ended || isPast(detail?.endsAt)}
       questionCount={questions.length}
     >
-      <ScrollView keyboardShouldPersistTaps="handled">
-        {percent !== null ? (
-          <View style={styles.banner} accessibilityRole="alert">
-            <Text style={styles.bannerText}>
-              {t('achieved')}
-              {percent.toFixed(2)}% {t('score')}. {t('tryAgain')}.
-            </Text>
-          </View>
-        ) : null}
-        {questions.map(question => (
-          <QuestionCard
-            key={question.id}
-            question={question}
-            selected={answers[question.id]}
-            onSelect={handleSelect}
-            disabled={submitting}
-            review={reviews[question.id]}
-          />
-        ))}
-        <SubmitButton pending={submitting} onPress={handleSubmit} />
-      </ScrollView>
+      {outcome ? (
+        <QuizResult
+          percent={outcome.percent}
+          verdicts={outcome.verdicts}
+          onRetry={handleRetry}
+        />
+      ) : (
+        <SurveyStepper
+          key={attemptNo}
+          questions={questions}
+          answers={answers}
+          onSelect={handleSelect}
+          accent={feature.quiz}
+          finalLabel={t('svCheckAnswers')}
+          submitting={submitting}
+          onSubmit={handleSubmit}
+        />
+      )}
     </SurveyGate>
   );
 }
-
-const styles = StyleSheet.create({
-  banner: {
-    backgroundColor: colors.background,
-    borderRadius: radius.sm,
-    padding: 5,
-    marginHorizontal: spacing.sm,
-    marginTop: 6,
-    marginBottom: 3,
-  },
-  bannerText: {
-    color: colors.danger,
-    fontSize: fontSize.title,
-    fontWeight: 'bold',
-  },
-});

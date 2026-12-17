@@ -3,7 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Ticket;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 class TicketTest extends TestCase
 {
-    use Fixtures, RefreshDatabase, TicketFixtures;
+    use DatabaseTransactions, Fixtures, TicketFixtures;
 
     private function payload(array $overrides = []): array
     {
@@ -52,7 +52,8 @@ class TicketTest extends TestCase
         $row = DB::table('tickets')->find($id);
         $this->assertSame($user->id, (int) $row->user_id);
         $this->assertSame($user->factory_id, (int) $row->factory_id);
-        $this->assertSame(1, (int) $row->anonymus);
+        // Stored with the app's original meaning, which the dashboard reads: 0 = anonymous, 1 = disclosed.
+        $this->assertSame(0, (int) $row->anonymus);
 
         $reply = DB::table('ticket_responses')->where('ticket_id', $id)->get();
         $this->assertCount(1, $reply);
@@ -208,7 +209,7 @@ class TicketTest extends TestCase
     {
         $factory = $this->makeFactory(['time_zone' => 'Asia/Dhaka']);
         $user = $this->makeUser([], $factory);
-        $ticket = $this->ticketFor($user, ['topic' => 'Harassment / Abuse', 'anonymus' => 1, 'created_at' => '2026-09-24 11:31:44']);
+        $ticket = $this->ticketFor($user, ['topic' => 'Harassment / Abuse', 'anonymus' => 0, 'created_at' => '2026-09-24 11:31:44']);
         $quiet = $this->ticketFor($user);
         DB::table('ticket_responses')->insert([
             ['ticket_id' => $ticket->id, 'from' => 'admin', 'response' => 'a', 'created_at' => '2026-09-24 11:35:00'],

@@ -11,6 +11,7 @@ use App\Http\Resources\TipResource;
 use App\Http\Resources\TrainingResource;
 use App\Models\Happiness;
 use App\Models\HappinessResponse;
+use App\Models\HappyQuestion;
 use App\Models\Notice;
 use App\Models\Survey;
 use App\Models\SurveyResponse;
@@ -90,7 +91,7 @@ enum ContentType: string
     {
         return match ($this) {
             self::Survey => $query->with('questions:id,questions,option1,option2,option3,option4,surveyId'),
-            self::Happiness => $query->with('questions:id,questions,option1,option2,option3,option4,option5,happy_id'),
+            self::Happiness => $query->with('questions:id,questions,'.implode(',', HappyQuestion::optionColumns()).',happy_id'),
             default => $query,
         };
     }

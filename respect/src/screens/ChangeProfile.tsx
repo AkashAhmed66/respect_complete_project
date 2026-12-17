@@ -1,27 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-} from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import DocumentPicker, { isCancel, types } from 'react-native-document-picker';
-import ImageResizer from 'react-native-image-resizer';
-import MIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTranslation } from 'react-i18next';
-import { ScreenBackground } from '../components/ui';
+import { Avatar, Banner, Button, ScreenBackground } from '../components/ui';
+import { compressImage } from '../components/profile/compressImage';
 import { meApi, toApiError } from '../api';
 import { useCurrentUser, useAuth } from '../context/AuthContext';
-import { colors, fontSize, radius, spacing } from '../theme';
-
-const TARGET_BYTES = 100 * 1024;
-const MAX_ATTEMPTS = 4;
-const START_QUALITY = 80;
-const QUALITY_STEP = 15;
-const MAX_DIMENSION = 600;
+import { spacing } from '../theme';
 
 interface PickedImage {
   uri: string;
@@ -33,35 +18,6 @@ type Status =
   | { kind: 'uploading' }
   | { kind: 'success' }
   | { kind: 'error'; message: string };
-
-/** Re-encode at decreasing quality until the file is small enough (bounded). */
-async function compress(uri: string) {
-  let quality = START_QUALITY;
-  let result = await ImageResizer.createResizedImage(
-    uri,
-    MAX_DIMENSION,
-    MAX_DIMENSION,
-    'JPEG',
-    quality,
-    0,
-  );
-  for (
-    let attempt = 1;
-    attempt < MAX_ATTEMPTS && result.size > TARGET_BYTES;
-    attempt++
-  ) {
-    quality -= QUALITY_STEP;
-    result = await ImageResizer.createResizedImage(
-      uri,
-      MAX_DIMENSION,
-      MAX_DIMENSION,
-      'JPEG',
-      quality,
-      0,
-    );
-  }
-  return result;
-}
 
 export default function ChangeProfile() {
   const { t } = useTranslation();
@@ -97,7 +53,7 @@ export default function ChangeProfile() {
     }
     setStatus({ kind: 'uploading' });
     try {
-      const resized = await compress(image.uri);
+      const resized = await compressImage(image.uri);
       const updated = await meApi.changeProfilePicture({
         uri:
           Platform.OS === 'ios'
@@ -137,94 +93,40 @@ export default function ChangeProfile() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.hint}>{t('selectImage')}</Text>
-        {currentUri ? (
-          <Image style={styles.preview} source={{ uri: currentUri }} />
-        ) : null}
-        <Pressable
-          style={styles.pick}
+        <View style={styles.preview}>
+          <Avatar uri={currentUri} name={user.name} size={128} />
+        </View>
+        <Button
+          variant="secondary"
+          icon="camera-plus-outline"
+          title={t('choosePhoto')}
           onPress={pick}
           disabled={uploading}
-          accessibilityRole="button"
-          accessibilityLabel={t('selectImage')}
-        >
-          <Text style={styles.pickText}>{t('upload')}</Text>
-          <MIcon name="camera-plus-outline" size={50} color={colors.text} />
-        </Pressable>
+        />
         {status.kind === 'error' ? (
-          <Text style={styles.error} accessibilityLiveRegion="polite">
-            {status.message}
-          </Text>
+          <View style={styles.message}>
+            <Banner kind="error" message={status.message} />
+          </View>
         ) : null}
         {status.kind === 'success' ? (
-          <Text style={styles.success} accessibilityLiveRegion="polite">
-            {t('uploadSucess')}
-          </Text>
+          <View style={styles.message}>
+            <Banner kind="success" message={t('uploadSucess')} />
+          </View>
         ) : null}
-        <Pressable
-          style={[
-            styles.button,
-            (uploading || !image) && styles.buttonDisabled,
-          ]}
+        <Button
+          title={t('save')}
           onPress={upload}
-          disabled={uploading}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: uploading, busy: uploading }}
-          accessibilityLabel={t('upload')}
-        >
-          {uploading ? (
-            <ActivityIndicator color={colors.background} />
-          ) : (
-            <Text style={styles.buttonText}>{t('upload')}</Text>
-          )}
-        </Pressable>
+          loading={uploading}
+          style={styles.save}
+        />
       </ScrollView>
     </ScreenBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, alignItems: 'center' },
-  hint: { alignSelf: 'stretch', color: colors.text, fontSize: fontSize.small },
-  preview: {
-    height: 160,
-    width: 160,
-    borderRadius: 80,
-    marginVertical: spacing.lg,
-  },
-  pick: {
-    alignSelf: 'stretch',
-    minHeight: 88,
-    marginTop: spacing.sm,
-    backgroundColor: colors.background,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 3,
-    shadowColor: colors.text,
-    shadowOpacity: 0.1,
-    shadowRadius: 3.5,
-  },
-  pickText: { color: colors.text, fontSize: fontSize.heading },
-  error: { alignSelf: 'stretch', color: colors.danger, marginTop: spacing.md },
-  success: {
-    alignSelf: 'stretch',
-    color: colors.success,
-    marginTop: spacing.md,
-  },
-  button: {
-    alignSelf: 'stretch',
-    minHeight: 48,
-    marginTop: spacing.lg,
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: {
-    color: colors.background,
-    fontSize: fontSize.body,
-    fontWeight: 'bold',
-  },
+  content: { padding: spacing.lg },
+  preview: { alignItems: 'center', marginVertical: spacing.xl },
+  message: { marginTop: spacing.lg },
+  save: { marginTop: spacing.lg },
 });

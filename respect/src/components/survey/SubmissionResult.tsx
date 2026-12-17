@@ -1,69 +1,58 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { ScreenBackground } from '../ui';
-import { colors, fontSize, spacing } from '../../theme';
+import { AppText, Button, ScreenBackground, SuccessMark } from '../ui';
+import { colors, spacing } from '../../theme';
 
 interface Props {
+  title: string;
+  /** One calm sentence under the title. */
   message: string;
-  /** Show the celebratory picture (used after a successful quiz). */
-  celebrate?: boolean;
+  /** The quiz score, shown as a big number. */
+  score?: number;
+  /** "Already done" uses a calm blue check instead of the success green. */
+  calm?: boolean;
   onDone: () => void;
 }
 
-/** Shared "you're done" / "already submitted" screen body for quizzes and satisfaction surveys. */
-export function SubmissionResult({ message, celebrate, onDone }: Props) {
+/** The one "you're done" / "already done" screen for quizzes and satisfaction surveys. */
+export function SubmissionResult({
+  title,
+  message,
+  score,
+  calm,
+  onDone,
+}: Props) {
   const { t } = useTranslation();
 
   return (
-    <ScreenBackground style={styles.center}>
-      {celebrate ? (
-        <Image
-          style={styles.image}
-          source={require('../../assets/images/cong.jpg')}
-          accessibilityIgnoresInvertColors
-        />
-      ) : null}
-      <Text style={styles.message}>{message}</Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('ok')}
-        onPress={onDone}
-        style={styles.button}
-      >
-        <Text style={styles.buttonText}>{t('ok')}</Text>
-      </Pressable>
+    <ScreenBackground style={styles.screen}>
+      <View style={styles.center}>
+        <SuccessMark color={calm ? colors.primary : colors.success} />
+        <AppText variant="title" align="center" style={styles.title}>
+          {title}
+        </AppText>
+        {score !== undefined ? (
+          <AppText variant="display" align="center">
+            {`${Math.round(score)}%`}
+          </AppText>
+        ) : null}
+        <AppText color={colors.textMuted} align="center">
+          {message}
+        </AppText>
+      </View>
+      <Button title={t('done')} onPress={onDone} />
     </ScreenBackground>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { padding: spacing.xl },
   center: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.xl,
+    gap: spacing.md,
   },
-  image: {
-    height: 150,
-    width: '80%',
-    borderRadius: 15,
-    marginBottom: spacing.md,
-  },
-  message: { fontSize: 20, color: colors.text, textAlign: 'center' },
-  button: {
-    minWidth: '70%',
-    minHeight: 44,
-    marginTop: spacing.xl,
-    backgroundColor: colors.primary,
-    paddingVertical: 10,
-    paddingHorizontal: 60,
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonText: {
-    color: colors.background,
-    fontSize: fontSize.body,
-    fontWeight: 'bold',
-  },
+  title: { marginTop: spacing.lg },
 });

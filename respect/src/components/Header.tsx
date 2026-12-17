@@ -1,41 +1,37 @@
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import ImageViewing from 'react-native-image-viewing';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
-import { colors, fontSize, spacing } from '../theme';
+import { greetingKeyForHour, firstNameOf } from './home/greeting';
+import { AppText, Avatar, LanguageChip, PressableScale } from './ui';
+import { colors, spacing } from '../theme';
 
-const AVATAR_SIZE = 180;
+const AVATAR_SIZE = 52;
 
-/** The signed-in user's photo (tap to enlarge), name and factory. */
-const avatarFallback = require('../assets/images/user555.jpg');
-
-const Header = () => {
+/** Home's top row: photo (tap to enlarge), greeting, name, factory and the language chip. */
+const Header = ({ onChangeLanguage }: { onChangeLanguage: () => void }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [viewerOpen, setViewerOpen] = useState(false);
-  const [photoFailed, setPhotoFailed] = useState(false);
 
   if (!user) {
     return null;
   }
-  const photo = user.imageUrl ?? undefined;
+  const photo = user.imageUrl;
+  const avatar = <Avatar uri={photo} name={user.name} size={AVATAR_SIZE} />;
 
   return (
-    <View style={styles.container}>
-      {photo && !photoFailed ? (
+    <View style={styles.row}>
+      {photo ? (
         <>
-          <Pressable
+          <PressableScale
             accessibilityRole="imagebutton"
             accessibilityLabel={t('enlargeProfilePhoto')}
             onPress={() => setViewerOpen(true)}
           >
-            <Image
-              style={styles.avatar}
-              source={{ uri: photo }}
-              onError={() => setPhotoFailed(true)}
-            />
-          </Pressable>
+            {avatar}
+          </PressableScale>
           <ImageViewing
             images={[{ uri: photo }]}
             imageIndex={0}
@@ -44,16 +40,22 @@ const Header = () => {
           />
         </>
       ) : (
-        <Image
-          style={styles.avatar}
-          source={avatarFallback}
-          accessibilityIgnoresInvertColors
-        />
+        avatar
       )}
-      <Text style={styles.name}>{user.name}</Text>
-      {user.factoryName ? (
-        <Text style={styles.factory}>{user.factoryName}</Text>
-      ) : null}
+      <View style={styles.text}>
+        <AppText variant="caption" color={colors.textMuted}>
+          {t(greetingKeyForHour(new Date().getHours()))}
+        </AppText>
+        <AppText variant="title" numberOfLines={1}>
+          {firstNameOf(user.name)}
+        </AppText>
+        {user.factoryName ? (
+          <AppText variant="label" color={colors.textMuted} numberOfLines={1}>
+            {user.factoryName}
+          </AppText>
+        ) : null}
+      </View>
+      <LanguageChip onPress={onChangeLanguage} />
     </View>
   );
 };
@@ -61,23 +63,11 @@ const Header = () => {
 export default Header;
 
 const styles = StyleSheet.create({
-  container: {
-    marginHorizontal: spacing.xl,
-    marginBottom: spacing.sm,
-    alignItems: 'flex-start',
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
-  avatar: {
-    height: AVATAR_SIZE,
-    width: AVATAR_SIZE,
-    borderRadius: AVATAR_SIZE / 2,
-    borderWidth: 3,
-    borderColor: colors.text,
-  },
-  name: {
-    marginTop: spacing.lg,
-    color: colors.text,
-    fontSize: fontSize.title,
-    fontWeight: 'bold',
-  },
-  factory: { color: colors.text, fontSize: fontSize.body },
+  text: { flex: 1, marginHorizontal: spacing.md },
 });

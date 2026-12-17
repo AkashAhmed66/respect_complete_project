@@ -10,8 +10,9 @@ export default function SurveySubmitSuccess({ route, navigation }: Props) {
   const { t } = useTranslation();
   return (
     <SubmissionResult
-      celebrate
-      message={`${t('youGot')} ${route.params.score}% ${t('score')}`}
+      title={t('svWellDone')}
+      score={route.params.score}
+      message={t('svQuizPassed')}
       onDone={() => navigation.navigate('survey')}
     />
   );

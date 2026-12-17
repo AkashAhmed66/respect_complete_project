@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Api;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Fixtures;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
 {
-    use Fixtures, RefreshDatabase;
+    use DatabaseTransactions, Fixtures;
 
     public function test_login_with_email_returns_token_and_user(): void
     {
@@ -149,7 +149,14 @@ class AuthTest extends TestCase
 
     public function test_health_reports_dependencies(): void
     {
-        $this->getJson('/api/v1/health')->assertOk()->assertJson(['status' => 'ok', 'checks' => ['database' => 'ok', 'cache' => 'ok']]);
+        $this->getJson('/api/v1/health')->assertOk()->assertJson(['status' => 'ok', 'checks' => ['database' => 'ok', 'cache' => 'ok', 'images' => 'ok']]);
+    }
+
+    public function test_health_reports_when_photos_cannot_be_saved_without_failing(): void
+    {
+        config(['respect.images.disk_path' => sys_get_temp_dir().'/respect-missing-'.uniqid()]);
+
+        $this->getJson('/api/v1/health')->assertOk()->assertJson(['status' => 'ok', 'checks' => ['images' => 'fail']]);
     }
 
     public function test_every_response_carries_a_request_id(): void

@@ -59,7 +59,8 @@ services:
       MARIADB_ROOT_PASSWORD: root
     volumes:
       - db-data:/var/lib/mysql
-      # Optional: load an existing dump on first start (the dump contains real data; never commit it).
+      # Schema + demo data come from the dashboard (php artisan migrate:fresh --seed in ../respect-dashboard, pointed at this DB).
+      # Optional: load an existing dump on first start instead (it contains real data; never commit it).
       - ${RESPECT_SQL_DUMP:-./empty.sql}:/docker-entrypoint-initdb.d/respect.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]

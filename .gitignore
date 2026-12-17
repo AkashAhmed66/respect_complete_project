@@ -1,5 +1,7 @@
-# Local-only files: credentials and the database dump (contains real user data)
+# Local-only files: credentials and stray SQL dumps
 *.sql
+# Database backups are kept in the (private) repository on purpose; respect-before-rebuild.sql holds real user data
+!db-backups/*.sql
 .env
 .env.*
 !.env.example

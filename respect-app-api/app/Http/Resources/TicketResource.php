@@ -25,7 +25,7 @@ class TicketResource extends JsonResource
             'title' => $this->title,
             'details' => $this->details,
             'status' => $this->status,
-            'anonymous' => (bool) $this->anonymus,
+            'anonymous' => $this->isAnonymous(),
             'image_url' => ImageStorage::url($image),
             'created_at' => TicketTime::iso($this->created_at, $zone),
             // Only selected by the list query; read from the raw attributes so other endpoints do not trip on it.
