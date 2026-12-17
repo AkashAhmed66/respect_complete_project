@@ -26,7 +26,7 @@
 ])
 
 <div class="offcanvas offcanvas-end content-editor question-editor" tabindex="-1" id="offcanvasAddUser"
-  aria-labelledby="offcanvasAddUserLabel" data-bs-backdrop="static">
+  aria-labelledby="offcanvasAddUserLabel">
   <div class="offcanvas-header ce-header">
     <div class="d-flex align-items-center gap-3 min-w-0">
       <span class="ce-header-icon" style="--ce-accent: {{ $accent }}"><i class="{{ $icon }}"></i></span>
