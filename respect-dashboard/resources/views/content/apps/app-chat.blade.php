@@ -64,7 +64,7 @@
         <div>
           <div>
             @if ($ticket->imageUrl)
-              <img src="{{ asset('images/'.rawurlencode((string) $ticket->imageUrl)) }}" alt="Grievance picture" class="w-100 h-100 rounded-full object-cover">
+              <img src="{{ Helper::imageUrl($ticket->imageUrl) }}" alt="Grievance picture" class="w-100 h-100 rounded-full object-cover">
             @endif
             <p class="text-sm text-gray-600 mt-1">Ticket No: {{ $ticket->ticket_number }}</p>
           </div>
@@ -88,7 +88,7 @@
                 @if ($anonymous)
                   <span class="avatar-initial rounded-circle bg-label-secondary"><i class="ri-user-line"></i></span>
                 @else
-                  <img src="{{ $employee?->imageUrl ? asset('images/'.rawurlencode((string) $employee->imageUrl)) : asset('images/user.jpg') }}" alt="" class="rounded-circle">
+                  <img src="{{ Helper::imageUrl($employee?->imageUrl, 'user.jpg') }}" alt="" class="rounded-circle">
                 @endif
               </div>
               <div class="chat-contact-info flex-grow-1 ms-4">

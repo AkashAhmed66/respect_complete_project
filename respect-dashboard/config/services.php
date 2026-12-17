@@ -31,6 +31,9 @@ return [
         ],
     ],
 
+    // Public address of the API's uploaded images (grievance photos). Empty = everything is in this app's public/images.
+    'api_images_url' => env('API_IMAGES_URL'),
+
     'firebase' => [
         // Service-account key used to send push notifications to the mobile app (never commit it).
         'credentials' => env('FIREBASE_CREDENTIALS', storage_path('respect-79093-d096b1df81e2.json')),

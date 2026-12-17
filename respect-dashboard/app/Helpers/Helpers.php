@@ -7,6 +7,28 @@ use Illuminate\Support\Str;
 
 class Helpers
 {
+    /**
+     * Address of an uploaded image. Files in this app's public/images are served locally; anything else
+     * (e.g. grievance photos uploaded through the API, which may live on another server) is loaded from
+     * services.api_images_url. Absolute URLs are returned untouched.
+     */
+    public static function imageUrl(?string $name, string $fallback = ''): string
+    {
+        $name = trim((string) $name);
+        if ($name === '' || $name === 'default.png') {
+            return $fallback !== '' ? asset('images/'.$fallback) : '';
+        }
+        if (preg_match('#^https?://#i', $name)) {
+            return $name;
+        }
+        $base = config('services.api_images_url');
+        if ($base && ! is_file(public_path('images/'.basename($name)))) {
+            return rtrim($base, '/').'/'.rawurlencode(basename($name));
+        }
+
+        return asset('images/'.rawurlencode($name));
+    }
+
     public static function appClasses()
     {
 
