@@ -40,6 +40,17 @@ class FirebaseService
     /** Firebase refuses a message over 4096 bytes; keep room for the device token, the keys and some slack. */
     private const MAX_PAYLOAD_BYTES = 3500;
 
+    public const CHAT_REPLY = 'reply';
+
+    public const CHAT_CLOSED = 'closed';
+
+    public const CHAT_EDITED = 'edited';
+
+    public const CHAT_DELETED = 'deleted';
+
+    /** Conversation changes that must not show a notification: the open app just reloads the chat. */
+    private const SILENT_CHAT_EVENTS = [self::CHAT_EDITED, self::CHAT_DELETED];
+
     private const TITLE_LENGTH = 120;
 
     private const BODY_LENGTH = 140;
@@ -73,10 +84,14 @@ class FirebaseService
         SendContentPush::dispatch($screen, $this->snapshot($screen, $item));
     }
 
-    /** Tell a worker that the factory replied to their grievance (queued, like pushNotification()). */
-    public function pushChat(string $screen, object $ticket): void
+    /**
+     * Tell a worker's app that their grievance conversation changed (queued, like pushNotification()). `$event` says
+     * what happened: `reply` and `closed` show a notification; `edited` and `deleted` are silent (data only), they
+     * just make an open app reload the chat.
+     */
+    public function pushChat(string $screen, object $ticket, string $event = self::CHAT_REPLY): void
     {
-        SendChatPush::dispatch($screen, $this->snapshot($screen, $ticket));
+        SendChatPush::dispatch($screen, $this->snapshot($screen, $ticket), $event);
     }
 
     /**
@@ -167,13 +182,14 @@ class FirebaseService
      *
      * @return PushResult
      */
-    public function deliverChat(string $screen, object $ticket)
+    public function deliverChat(string $screen, object $ticket, string $event = self::CHAT_REPLY)
     {
         if (! ($messaging = $this->messaging())) {
             return PushResult::none();
         }
 
-        [$message, $shortened] = $this->message($screen, $ticket, 'Admin', 'You got a reply from admin for your ticket');
+        $text = $event === self::CHAT_CLOSED ? 'Your grievance has been closed' : 'You got a reply from admin for your ticket';
+        [$message, $shortened] = $this->message($screen, $ticket, 'Admin', $text, $event, in_array($event, self::SILENT_CHAT_EVENTS, true));
         $audience = $this->withToken(User::query()->whereKey($ticket->user_id));
 
         return $this->deliver($messaging, $audience, $message, $shortened);
@@ -220,7 +236,7 @@ class FirebaseService
      *
      * @return array{0: CloudMessage, 1: bool}
      */
-    private function message(string $screen, object $item, string $title, string $text): array
+    private function message(string $screen, object $item, string $title, string $text, ?string $event = null, bool $silent = false): array
     {
         $title = Str::limit($title, self::TITLE_LENGTH, '…');
         // The tray only has room for a few lines; the full text travels in the item.
@@ -230,6 +246,7 @@ class FirebaseService
         $slim = Arr::only($item instanceof Arrayable ? $item->toArray() : (array) $item, $fields);
 
         $data = fn (array $slim, bool $cut) => ['screen' => $screen, 'item' => json_encode($slim, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]
+            + ($event !== null ? ['event' => $event] : [])
             + ($cut ? ['truncated' => '1'] : []);
         $fits = fn (array $slim, bool $cut) => $this->size($title, $body, $data($slim, $cut)) <= self::MAX_PAYLOAD_BYTES;
 
@@ -262,9 +279,15 @@ class FirebaseService
             Log::info('Push notification payload shortened to fit Firebase\'s size limit.', ['screen' => $screen, 'item' => $item->id ?? null]);
         }
 
-        $message = CloudMessage::new()
-            ->withNotification(['title' => $title, 'body' => $body])
-            ->withData($data($slim, $cut));
+        $message = CloudMessage::new();
+        if ($silent) {
+            // Data only: nothing in the tray, but a running app gets it at once (high priority wakes it).
+            $message = $message->withData($data($slim, $cut))
+                ->withAndroidConfig(['priority' => 'high'])
+                ->withApnsConfig(['headers' => ['apns-priority' => '5', 'apns-push-type' => 'background'], 'payload' => ['aps' => ['content-available' => 1]]]);
+        } else {
+            $message = $message->withNotification(['title' => $title, 'body' => $body])->withData($data($slim, $cut));
+        }
 
         return [$message, $cut];
     }

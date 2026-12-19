@@ -15,7 +15,10 @@ export default function Surveys() {
   const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<SharedContentParamList>>();
-  const feed = useFeed<Survey>({ fetchPage: contentApi.fetchSurveys });
+  const feed = useFeed<Survey>({
+    fetchPage: contentApi.fetchSurveys,
+    pushScreens: ['survey'],
+  });
 
   return (
     <SurveyList

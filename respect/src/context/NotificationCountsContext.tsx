@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { badgesApi } from '../api';
 import { subscribePush } from '../services/pushEvents';
+import { retryUntil } from '../utils/retryUntil';
 import { useAuth } from './AuthContext';
 import type { CounterName, NotificationCounts } from '../types/models';
 
@@ -22,8 +23,24 @@ const EMPTY: NotificationCounts = {
   more: 0,
 };
 
-/** The server updates counters just after it sends a push; give it a moment before reading. */
-const PUSH_REFRESH_DELAY_MS = 1500;
+/**
+ * Waits before each read of the badges after a push. The dashboard raises the counters around the time it sends the
+ * push, so the first read may still see the old numbers: it is repeated (a few times, then it stops).
+ */
+const PUSH_REFRESH_DELAYS_MS = [800, 1500, 2500, 4000, 6000] as const;
+
+/** Which badge a push raises, by the screen the push opens. */
+const COUNTER_FOR_SCREEN: Record<string, CounterName> = {
+  ViewNoticeScreen: 'notice',
+  ViewTipScreen: 'tips',
+  ViewTrainingScreen: 'training',
+  survey: 'quiz',
+  happySurvey: 'survey',
+  ViewTicketScreen: 'ticket',
+};
+
+/** Chat changes that are pushed silently and never raise the badge. */
+const SILENT_EVENTS = ['edited', 'deleted'];
 
 interface CountsContextValue {
   counts: NotificationCounts;
@@ -42,7 +59,10 @@ export function NotificationCountsProvider({
   const { user } = useAuth();
   const [counts, setCounts] = useState<NotificationCounts>(EMPTY);
   const userId = user?.id;
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const countsRef = useRef(counts);
+  countsRef.current = counts;
+  const mounted = useRef(true);
+  const syncRun = useRef(0);
 
   const refresh = useCallback(async () => {
     if (userId == null) {
@@ -76,21 +96,47 @@ export function NotificationCountsProvider({
     refresh();
   }, [refresh]);
 
+  // A push (or a return to the app) means the badges may have changed: read them again, and again until the
+  // badge the push is about has gone up. The Home tiles and the tab bar follow `counts` at once.
   useEffect(
     () =>
-      subscribePush(() => {
-        if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(refresh, PUSH_REFRESH_DELAY_MS);
+      subscribePush(event => {
+        if (userId == null) {
+          return;
+        }
+        const counter =
+          event.reason === 'resume'
+            ? undefined
+            : COUNTER_FOR_SCREEN[event.screen ?? ''];
+        const raises =
+          counter !== undefined && !SILENT_EVENTS.includes(event.event ?? '');
+        const before = counter !== undefined ? countsRef.current[counter] : 0;
+        const run = ++syncRun.current;
+
+        retryUntil(
+          async () => {
+            const next = await badgesApi.fetchBadges();
+            if (!mounted.current) {
+              return true;
+            }
+            setCounts({ ...EMPTY, ...next });
+            return !raises || counter === undefined || next[counter] > before;
+          },
+          {
+            delays: event.reason === 'resume' ? [0] : PUSH_REFRESH_DELAYS_MS,
+            cancelled: () => run !== syncRun.current || !mounted.current,
+          },
+        );
       }),
-    [refresh],
+    [userId],
   );
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const value = useMemo(
     () => ({ counts, refresh, flush }),

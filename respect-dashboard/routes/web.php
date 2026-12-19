@@ -205,6 +205,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
         Route::get('/ticket-list/{id}/edit', [GrievanceController::class, 'edit'])->name('ticket-list.edit');
         Route::get('/export-grievances', [GrievanceController::class, 'export'])->name('export-grievances');
         Route::get('/app/chat/{ticket}', [GrievanceChatController::class, 'index'])->name('app-chat');
+        Route::get('/app/chat/{ticket}/messages', [GrievanceChatController::class, 'messages'])->name('app-chat.messages');
     });
     Route::middleware(['grievances', 'can:grievances.respond'])->group(function () {
         Route::post('/ticket-list', [GrievanceController::class, 'store'])->name('ticket-list.store');

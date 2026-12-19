@@ -15,7 +15,10 @@ const Notices = () => {
   const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<SharedContentParamList>>();
-  const feed = useFeed<Notice>({ fetchPage: contentApi.fetchNotices });
+  const feed = useFeed<Notice>({
+    fetchPage: contentApi.fetchNotices,
+    pushScreens: ['ViewNoticeScreen'],
+  });
   const { markSeen } = feed;
 
   const open = useCallback(

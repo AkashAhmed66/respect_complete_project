@@ -8,7 +8,9 @@ use App\Models\Ticket;
 use App\Models\TicketResponse;
 use App\Models\User;
 use App\Services\FirebaseService;
+use App\Services\Notifications\NotificationBadges;
 use App\Support\Tenancy\FactoryContext;
+use Carbon\Carbon;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,23 +24,59 @@ class GrievanceChatController extends Controller
     public function __construct(
         private readonly FactoryContext $context,
         private readonly FirebaseService $push,
+        private readonly NotificationBadges $badges,
     ) {}
+
+    /** How many messages one poll may return (a full catch-up after a long pause is still bounded). */
+    private const POLL_LIMIT = 100;
 
     public function index(string $ticket): View
     {
-        try {
-            $ticketId = (int) Crypt::decryptString($ticket);
-        } catch (DecryptException) {
-            abort(404);
-        }
-
-        $ticket = $this->findTicket($ticketId);
+        $ticket = $this->findTicket($this->decryptId($ticket));
 
         return view('content.apps.app-chat', [
             'ticket' => $ticket,
             'responses' => TicketResponse::with('replyTo')->where('ticket_id', $ticket->id)->orderBy('created_at')->orderBy('id')->get(),
             'employee' => User::query()->find($ticket->user_id),
             'time_zone' => $this->timezoneFor($ticket),
+            'serverTime' => now()->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * What changed in the conversation since the page last asked: messages after `after` (the newest id the page
+     * has) and messages edited or deleted since `since` (a server time the page got from the previous answer).
+     * The page polls this every few seconds instead of holding a websocket open.
+     */
+    public function messages(Request $request, string $ticket): JsonResponse
+    {
+        $input = $request->validate([
+            'after' => ['nullable', 'integer', 'min:0'],
+            'since' => ['nullable', 'date'],
+        ]);
+        $ticket = $this->findTicket($this->decryptId($ticket));
+        $now = now();
+        // Look a little before the last answer, so a message saved at the same moment is never missed.
+        $since = isset($input['since']) ? Carbon::parse($input['since'])->subSeconds(2) : $now->copy()->subMinute();
+        $after = (int) ($input['after'] ?? 0);
+        $timezone = $this->timezoneFor($ticket);
+
+        $changed = TicketResponse::with('replyTo')
+            ->where('ticket_id', $ticket->id)
+            ->where(fn ($q) => $q->where('id', '>', $after)->orWhere('updated_at', '>=', $since))
+            ->orderBy('id')
+            ->limit(self::POLL_LIMIT)
+            ->get();
+
+        return response()->json([
+            'messages' => $changed->map(fn (TicketResponse $m) => [
+                'id' => $m->id,
+                'html' => view('content.apps.partials.chat-message', ['response' => $m, 'ticket' => $ticket, 'time_zone' => $timezone])->render(),
+            ])->values(),
+            'status' => $ticket->status,
+            // Full page of changes: ask again at once instead of waiting for the next tick.
+            'more' => $changed->count() >= self::POLL_LIMIT,
+            'server_time' => $now->toIso8601String(),
         ]);
     }
 
@@ -64,7 +102,7 @@ class GrievanceChatController extends Controller
             ->value('id');
         $response->save();
 
-        $this->push->pushChat('ViewTicketScreen', $ticket);
+        $this->tellWorker($ticket, FirebaseService::CHAT_REPLY, raiseBadge: true);
 
         return response()->json(['success' => true, 'html' => $this->messageHtml($response, $ticket)]);
     }
@@ -81,6 +119,8 @@ class GrievanceChatController extends Controller
         $response->edited_at = now();
         $response->save();
 
+        $this->tellWorker($ticket, FirebaseService::CHAT_EDITED);
+
         return response()->json(['success' => true, 'html' => $this->messageHtml($response, $ticket)]);
     }
 
@@ -93,6 +133,8 @@ class GrievanceChatController extends Controller
         $response->is_deleted = true;
         $response->save();
 
+        $this->tellWorker($ticket, FirebaseService::CHAT_DELETED);
+
         return response()->json(['success' => true, 'html' => $this->messageHtml($response, $ticket)]);
     }
 
@@ -104,12 +146,33 @@ class GrievanceChatController extends Controller
         if ($ticket->status !== 'closed') {
             $ticket->status = 'closed';
             $ticket->save();
-            $this->push->pushChat('ViewTicketScreen', $ticket);
+            $this->tellWorker($ticket, FirebaseService::CHAT_CLOSED, raiseBadge: true);
         }
 
         return $request->expectsJson()
             ? response()->json(['success' => true])
             : redirect()->route('ticket-management');
+    }
+
+    /**
+     * The worker's app should show what changed: a push (a notification for replies and closing, silent for edits and
+     * deletions) and, for the two they should notice, one more unread grievance badge.
+     */
+    private function tellWorker(Ticket $ticket, string $event, bool $raiseBadge = false): void
+    {
+        if ($raiseBadge && $ticket->user_id) {
+            $this->badges->raiseFor('ticket_count', (int) $ticket->user_id, $ticket->factory_id ? (int) $ticket->factory_id : null);
+        }
+        $this->push->pushChat('ViewTicketScreen', $ticket, $event);
+    }
+
+    private function decryptId(string $encrypted): int
+    {
+        try {
+            return (int) Crypt::decryptString($encrypted);
+        } catch (DecryptException) {
+            abort(404);
+        }
     }
 
     private function findTicket(int|string $id): Ticket

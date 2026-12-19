@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { useFeed } from '../src/hooks/useFeed';
+import { emitPush } from '../src/services/pushEvents';
 import type { FeedBase, Page } from '../src/types/models';
 
 // The real AuthContext keeps the user object referentially stable; the mock must too.
@@ -32,10 +33,11 @@ function server(pages: Record<string, Page<Item>>) {
 
 async function renderFeed(
   fetchPage: (cursor: string | null) => Promise<Page<Item>>,
+  options: { pushScreens?: readonly string[] } = {},
 ) {
   let latest!: Feed;
   function Probe() {
-    latest = useFeed<Item>({ fetchPage });
+    latest = useFeed<Item>({ fetchPage, ...options });
     return null;
   }
   await act(async () => {
@@ -164,5 +166,113 @@ describe('useFeed', () => {
     );
     await act(async () => get().markSeen(1));
     expect(get().items[0].seen).toBe(true);
+  });
+
+  describe('live refresh on push', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    const push = async (event: Parameters<typeof emitPush>[0], ms = 20000) => {
+      await act(async () => {
+        emitPush(event);
+        await jest.advanceTimersByTimeAsync(ms);
+      });
+    };
+
+    it('keeps refetching until the pushed item shows up (server not caught up yet)', async () => {
+      let calls = 0;
+      const fetchPage = jest.fn(async () => {
+        calls += 1;
+        // the first load and the first two refetches do not have item 9 yet
+        return calls <= 3
+          ? { items: [item(2), item(1)], nextCursor: null }
+          : { items: [item(9), item(2), item(1)], nextCursor: null };
+      });
+      const { get } = await renderFeed(fetchPage, {
+        pushScreens: ['ViewNoticeScreen'],
+      });
+      expect(get().items.map(i => i.id)).toEqual([2, 1]);
+
+      await push({
+        reason: 'foreground',
+        screen: 'ViewNoticeScreen',
+        item: { id: 9 },
+      });
+
+      expect(get().items.map(i => i.id)).toEqual([9, 2, 1]);
+      expect(calls).toBe(4 + 0); // 1 initial + 3 sync attempts, then it stops
+    });
+
+    it('stops retrying once the item is there', async () => {
+      const fetchPage = jest.fn(async () => ({
+        items: [item(5)],
+        nextCursor: null,
+      }));
+      await renderFeed(fetchPage);
+      fetchPage.mockClear();
+      await push({
+        reason: 'opened',
+        screen: 'ViewNoticeScreen',
+        item: { id: 5 },
+      });
+      expect(fetchPage).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives up after a bounded number of attempts when the item never appears', async () => {
+      const fetchPage = jest.fn(async () => ({
+        items: [item(1)],
+        nextCursor: null,
+      }));
+      await renderFeed(fetchPage);
+      fetchPage.mockClear();
+      await push({
+        reason: 'foreground',
+        screen: 'ViewNoticeScreen',
+        item: { id: 404 },
+      });
+      expect(fetchPage).toHaveBeenCalledTimes(5);
+    });
+
+    it('ignores a push meant for a different list', async () => {
+      const fetchPage = jest.fn(async () => ({
+        items: [item(1)],
+        nextCursor: null,
+      }));
+      await renderFeed(fetchPage, { pushScreens: ['ViewNoticeScreen'] });
+      fetchPage.mockClear();
+      await push({
+        reason: 'foreground',
+        screen: 'ViewTipScreen',
+        item: { id: 3 },
+      });
+      expect(fetchPage).not.toHaveBeenCalled();
+    });
+
+    it('refetches once when the app returns to the foreground, whatever the screen', async () => {
+      const fetchPage = jest.fn(async () => ({
+        items: [item(1)],
+        nextCursor: null,
+      }));
+      await renderFeed(fetchPage, { pushScreens: ['ViewNoticeScreen'] });
+      fetchPage.mockClear();
+      await push({ reason: 'resume' });
+      expect(fetchPage).toHaveBeenCalledTimes(1);
+    });
+
+    it('a newer push takes over from one that is still retrying', async () => {
+      const fetchPage = jest.fn(async () => ({
+        items: [item(1)],
+        nextCursor: null,
+      }));
+      await renderFeed(fetchPage);
+      fetchPage.mockClear();
+      await push({ reason: 'foreground', screen: 'x', item: { id: 404 } }, 100);
+      await push({ reason: 'foreground', screen: 'x', item: { id: 1 } }, 100);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(20000);
+      });
+      // 1st push: attempt 0 only (then superseded); 2nd push: found at once
+      expect(fetchPage).toHaveBeenCalledTimes(2);
+    });
   });
 });

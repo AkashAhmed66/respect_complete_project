@@ -9,24 +9,7 @@
 @endsection
 
 @section('page-style')
-  @vite('resources/assets/vendor/scss/pages/app-chat.scss')
-  <style>
-    /* WhatsApp-style message menu: a chevron that appears on hover */
-    .chat-message-text .chat-message-menu { position: absolute; top: .15rem; right: .25rem; opacity: 0; transition: opacity .15s; }
-    .chat-message-text:hover .chat-message-menu,
-    .chat-message-menu.show,
-    .chat-message-menu:focus-within { opacity: 1; }
-    .chat-message-text:has(.chat-message-menu) { padding-right: 2rem !important; }
-    .chat-message-menu .btn { color: inherit; background: transparent; }
-    @media (hover: none) { .chat-message-text .chat-message-menu { opacity: .7; } }
-    .chat-quote { border-left: 3px solid currentColor; padding: .25rem .5rem; border-radius: .375rem; background: rgba(0, 0, 0, .08); color: inherit; }
-    .chat-message-right .chat-quote { background: rgba(255, 255, 255, .18); }
-    /* Reply/edit bar floats above the input so the fixed-height chat body does not overflow */
-    .chat-history-footer { position: relative; }
-    .chat-compose-context { position: absolute; left: 0; right: 0; bottom: 100%; z-index: 2; border-left: 4px solid var(--bs-primary); background: var(--bs-paper-bg, #fff); box-shadow: 0 -.25rem .75rem rgba(0, 0, 0, .08); }
-    .chat-history-wrapper:has(.chat-compose-context:not(.d-none)) .chat-history { padding-bottom: 4rem; }
-    .chat-message.chat-highlight .chat-message-text { box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), .35); }
-  </style>
+  @vite('resources/assets/vendor/scss/pages/grievance-chat.scss')
 @endsection
 
 @section('vendor-script')
@@ -41,122 +24,129 @@
 
 @section('content')
 @php
-  $anonymous = (int) $ticket->anonymus === 0;
+  $anonymous = $ticket->isAnonymous();
   $canRespond = auth()->user()?->can('grievances.respond');
   $isOpen = $ticket->status == 'open';
+  $created = $ticket->created_at?->copy()->setTimezone($time_zone);
+  $evidence = $ticket->imageUrl ? Helper::imageUrl($ticket->imageUrl) : null;
 @endphp
-<div class="app-chat card overflow-hidden">
-  <div class="row g-0">
-    <!-- Ticket details -->
-    <div class="col app-chat-contacts app-sidebar flex-grow-0 overflow-hidden border-end" id="app-chat-contacts">
-      <div class="sidebar-header h-px-75 px-5 border-bottom d-flex align-items-center">
-        <div class="d-flex align-items-center me-6 me-lg-0">
-          <div class="flex-shrink-0 avatar me-4">
-            <img class="user-avatar rounded-circle" src="{{ asset('images/grievance/'.rawurlencode((string) $ticket->topic).'.png') }}" alt="">
-          </div>
-          <div class="flex-grow-1">
-            <h5 class="mt-4">{{ $ticket->topic }}</h5>
-          </div>
-        </div>
-        <i class="ri-close-line ri-24px cursor-pointer position-absolute top-50 end-0 translate-middle fs-4 d-lg-none d-block" data-overlay data-bs-toggle="sidebar" data-target="#app-chat-contacts"></i>
+<div class="card gc" id="gc"
+  data-poll-url="{{ route('app-chat.messages', ['ticket' => \Illuminate\Support\Facades\Crypt::encryptString((string) $ticket->id)]) }}"
+  data-server-time="{{ $serverTime }}"
+  data-today="{{ now($time_zone)->format('Y-m-d') }}"
+  data-yesterday="{{ now($time_zone)->subDay()->format('Y-m-d') }}">
+
+  <!-- Ticket details -->
+  <aside class="gc-info" id="gc-info" aria-label="Ticket details">
+    <div class="gc-info-head">
+      <span class="gc-topic-icon">
+        <img src="{{ asset('images/grievance/'.rawurlencode((string) $ticket->topic).'.png') }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('i'), {className: 'ri-feedback-line'}))">
+      </span>
+      <div class="min-w-0">
+        <h5 class="gc-info-topic">{{ $ticket->topic }}</h5>
+        <span class="gc-pill {{ $isOpen ? 'gc-pill--open' : 'gc-pill--closed' }}" id="gc-status-pill">{{ $isOpen ? 'Open' : 'Closed' }}</span>
       </div>
-      <div class="sidebar-body p-4 bg-gray-100 rounded-lg shadow-md">
-        <div>
-          <div>
-            @if ($ticket->imageUrl)
-              <img src="{{ Helper::imageUrl($ticket->imageUrl) }}" alt="Grievance picture" class="w-100 h-100 rounded-full object-cover">
-            @endif
-            <p class="text-sm text-gray-600 mt-1">Ticket No: {{ $ticket->ticket_number }}</p>
-          </div>
-          <div class="mt-4">
-            <h3 class="text-lg font-semibold text-gray-800">{{ $ticket->title }}</h3>
-            <p class="text-sm text-gray-600 mt-1" style="white-space: pre-wrap;">{{ $ticket->details }}</p>
-          </div>
-        </div>
+      <button type="button" class="gc-icon-btn gc-info-close d-lg-none" data-gc-toggle-info aria-label="Close details"><i class="ri-close-line"></i></button>
+    </div>
+
+    <div class="gc-info-body">
+      <h6 class="gc-info-title">{{ $ticket->title }}</h6>
+      <p class="gc-info-details">{{ $ticket->details }}</p>
+
+      @if ($evidence)
+        <a href="{{ $evidence }}" target="_blank" rel="noopener" class="gc-evidence" title="Open the picture">
+          <img src="{{ $evidence }}" alt="Picture sent with the grievance" loading="lazy">
+          <span><i class="ri-external-link-line"></i>Open picture</span>
+        </a>
+      @endif
+
+      <dl class="gc-facts">
+        <div><dt>Ticket no.</dt><dd>{{ $ticket->ticket_number }}</dd></div>
+        <div><dt>Raised</dt><dd>{{ $created?->format('d M Y, H:i') ?? '-' }}</dd></div>
+        <div><dt>Raised by</dt><dd>{{ $anonymous ? 'Anonymous' : ($employee?->name ?? 'Unknown employee') }}</dd></div>
+        @unless ($anonymous)
+          <div><dt>Employee ID</dt><dd>{{ $employee?->companyId ?? '-' }}</dd></div>
+        @endunless
+      </dl>
+    </div>
+  </aside>
+  <div class="gc-backdrop" data-gc-toggle-info></div>
+  <!-- /Ticket details -->
+
+  <!-- Conversation -->
+  <section class="gc-main" aria-label="Conversation">
+    <header class="gc-head">
+      <button type="button" class="gc-icon-btn d-lg-none" data-gc-toggle-info aria-label="Ticket details"><i class="ri-information-line"></i></button>
+      @if ($anonymous)
+        <span class="gc-avatar"><i class="ri-user-3-line"></i></span>
+      @else
+        <img class="gc-avatar gc-avatar--photo" src="{{ Helper::imageUrl($employee?->imageUrl, 'user.jpg') }}" alt="">
+      @endif
+      <div class="gc-head-who">
+        <h6>{{ $anonymous ? 'Anonymous' : ($employee?->name ?? 'Unknown employee') }}</h6>
+        <small>{{ $anonymous ? 'Employee' : 'Employee ID: '.($employee?->companyId ?? '-') }}</small>
+      </div>
+
+      <span class="gc-live" id="gc-live" data-state="live" title="This conversation refreshes by itself">
+        <i class="gc-live-dot"></i><span class="gc-live-text">Live</span>
+      </span>
+
+      <input type="hidden" id="ticket_id" value="{{ $ticket->id }}">
+      <input type="hidden" id="ticket_status" value="{{ $ticket->status }}">
+      @if ($isOpen && $canRespond)
+        <form method="post" action="{{ route('close-ticket') }}" id="close-ticket-form" class="m-0">
+          @csrf
+          <input type="hidden" name="ticket_id" value="{{ $ticket->id }}">
+          <button type="submit" id="close_ticket" class="btn btn-sm btn-outline-secondary gc-close-btn">
+            <i class="ri-checkbox-circle-line me-1"></i><span>Close ticket</span>
+          </button>
+        </form>
+      @endif
+    </header>
+
+    <div class="gc-body-wrap">
+    <div class="gc-body" id="gc-body">
+      <ul class="gc-list" id="gc-list">
+        @foreach ($responses as $response)
+          @include('content.apps.partials.chat-message')
+        @endforeach
+      </ul>
+      <div class="gc-empty {{ $responses->isEmpty() ? '' : 'd-none' }}" id="gc-empty">
+        <i class="ri-chat-smile-3-line"></i>
+        <strong>No messages yet</strong>
+        <span>{{ $canRespond ? 'Write the first reply below. The employee is notified on their phone.' : 'Replies will show up here.' }}</span>
       </div>
     </div>
-    <!-- /Ticket details -->
-
-    <!-- Chat History -->
-    <div class="col app-chat-history">
-      <div class="chat-history-wrapper">
-        <div class="chat-history-header border-bottom">
-          <div class="d-flex justify-content-between align-items-center">
-            <div class="d-flex overflow-hidden align-items-center">
-              <i class="ri-menu-line ri-24px cursor-pointer d-lg-none d-block me-4" data-bs-toggle="sidebar" data-overlay data-target="#app-chat-contacts"></i>
-              <div class="flex-shrink-0 avatar">
-                @if ($anonymous)
-                  <span class="avatar-initial rounded-circle bg-label-secondary"><i class="ri-user-line"></i></span>
-                @else
-                  <img src="{{ Helper::imageUrl($employee?->imageUrl, 'user.jpg') }}" alt="" class="rounded-circle">
-                @endif
-              </div>
-              <div class="chat-contact-info flex-grow-1 ms-4">
-                @if ($anonymous)
-                  <h6 class="m-0 fw-normal">Anonymous</h6>
-                  <small class="user-status text-body">Employee</small>
-                @else
-                  <h6 class="m-0 fw-normal">{{ $employee?->name ?? 'Unknown employee' }}</h6>
-                  <small class="user-status text-body">Employee Id: {{ $employee?->companyId ?? '-' }}</small>
-                @endif
-              </div>
-            </div>
-            <div class="d-flex align-items-center">
-              <input type="hidden" id="ticket_id" value="{{ $ticket->id }}">
-              <input type="hidden" id="ticket_status" value="{{ $ticket->status }}">
-              @if ($isOpen && $canRespond)
-                <form method="post" action="{{ route('close-ticket') }}" id="close-ticket-form">
-                  @csrf
-                  <input type="hidden" name="ticket_id" value="{{ $ticket->id }}">
-                  <button type="submit" id="close_ticket" class="btn btn-primary d-flex">
-                    <span class="align-middle">Close Ticket</span>
-                    <i class="ri-close-line ri-16px ms-md-2 ms-0"></i>
-                  </button>
-                </form>
-              @elseif (! $isOpen)
-                <span class="badge rounded-pill bg-label-secondary">Closed</span>
-              @endif
-            </div>
-          </div>
-        </div>
-        <div class="chat-history-body">
-          <ul class="list-unstyled chat-history">
-            @foreach ($responses as $response)
-              @include('content.apps.partials.chat-message')
-            @endforeach
-          </ul>
-        </div>
-        <!-- Chat message form -->
-        @if ($canRespond)
-        <div class="chat-history-footer">
-          {{-- Shown while replying to or editing a message --}}
-          <div class="chat-compose-context d-none align-items-center mb-1 px-3 py-2 rounded">
-            <div class="flex-grow-1 overflow-hidden">
-              <small class="fw-medium d-block chat-compose-title"></small>
-              <small class="d-block text-truncate chat-compose-text"></small>
-            </div>
-            <button type="button" class="btn btn-sm btn-icon rounded-pill chat-compose-cancel" aria-label="Cancel"><i class="ri-close-line ri-18px"></i></button>
-          </div>
-          <form class="form-send-message d-flex justify-content-between align-items-center">
-            <input class="form-control message-input me-4 shadow-none" id="chat-message-input" aria-label="Message" maxlength="1000" autocomplete="off"
-              placeholder="{{ $isOpen ? 'Type your message here...' : 'This ticket is closed.' }}" @disabled(! $isOpen)>
-            @if ($isOpen)
-              <div class="message-actions d-flex align-items-center">
-                <button type="button" class="btn btn-sm btn-text-secondary btn-icon rounded-pill speech-to-text me-2 text-heading" aria-label="Dictate"><i class="ri-mic-line ri-20px"></i></button>
-                <button type="submit" class="btn btn-primary d-flex send-msg-btn">
-                  <span class="align-middle">Send</span>
-                  <i class="ri-send-plane-line ri-16px ms-md-2 ms-0"></i>
-                </button>
-              </div>
-            @endif
-          </form>
-        </div>
-        @endif
-      </div>
+      <button type="button" class="gc-jump d-none" id="gc-jump"><i class="ri-arrow-down-line"></i><span>New messages</span></button>
     </div>
-    <!-- /Chat History -->
 
-    <div class="app-overlay"></div>
-  </div>
+    <div class="gc-closed-note {{ $isOpen ? 'd-none' : '' }}" id="gc-closed-note">
+      <i class="ri-lock-line"></i> This ticket is closed. The conversation can no longer be changed.
+    </div>
+
+    @if ($canRespond)
+      <footer class="gc-composer {{ $isOpen ? '' : 'd-none' }}" id="gc-composer">
+        {{-- Shown while replying to or editing a message --}}
+        <div class="gc-context d-none">
+          <i class="gc-context-icon ri-reply-line"></i>
+          <div class="min-w-0">
+            <strong class="gc-context-title"></strong>
+            <span class="gc-context-text"></span>
+          </div>
+          <button type="button" class="gc-icon-btn gc-context-cancel" aria-label="Cancel"><i class="ri-close-line"></i></button>
+        </div>
+        <form class="gc-form form-send-message">
+          <div class="gc-input-wrap">
+            <textarea class="gc-input" id="chat-message-input" rows="1" maxlength="1000" aria-label="Message" autocomplete="off"
+              placeholder="Write a reply…" @disabled(! $isOpen)></textarea>
+            <span class="gc-count d-none" id="gc-count"></span>
+          </div>
+          <button type="submit" class="gc-send send-msg-btn" aria-label="Send"><i class="ri-send-plane-2-fill"></i></button>
+        </form>
+        <p class="gc-hint"><kbd>Enter</kbd> to send &middot; <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</p>
+      </footer>
+    @endif
+  </section>
+  <!-- /Conversation -->
 </div>
 @endsection
