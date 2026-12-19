@@ -15,7 +15,10 @@ export default function HappySurveys() {
   const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<SharedContentParamList>>();
-  const feed = useFeed<Happiness>({ fetchPage: contentApi.fetchHappiness });
+  const feed = useFeed<Happiness>({
+    fetchPage: contentApi.fetchHappiness,
+    pushScreens: ['happySurvey'],
+  });
 
   return (
     <SurveyList

@@ -86,7 +86,7 @@ android {
         applicationId "com.respect.workerapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 32
+        versionCode 34
         versionName "2.0"
     }
     // Release signing credentials come from android/keystore.properties (git-ignored).

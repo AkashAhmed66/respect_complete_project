@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 import { meApi } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { openFromPush } from '../navigation/navigationRef';
@@ -7,11 +8,11 @@ import {
   requestPushPermission,
   startPushListeners,
 } from './push';
-import { subscribePush } from './pushEvents';
+import { emitPush, subscribePush } from './pushEvents';
 
 /**
- * Owns the app's single Firebase subscription while a user is signed in, and turns
- * "notification opened" events into navigation.
+ * Owns the app's single Firebase subscription while a user is signed in, turns "notification opened" events
+ * into navigation, and announces when the app returns to the foreground.
  */
 export function PushProvider({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
@@ -31,10 +32,20 @@ export function PushProvider({ children }: { children: React.ReactNode }) {
         openFromPush(event.screen, event.item);
       }
     });
+    // A notification that arrived while the app was in the background never reaches `onMessage`, so whatever
+    // is on screen would stay stale: coming back to the foreground refreshes it like a push would.
+    let previous: AppStateStatus = AppState.currentState;
+    const appState = AppState.addEventListener('change', next => {
+      if (next === 'active' && previous !== 'active') {
+        emitPush({ reason: 'resume' });
+      }
+      previous = next;
+    });
     return () => {
       stopFirebase();
       stopTokenRefresh();
       stopNavigation();
+      appState.remove();
     };
   }, [status]);
 

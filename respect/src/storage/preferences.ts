@@ -59,14 +59,3 @@ export async function removeSavedAccount(id: number): Promise<void> {
     JSON.stringify(existing.filter(a => a.id !== id)),
   );
 }
-
-const ONBOARDING_SEEN_KEY = 'prefs.onboardingSeen';
-
-/** Whether this device has already shown the first-run intro (kept across sign-out/sign-in). */
-export async function getOnboardingSeen(): Promise<boolean> {
-  return (await AsyncStorage.getItem(ONBOARDING_SEEN_KEY)) === '1';
-}
-
-export async function setOnboardingSeen(): Promise<void> {
-  await AsyncStorage.setItem(ONBOARDING_SEEN_KEY, '1');
-}

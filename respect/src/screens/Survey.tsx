@@ -1,17 +1,10 @@
-import React, { useCallback } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
-import { useNotificationCounts } from '../context/NotificationCountsContext';
+import React from 'react';
+import { useClearBadgeWhileFocused } from '../hooks/useClearBadgeWhileFocused';
 import Surveys from '../components/Surveys';
 
-/** The "Quiz & Learn" list tab; opening it clears the quiz badge. */
+/** The "Quiz & Learn" list; opening it (or new quizzes arriving while it is open) clears the quiz badge. */
 export default function Survey() {
-  const { flush } = useNotificationCounts();
-
-  useFocusEffect(
-    useCallback(() => {
-      flush('quiz');
-    }, [flush]),
-  );
+  useClearBadgeWhileFocused('quiz');
 
   return <Surveys />;
 }

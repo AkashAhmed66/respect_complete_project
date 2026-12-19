@@ -1,17 +1,10 @@
-import React, { useCallback } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import React from 'react';
 import Trainings from '../components/Trainings';
 import { ScreenBackground } from '../components/ui';
-import { useNotificationCounts } from '../context/NotificationCountsContext';
+import { useClearBadgeWhileFocused } from '../hooks/useClearBadgeWhileFocused';
 
 const Training = () => {
-  const { flush } = useNotificationCounts();
-
-  useFocusEffect(
-    useCallback(() => {
-      flush('training');
-    }, [flush]),
-  );
+  useClearBadgeWhileFocused('training');
 
   return (
     <ScreenBackground>

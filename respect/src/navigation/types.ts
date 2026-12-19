@@ -80,12 +80,6 @@ export type AuthStackParamList = {
   changeLanguage: undefined;
 };
 
-/** The one-time intro shown after the first sign-in. */
-export type OnboardingStackParamList = {
-  onboarding: undefined;
-  changeLanguage: undefined;
-};
-
 /** The root navigator shows either the auth stack or the main tabs. */
 export type RootParamList = AuthStackParamList & TabParamList;
 

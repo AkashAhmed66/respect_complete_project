@@ -18,20 +18,46 @@ import {
   FeedSkeleton,
   ScreenBackground,
 } from '../components/ui';
-import { useNotificationCounts } from '../context/NotificationCountsContext';
+import { useClearBadgeWhileFocused } from '../hooks/useClearBadgeWhileFocused';
 import { useFeed } from '../hooks/useFeed';
+import { pushedItemId, type PushEvent } from '../services/pushEvents';
 import type { TicketStackParamList } from '../navigation/types';
 import type { Ticket } from '../types/models';
 import { colors, shadow, spacing, touch } from '../theme';
 
 type Navigation = NativeStackNavigationProp<TicketStackParamList, 'ticket'>;
 
+/** Only pushes about a grievance conversation concern this list. */
+const PUSH_SCREENS = ['ViewTicketScreen'] as const;
+
+/**
+ * Has the list caught up with the push? The pushed ticket must be there, and for "closed" it must show as closed
+ * (the push can arrive before the API serves the new status).
+ */
+function ticketIsUpToDate(tickets: Ticket[], event: PushEvent): boolean {
+  const id = pushedItemId(event);
+  if (id === undefined) {
+    return true;
+  }
+  const ticket = tickets.find(item => String(item.id) === id);
+  if (!ticket) {
+    return false;
+  }
+  return event.event === 'closed' ? ticket.status === 'closed' : true;
+}
+
 export default function Tickets() {
   const { t } = useTranslation();
   const navigation = useNavigation<Navigation>();
-  const { flush } = useNotificationCounts();
-  // Cursor-paginated by the server (newest first); live refresh on push is built into useFeed.
-  const feed = useFeed<Ticket>({ fetchPage: ticketsApi.fetchTickets });
+  // The tab bar clears the badge when the tab opens; this also clears it when a reply arrives while the list is open.
+  useClearBadgeWhileFocused('ticket', { skipFirstOpen: true });
+  // Cursor-paginated by the server (newest first). A push about a conversation (a reply, the ticket closing)
+  // refreshes it, again and again until the list shows the change; so does coming back to the app.
+  const feed = useFeed<Ticket>({
+    fetchPage: ticketsApi.fetchTickets,
+    pushScreens: PUSH_SCREENS,
+    isSynced: ticketIsUpToDate,
+  });
   const {
     status,
     items,
@@ -52,8 +78,7 @@ export default function Tickets() {
       } else {
         reload();
       }
-      flush('ticket');
-    }, [reload, flush]),
+    }, [reload]),
   );
 
   const openTicket = useCallback(

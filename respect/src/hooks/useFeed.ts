@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePushRefresh } from './usePushRefresh';
+import { pushedItemId, type PushEvent } from '../services/pushEvents';
+import { retryUntil } from '../utils/retryUntil';
 import type { FeedBase, ID, Page } from '../types/models';
 
 export type FeedStatus = 'loading' | 'ready' | 'error';
@@ -8,6 +10,22 @@ export type FeedStatus = 'loading' | 'ready' | 'error';
 interface Options<T extends FeedBase> {
   /** Load one page; `null` asks for the first page, otherwise the previous page's `nextCursor`. */
   fetchPage: (cursor: string | null) => Promise<Page<T>>;
+  /**
+   * The push `screen` names this list shows (for example `ViewNoticeScreen`). A push for any other screen is
+   * ignored here, so a notice does not reload the tips list. Omit to react to every push.
+   */
+  pushScreens?: readonly string[];
+  /**
+   * Has the list caught up with what the push announced? Until it returns true the list is fetched again (a few
+   * times, see `retryUntil`). The default: the pushed item's id is in the first page.
+   */
+  isSynced?: (items: T[], event: PushEvent) => boolean;
+}
+
+/** The default: the item the push is about is in the list (a push without an item only needs one reload). */
+function containsPushedItem(items: FeedBase[], event: PushEvent): boolean {
+  const expected = pushedItemId(event);
+  return expected === undefined || items.some(i => String(i.id) === expected);
 }
 
 type LoadMode = 'initial' | 'refresh' | 'more' | 'silent';
@@ -15,10 +33,15 @@ type LoadMode = 'initial' | 'refresh' | 'more' | 'silent';
 /**
  * Cursor-paginated list of server-filtered content for the signed-in user. The server decides
  * what is visible, the order (newest first) and the `seen` flag; this hook only fetches pages,
- * appends the next page on `loadMore`, and supports pull-to-refresh, retry and live refresh on
- * push notifications.
+ * appends the next page on `loadMore`, and supports pull-to-refresh, retry and live refresh: when a
+ * push says something new was published (or the app comes back to the foreground) the first page is
+ * fetched again, and again if the new item has not shown up yet.
  */
-export function useFeed<T extends FeedBase>({ fetchPage }: Options<T>) {
+export function useFeed<T extends FeedBase>({
+  fetchPage,
+  pushScreens,
+  isSynced,
+}: Options<T>) {
   const { user } = useAuth();
   const [items, setItems] = useState<T[]>([]);
   const [status, setStatus] = useState<FeedStatus>('loading');
@@ -32,6 +55,19 @@ export function useFeed<T extends FeedBase>({ fetchPage }: Options<T>) {
   // Keep the latest callback without retriggering effects.
   const fetchRef = useRef(fetchPage);
   fetchRef.current = fetchPage;
+  const syncedRef = useRef(isSynced);
+  syncedRef.current = isSynced;
+  const screensRef = useRef(pushScreens);
+  screensRef.current = pushScreens;
+  const mounted = useRef(true);
+  const syncRun = useRef(0);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const load = useCallback(
     async (mode: LoadMode) => {
@@ -80,8 +116,48 @@ export function useFeed<T extends FeedBase>({ fetchPage }: Options<T>) {
     load('initial');
   }, [load, user?.id]);
 
-  usePushRefresh(() => {
-    load('silent');
+  /**
+   * A push (or a return to the app) says the server has news: fetch the first page until it holds it. A newer
+   * push, a manual refresh or leaving the screen takes over from a run that is still waiting to try again.
+   */
+  const syncWithServer = useCallback(
+    async (event: PushEvent) => {
+      if (!signedIn) {
+        return;
+      }
+      const run = ++syncRun.current;
+      await retryUntil(
+        async () => {
+          const id = ++requestId.current;
+          const page = await fetchRef.current(null);
+          if (!mounted.current) {
+            return true;
+          }
+          if (id !== requestId.current) {
+            return false; // another load finished in between: look again
+          }
+          setItems(() => [...new Map(page.items.map(i => [i.id, i])).values()]);
+          cursorRef.current = page.nextCursor;
+          setNextCursor(page.nextCursor);
+          setStatus('ready');
+          return (syncedRef.current ?? containsPushedItem)(page.items, event);
+        },
+        { cancelled: () => run !== syncRun.current || !mounted.current },
+      );
+    },
+    [signedIn],
+  );
+
+  usePushRefresh(event => {
+    const screens = screensRef.current;
+    const other =
+      event.reason !== 'resume' &&
+      screens !== undefined &&
+      event.screen !== undefined &&
+      !screens.includes(event.screen);
+    if (!other) {
+      syncWithServer(event);
+    }
   });
 
   const hasMore = nextCursor !== null;

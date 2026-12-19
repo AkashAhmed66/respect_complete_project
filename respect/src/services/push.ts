@@ -63,6 +63,7 @@ function toEvent(
     reason,
     screen: typeof data.screen === 'string' ? data.screen : undefined,
     item: parseItem(data.item),
+    event: typeof data.event === 'string' ? data.event : undefined,
   } as const;
 }
 

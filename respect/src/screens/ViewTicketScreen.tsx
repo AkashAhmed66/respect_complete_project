@@ -19,6 +19,7 @@ import {
   type ChatItem,
 } from '../components/ticket/ticketLogic';
 import { useTicketChat } from '../components/ticket/useTicketChat';
+import { useClearBadgeWhileFocused } from '../hooks/useClearBadgeWhileFocused';
 import { usePushRefresh } from '../hooks/usePushRefresh';
 import type { TicketStackParamList } from '../navigation/types';
 import type { TicketMessage } from '../types/models';
@@ -36,17 +37,19 @@ export default function ViewTicketScreen({ route }: Props) {
     sending,
     closed,
     reload,
-    poll,
+    syncFromPush,
     send,
   } = useTicketChat(route.params);
   const [reply, setReply] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
   const listRef = useRef<FlatList<ChatItem>>(null);
 
-  // A push means something new arrived: append only the messages after the last one we have.
-  usePushRefresh(() => {
-    poll();
+  // The factory's reply, edit, deletion or closing arrives as a push: keep asking until the chat shows it.
+  usePushRefresh(event => {
+    syncFromPush(event);
   });
+  // Replies that arrive while the chat is open are read: they must not leave a grievance badge behind.
+  useClearBadgeWhileFocused('ticket');
 
   const byId = useMemo(
     () => new Map<string, TicketMessage>(messages.map(m => [String(m.id), m])),

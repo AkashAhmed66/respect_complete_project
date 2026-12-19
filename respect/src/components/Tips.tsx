@@ -16,7 +16,10 @@ const Tips = () => {
   const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<SharedContentParamList>>();
-  const feed = useFeed<Tip>({ fetchPage: contentApi.fetchTips });
+  const feed = useFeed<Tip>({
+    fetchPage: contentApi.fetchTips,
+    pushScreens: ['ViewTipScreen'],
+  });
   const { markSeen } = feed;
 
   const open = useCallback(

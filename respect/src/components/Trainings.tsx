@@ -15,7 +15,10 @@ const Trainings = () => {
   const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<SharedContentParamList>>();
-  const feed = useFeed<Training>({ fetchPage: contentApi.fetchTrainings });
+  const feed = useFeed<Training>({
+    fetchPage: contentApi.fetchTrainings,
+    pushScreens: ['ViewTrainingScreen'],
+  });
   const { markSeen } = feed;
 
   const open = useCallback(
