@@ -277,6 +277,38 @@ class PushNotificationTest extends TestCase
         $this->assertSame(0, DB::table('push_deliveries')->count()); // chat replies are not logged as deliveries
     }
 
+    public function test_chat_pushes_say_what_happened_and_only_replies_and_closing_show_a_notification(): void
+    {
+        $this->worker('tok-mine', 'Production');
+        $userId = DB::table('users')->where('remember_token', 'tok-mine')->value('id');
+        $ticket = (object) ['id' => 9, 'user_id' => $userId, 'ticket_number' => 'RES-9', 'topic' => 'Safety', 'title' => 'Exit blocked', 'details' => 'x', 'status' => 'open', 'anonymus' => 1, 'imageUrl' => 'ticket.jpg', 'created_at' => '2026-12-17 09:00:00'];
+        $service = $this->service();
+
+        $service->pushChat('ViewTicketScreen', $ticket);
+        $service->pushChat('ViewTicketScreen', $ticket, FirebaseService::CHAT_CLOSED);
+        $service->pushChat('ViewTicketScreen', $ticket, FirebaseService::CHAT_EDITED);
+        $service->pushChat('ViewTicketScreen', $ticket, FirebaseService::CHAT_DELETED);
+
+        $reply = $this->payload(0);
+        $this->assertSame('reply', $reply['data']['event']);
+        $this->assertSame('You got a reply from admin for your ticket', $reply['notification']['body']);
+
+        $closed = $this->payload(1);
+        $this->assertSame('closed', $closed['data']['event']);
+        $this->assertSame('Your grievance has been closed', $closed['notification']['body']);
+
+        foreach ([2 => 'edited', 3 => 'deleted'] as $call => $event) {
+            $silent = $this->payload($call);
+            $this->assertSame($event, $silent['data']['event']);
+            $this->assertSame('ViewTicketScreen', $silent['data']['screen']);
+            $this->assertSame(9, json_decode($silent['data']['item'], true)['id']);
+            // Nothing in the tray, but a running app gets it at once.
+            $this->assertArrayNotHasKey('notification', $silent);
+            $this->assertSame('high', $silent['android']['priority']);
+            $this->assertSame(1, $silent['apns']['payload']['aps']['content-available']);
+        }
+    }
+
     public function test_without_firebase_credentials_nothing_is_attempted_and_nothing_breaks(): void
     {
         config(['services.firebase.credentials' => null]);

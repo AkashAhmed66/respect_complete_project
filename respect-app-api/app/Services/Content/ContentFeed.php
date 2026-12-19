@@ -105,7 +105,28 @@ class ContentFeed
         $audience = $user->factory_id.'|'.($user->departmentName() ?? '');
         $query = ($filters['include_ended'] ? 'e' : '-').'|'.$filters['category_id'].'|'.$filters['per_page'].'|'.$filters['cursor'];
 
-        return 'content:'.$type->value.':'.$user->factory_id.':'.sha1($audience).':'.sha1($query);
+        return 'content:'.$type->value.':'.$user->factory_id.':'.sha1($audience).':'.sha1($query).':'.$this->fingerprint($type, $user);
+    }
+
+    /**
+     * What the dashboard last did to this kind of content for the caller's factory (and platform-wide content):
+     * how many rows there are, the newest id, the latest change and the sum of the change times (so any edit moves it). The dashboard writes straight to the database
+     * and cannot clear this cache, so it is part of the cache key: a published, edited or deleted item gives a new
+     * key and the very next request shows it, instead of the old page lingering until the time-based expiry.
+     * One aggregate over a small, indexed slice of one table: far cheaper than building the page.
+     */
+    private function fingerprint(ContentType $type, User $user): string
+    {
+        try {
+            $row = $type->model()::query()->toBase()
+                ->whereIn('factory_id', [(int) $user->factory_id, 0])
+                ->selectRaw('COUNT(*) AS total, MAX(id) AS newest, MAX(updated_at) AS changed, SUM(UNIX_TIMESTAMP(updated_at)) AS stamps')
+                ->first();
+        } catch (Throwable) {
+            return '0';
+        }
+
+        return $row ? substr(sha1($row->total.'|'.$row->newest.'|'.$row->changed.'|'.$row->stamps), 0, 12) : '0';
     }
 
     /** A cache outage (or TTL 0) must never fail the request: fall through to the database. */

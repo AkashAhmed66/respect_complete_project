@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use App\Models\TicketResponse;
 use App\Models\User;
 use App\Services\FirebaseService;
+use App\Services\Notifications\NotificationBadges;
 use App\Support\Tenancy\FactoryContext;
 use Carbon\Carbon;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -23,6 +24,7 @@ class GrievanceChatController extends Controller
     public function __construct(
         private readonly FactoryContext $context,
         private readonly FirebaseService $push,
+        private readonly NotificationBadges $badges,
     ) {}
 
     /** How many messages one poll may return (a full catch-up after a long pause is still bounded). */
@@ -100,7 +102,7 @@ class GrievanceChatController extends Controller
             ->value('id');
         $response->save();
 
-        $this->push->pushChat('ViewTicketScreen', $ticket);
+        $this->tellWorker($ticket, FirebaseService::CHAT_REPLY, raiseBadge: true);
 
         return response()->json(['success' => true, 'html' => $this->messageHtml($response, $ticket)]);
     }
@@ -117,6 +119,8 @@ class GrievanceChatController extends Controller
         $response->edited_at = now();
         $response->save();
 
+        $this->tellWorker($ticket, FirebaseService::CHAT_EDITED);
+
         return response()->json(['success' => true, 'html' => $this->messageHtml($response, $ticket)]);
     }
 
@@ -129,6 +133,8 @@ class GrievanceChatController extends Controller
         $response->is_deleted = true;
         $response->save();
 
+        $this->tellWorker($ticket, FirebaseService::CHAT_DELETED);
+
         return response()->json(['success' => true, 'html' => $this->messageHtml($response, $ticket)]);
     }
 
@@ -140,12 +146,24 @@ class GrievanceChatController extends Controller
         if ($ticket->status !== 'closed') {
             $ticket->status = 'closed';
             $ticket->save();
-            $this->push->pushChat('ViewTicketScreen', $ticket);
+            $this->tellWorker($ticket, FirebaseService::CHAT_CLOSED, raiseBadge: true);
         }
 
         return $request->expectsJson()
             ? response()->json(['success' => true])
             : redirect()->route('ticket-management');
+    }
+
+    /**
+     * The worker's app should show what changed: a push (a notification for replies and closing, silent for edits and
+     * deletions) and, for the two they should notice, one more unread grievance badge.
+     */
+    private function tellWorker(Ticket $ticket, string $event, bool $raiseBadge = false): void
+    {
+        if ($raiseBadge && $ticket->user_id) {
+            $this->badges->raiseFor('ticket_count', (int) $ticket->user_id, $ticket->factory_id ? (int) $ticket->factory_id : null);
+        }
+        $this->push->pushChat('ViewTicketScreen', $ticket, $event);
     }
 
     private function decryptId(string $encrypted): int

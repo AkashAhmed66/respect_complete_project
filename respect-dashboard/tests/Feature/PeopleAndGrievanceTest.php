@@ -150,6 +150,40 @@ class PeopleAndGrievanceTest extends TestCase
         $this->getJson($url.'?after=abc')->assertUnprocessable();
     }
 
+    public function test_every_change_to_a_conversation_tells_the_workers_app(): void
+    {
+        $events = [];
+        $this->push->shouldReceive('pushChat')->andReturnUsing(function (string $screen, object $ticket, string $event = 'reply') use (&$events) {
+            $events[] = [$screen, $ticket->user_id, $event];
+        });
+        $ticket = $this->ticket($this->factory->id);
+        $this->actingAs($this->factoryAdmin);
+        $badge = fn () => (int) DB::table('notification_counts')->where('user_id', $this->employee->id)->value('ticket_count');
+        $kinds = function () use (&$events) {
+            return array_column($events, 2);
+        };
+
+        // A reply: a notification, and one more unread grievance badge for the worker.
+        $this->postJson('/app/chat/store-chat', ['ticket_id' => $ticket, 'message' => 'We are on it'])->assertOk();
+        $this->assertSame(['reply'], $kinds());
+        $this->assertSame(['ViewTicketScreen', $this->employee->id], [$events[0][0], (int) $events[0][1]]);
+        $this->assertSame(1, $badge());
+
+        $id = DB::table('ticket_responses')->where('ticket_id', $ticket)->where('response', 'We are on it')->value('id');
+
+        // An edit and a deletion are silent pushes (no badge): they only make an open app reload the chat.
+        $this->postJson('/app/chat/update-chat', ['message_id' => $id, 'message' => 'We are on it now'])->assertOk();
+        $this->postJson('/app/chat/delete-chat', ['message_id' => $id])->assertOk();
+        $this->assertSame(['reply', 'edited', 'deleted'], $kinds());
+        $this->assertSame(1, $badge());
+
+        // Closing: a notification and a badge, once (closing again changes nothing).
+        $this->postJson('/app/chat/close-ticket', ['ticket_id' => $ticket])->assertOk();
+        $this->postJson('/app/chat/close-ticket', ['ticket_id' => $ticket])->assertOk();
+        $this->assertSame(['reply', 'edited', 'deleted', 'closed'], $kinds());
+        $this->assertSame(2, $badge());
+    }
+
     public function test_grievances_of_other_factories_are_out_of_reach(): void
     {
         $foreign = $this->ticket($this->otherFactory->id);

@@ -28,6 +28,27 @@ class NotificationBadges
         $this->adjust($counter, $factoryId, $departments, -1);
     }
 
+    /** One more unread item for a single user (for example an admin's reply to their grievance). */
+    public function raiseFor(string $counter, int $userId, ?int $factoryId): void
+    {
+        if (! in_array($counter, self::COUNTERS, true)) {
+            throw new InvalidArgumentException("Unknown badge counter [{$counter}].");
+        }
+
+        $now = now()->format('Y-m-d H:i:s');
+        // `$counter` is whitelisted above, so it is safe in raw SQL.
+        DB::table('notification_counts')->upsert([[
+            'user_id' => $userId,
+            'factory_id' => $factoryId ?? 0,
+            $counter => 1,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]], ['user_id'], [
+            $counter => DB::raw("IFNULL({$counter}, 0) + 1"),
+            'updated_at' => DB::raw('VALUES(updated_at)'),
+        ]);
+    }
+
     private function adjust(string $counter, ?int $factoryId, ?string $departments, int $step): void
     {
         if (! in_array($counter, self::COUNTERS, true)) {

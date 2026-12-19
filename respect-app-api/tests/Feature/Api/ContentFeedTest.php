@@ -211,6 +211,34 @@ class ContentFeedTest extends ContentTestCase
         $this->assertFalse($this->getJson('/api/v1/notices', $this->bearer($b))->json('data.0.seen'));
     }
 
+    public function test_content_published_edited_or_deleted_in_the_dashboard_shows_on_the_next_request_despite_the_cache(): void
+    {
+        config(['respect.cache.content_ttl' => 600]);
+        Cache::flush();
+        $user = $this->makeUser();
+        $first = $this->makeContent('notices', ['title' => 'first']);
+
+        $this->getJson('/api/v1/notices', $this->bearer($user))->assertJsonCount(1, 'data');
+
+        // Published: the pushed notice is there at once, not after the cache expires.
+        $second = $this->makeContent('notices', ['title' => 'second']);
+        $this->getJson('/api/v1/notices', $this->bearer($user))->assertJsonCount(2, 'data');
+
+        // Edited (the dashboard saves through Eloquent, which moves updated_at).
+        DB::table('notices')->where('id', $second)->update(['title' => 'second, edited', 'updated_at' => now()->addMinute()]);
+        $titles = collect($this->getJson('/api/v1/notices', $this->bearer($user))->json('data'))->pluck('title')->all();
+        $this->assertContains('second, edited', $titles);
+
+        // Deleted.
+        DB::table('notices')->where('id', $first)->delete();
+        $this->getJson('/api/v1/notices', $this->bearer($user))->assertJsonCount(1, 'data');
+
+        // Another factory's content does not invalidate this audience's page (and is not shown).
+        $other = $this->makeFactory();
+        $this->makeContent('notices', ['title' => 'elsewhere', 'factory_id' => $other->id]);
+        $this->getJson('/api/v1/notices', $this->bearer($user))->assertJsonCount(1, 'data');
+    }
+
     public function test_a_failing_cache_does_not_fail_the_request(): void
     {
         config(['respect.cache.content_ttl' => 60]);
