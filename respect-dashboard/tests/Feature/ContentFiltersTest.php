@@ -2,22 +2,22 @@
 
 namespace Tests\Feature;
 
-use App\Exports\ContentExport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
+use Tests\Support\BackgroundTaskHelpers;
 use Tests\Support\DashboardFixtures;
 use Tests\TestCase;
 
 /** The filter bars of the five content pages and their Excel downloads. */
 class ContentFiltersTest extends TestCase
 {
-    use DashboardFixtures, RefreshDatabase;
+    use BackgroundTaskHelpers, DashboardFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->setUpFixtures();
+        $this->useTaskDisk();
     }
 
     private function notice(string $title, string $author, string $departments, string $date, ?int $factory = null): int
@@ -115,39 +115,28 @@ class ContentFiltersTest extends TestCase
     public function test_the_download_follows_the_filters_and_the_search(): void
     {
         $this->seedNotices();
-        Excel::fake();
 
-        $this->actingAs($this->factoryAdmin)->get('/notice-export?author=HR&department=Production&search=Fire')->assertOk();
+        $this->actingAs($this->factoryAdmin);
+        $rows = $this->download('/notice-export?author=HR&department=Production&search=Fire')->toArray();
 
-        Excel::assertDownloaded('notices-'.now()->format('Y-m-d').'.xlsx', function (ContentExport $export) {
-            $this->assertSame(['Fire drill'], $export->collection()->pluck('title')->all());
-            $this->assertSame(['Sl', 'Title', 'Description', 'Author', 'Departments', 'Published'], $export->headings());
-            $this->assertSame([1, 'Fire drill', 'Body', 'HR Team', 'Production, Finishing', '2026-12-01 09:00'], $export->map($export->collection()->first()));
-
-            return true;
-        });
+        $this->assertSame(['Sl', 'Title', 'Description', 'Author', 'Departments', 'Published'], $rows[1]);
+        $this->assertCount(1, array_slice($rows, 2));
+        $this->assertSame(['1', 'Fire drill', 'Body', 'HR Team', 'Production, Finishing', '2026-12-01 09:00'], array_map('strval', $rows[2]));
     }
 
     public function test_the_download_never_includes_another_factorys_content_but_the_platform_view_adds_a_factory_column(): void
     {
         $this->seedNotices();
-        Excel::fake();
 
-        $this->actingAs($this->factoryAdmin)->get('/notice-export')->assertOk();
-        Excel::assertDownloaded('notices-'.now()->format('Y-m-d').'.xlsx', function (ContentExport $export) {
-            $this->assertNotContains('Other factory', $export->collection()->pluck('title')->all());
-            $this->assertNotContains('Factory', $export->headings());
+        $this->actingAs($this->factoryAdmin);
+        $rows = $this->download('/notice-export')->toArray();
+        $this->assertNotContains('Other factory', array_column($rows, 1));
+        $this->assertNotContains('Factory', $rows[1]);
 
-            return true;
-        });
-
-        $this->actingAs($this->superAdmin)->get('/notice-export')->assertOk();
-        Excel::assertDownloaded('notices-'.now()->format('Y-m-d').'.xlsx', function (ContentExport $export) {
-            $this->assertContains('Other factory', $export->collection()->pluck('title')->all());
-            $this->assertSame('Factory', $export->headings()[1]);
-
-            return true;
-        });
+        $this->actingAs($this->superAdmin);
+        $rows = $this->download('/notice-export')->toArray();
+        $this->assertContains('Other factory', array_column($rows, 2));
+        $this->assertSame('Factory', $rows[1][1]);
     }
 
     public function test_viewers_without_the_view_permission_cannot_download(): void

@@ -2,23 +2,25 @@
 
 namespace Tests\Feature;
 
+use App\Models\BackgroundTask;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Tests\Support\BackgroundTaskHelpers;
 use Tests\Support\DashboardFixtures;
 use Tests\TestCase;
 
 /** Employee import (validation, departments, default password), the list filters and the download. */
 class EmployeeImportExportTest extends TestCase
 {
-    use DashboardFixtures, RefreshDatabase;
+    use BackgroundTaskHelpers, DashboardFixtures, RefreshDatabase;
 
     private const HEADINGS = ['name', 'email', 'gender', 'phone', 'designation', 'company_id', 'department'];
 
@@ -26,6 +28,7 @@ class EmployeeImportExportTest extends TestCase
     {
         parent::setUp();
         $this->setUpFixtures();
+        $this->useTaskDisk();
         $this->insertRow('departments', ['name' => 'Production', 'factoryId' => $this->factory->id, 'created_at' => now(), 'updated_at' => now()]);
         $this->insertRow('departments', ['name' => 'Finishing', 'factoryId' => $this->otherFactory->id, 'created_at' => now(), 'updated_at' => now()]);
     }
@@ -52,9 +55,10 @@ class EmployeeImportExportTest extends TestCase
         return new UploadedFile($path, 'employees.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
     }
 
-    private function import(UploadedFile $file)
+    /** Uploads the file: the request answers 202 at once, and the (sync) worker has already read it. */
+    private function import(UploadedFile $file): BackgroundTask
     {
-        return $this->actingAs($this->factoryAdmin)->post('/export-employees', ['excel' => $file]);
+        return $this->startedTask($this->actingAs($this->factoryAdmin)->postJson('/export-employees', ['excel' => $file]));
     }
 
     private function departments(): array
@@ -64,51 +68,62 @@ class EmployeeImportExportTest extends TestCase
 
     public function test_a_valid_file_imports_everyone_with_the_default_password_and_their_departments(): void
     {
-        $this->import($this->sheet([
+        $task = $this->import($this->sheet([
             ['Asha Akter', 'ASHA@Example.com ', 'Female', 1711111111, 'Operator', 'C-1', 'production'],
             ['Rafi Islam', 'rafi@example.com', 'male', '+8801722222222', 'Helper', 'C-2', 'Finishing'],
             ['Nila Das', 'nila@example.com', null, '017 3333-3333', null, null, ' finishing '],
             [null, null, null, null, null, null, null],
-        ]))->assertRedirect()->assertSessionHas('success', fn ($message) => str_contains($message, '3 employees imported')
-            && str_contains($message, '123456') && str_contains($message, 'Finishing'));
+        ]));
+
+        $this->assertSame(BackgroundTask::COMPLETED, $task->status);
+        $this->assertSame(100, $task->progress);
+        $message = $task->result['message'];
+        $this->assertStringContainsString('3 employees imported', $message);
+        $this->assertStringContainsString('123456', $message);
+        $this->assertStringContainsString('Finishing', $message);
 
         $asha = User::query()->where('email', 'asha@example.com')->firstOrFail();
         $this->assertTrue(Hash::check('123456', $asha->password));
         $this->assertSame(['Production', 'female', '1711111111', 'C-1', Role::EMPLOYEE, $this->factory->id],
             [$asha->department, $asha->gender, $asha->phone, $asha->companyId, (int) $asha->roleId, (int) $asha->factory_id]);
+        $this->assertSame($this->factory->name, $asha->factory_name);
 
         $this->assertSame('+8801722222222', User::query()->where('email', 'rafi@example.com')->value('phone'));
         $this->assertSame('01733333333', User::query()->where('email', 'nila@example.com')->value('phone'));
         // Matched ignoring case; a department only another factory has is created here, once.
         $this->assertSame(['Production', 'Finishing'], $this->departments());
         $this->assertSame(['Finishing', 'Finishing'], User::query()->whereIn('email', ['rafi@example.com', 'nila@example.com'])->pluck('department')->all());
+        // The uploaded file is not kept.
+        $this->assertSame([], Storage::disk('tasks')->allFiles('tasks'));
     }
 
     public function test_every_problem_is_reported_and_nothing_is_imported(): void
     {
         $this->makeUser(Role::EMPLOYEE, ['email' => 'taken@example.com', 'phone' => '01799999999', 'companyId' => 'C-9', 'factory_id' => $this->factory->id]);
 
-        $this->import($this->sheet([
+        $task = $this->import($this->sheet([
             ['Good Row', 'good@example.com', 'male', '01700000001', 'Operator', 'C-1', 'New Dept'],
             [null, 'not-an-email', 'unknown', 'abc', null, null, null],
             ['Copy', 'good@example.com', null, '01700000001', null, 'C-1', null],
             ['Taken', 'taken@example.com', null, '01799999999', null, 'C-9', null],
-        ]))->assertRedirect()
-            ->assertSessionHas('import_error', fn ($message) => str_contains($message, 'No rows were imported'))
-            ->assertSessionHas('import_errors', function (array $errors) {
-                $byRow = collect($errors)->keyBy('row')->map(fn ($row) => implode(' ', $row['errors']));
+        ]));
 
-                return $byRow->keys()->all() === [2, 3, 4, 5]
-                    && str_contains($byRow[3], 'The name is required.')
-                    && str_contains($byRow[3], 'not a valid email')
-                    && str_contains($byRow[3], 'Male, Female or Other')
-                    && str_contains($byRow[3], '6 to 15 digits')
-                    && str_contains($byRow[4], 'email address is duplicated within the uploaded file')
-                    && str_contains($byRow[4], 'company ID is duplicated within the uploaded file')
-                    && str_contains($byRow[5], 'email address already exists')
-                    && str_contains($byRow[5], 'phone number already exists')
-                    && str_contains($byRow[5], 'company ID is already used');
-            });
+        $this->assertSame(BackgroundTask::FAILED, $task->status);
+        $this->assertStringContainsString('No rows were imported', $task->error);
+        $this->assertSame(4, $task->result['error_total']);
+
+        $byRow = collect($task->result['errors'])->keyBy('row')->map(fn ($row) => implode(' ', $row['errors']));
+        $this->assertSame([2, 3, 4, 5], $byRow->keys()->all());
+        $this->assertStringContainsString('The name is required.', $byRow[3]);
+        $this->assertStringContainsString('not a valid email', $byRow[3]);
+        $this->assertStringContainsString('Male, Female or Other', $byRow[3]);
+        $this->assertStringContainsString('6 to 15 digits', $byRow[3]);
+        $this->assertStringContainsString('email address is duplicated within the uploaded file', $byRow[4]);
+        $this->assertStringContainsString('company ID is duplicated within the uploaded file', $byRow[4]);
+        $this->assertStringContainsString('email address already exists', $byRow[5]);
+        $this->assertStringContainsString('phone number already exists', $byRow[5]);
+        $this->assertStringContainsString('company ID is already used', $byRow[5]);
+        $this->assertStringContainsString('email: good@example.com', $task->result['errors'][0]['data']);
 
         $this->assertFalse(User::query()->where('email', 'good@example.com')->exists());
         $this->assertSame(['Production'], $this->departments());
@@ -118,16 +133,78 @@ class EmployeeImportExportTest extends TestCase
     {
         $this->makeUser(Role::EMPLOYEE, ['companyId' => 'C-1', 'factory_id' => $this->otherFactory->id]);
 
-        $this->import($this->sheet([['Asha', 'asha@example.com', null, '01711111111', null, 'C-1', null]]))
-            ->assertSessionHas('success');
+        $task = $this->import($this->sheet([['Asha', 'asha@example.com', null, '01711111111', null, 'C-1', null]]));
+
+        $this->assertSame(BackgroundTask::COMPLETED, $task->status);
     }
 
     public function test_a_file_without_rows_or_with_missing_columns_is_refused(): void
     {
-        $this->import($this->sheet([]))->assertSessionHas('import_error', fn ($m) => str_contains($m, 'no employee rows'));
-        $this->import($this->sheet([['Asha', 'asha@example.com']], ['name', 'email']))
-            ->assertSessionHas('import_error', fn ($m) => str_contains($m, 'missing column(s) phone'));
+        $empty = $this->import($this->sheet([]));
+        $this->assertSame(BackgroundTask::FAILED, $empty->status);
+        $this->assertStringContainsString('no employee rows', $empty->error);
+
+        $missing = $this->import($this->sheet([['Asha', 'asha@example.com']], ['name', 'email']));
+        $this->assertSame(BackgroundTask::FAILED, $missing->status);
+        $this->assertStringContainsString('missing column(s) phone', $missing->error);
         $this->assertSame(0, User::query()->where('email', 'asha@example.com')->count());
+    }
+
+    public function test_a_wrong_file_type_is_refused_before_anything_is_queued(): void
+    {
+        $this->actingAs($this->factoryAdmin)
+            ->postJson('/export-employees', ['excel' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')])
+            ->assertStatus(422)->assertJsonPath('message', 'Invalid file type. Please upload an Excel (.xlsx, .xls) or CSV file.');
+        $this->actingAs($this->factoryAdmin)->postJson('/export-employees', [])->assertStatus(422);
+
+        $this->assertSame(0, BackgroundTask::query()->count());
+    }
+
+    public function test_a_big_file_is_checked_and_saved_in_batches(): void
+    {
+        config(['tasks.import.batch' => 100]);
+        $rows = [];
+        for ($i = 1; $i <= 450; $i++) {
+            $rows[] = ["Worker $i", "w$i@bulk.test", $i % 2 ? 'male' : 'female', '017'.str_pad((string) $i, 8, '0', STR_PAD_LEFT), 'Operator', "ID-$i", 'Production'];
+        }
+
+        $task = $this->import($this->sheet($rows));
+
+        $this->assertSame(BackgroundTask::COMPLETED, $task->status);
+        $this->assertSame(450, $task->result['imported']);
+        $this->assertSame(450, User::query()->where('email', 'like', '%@bulk.test')->count());
+        $this->assertSame(450, $task->processed_rows);
+    }
+
+    public function test_a_file_over_the_row_limit_is_refused(): void
+    {
+        config(['tasks.import.max_rows' => 2]);
+
+        $task = $this->import($this->sheet([
+            ['A', 'a@example.com', null, '01711111111', null, null, null],
+            ['B', 'b@example.com', null, '01722222222', null, null, null],
+            ['C', 'c@example.com', null, '01733333333', null, null, null],
+        ]));
+
+        $this->assertSame(BackgroundTask::FAILED, $task->status);
+        $this->assertStringContainsString('at most 2 can be imported at once', $task->error);
+        $this->assertFalse(User::query()->where('email', 'a@example.com')->exists());
+    }
+
+    public function test_employees_listed_in_a_file_are_deleted_in_the_background(): void
+    {
+        $gone = $this->makeUser(Role::EMPLOYEE, ['email' => 'gone@example.com', 'factory_id' => $this->factory->id]);
+        $other = $this->makeUser(Role::EMPLOYEE, ['email' => 'other@example.com', 'factory_id' => $this->otherFactory->id]);
+
+        $response = $this->actingAs($this->factoryAdmin)->postJson('/delete-employees', [
+            'excel' => $this->sheet([['x', 'gone@example.com'], ['y', 'other@example.com'], ['z', 'nobody@example.com']], ['name', 'email']),
+        ]);
+        $task = $this->startedTask($response);
+
+        $this->assertSame(BackgroundTask::COMPLETED, $task->status);
+        $this->assertSame(1, $task->result['deleted']);
+        $this->assertFalse(User::query()->whereKey($gone->id)->exists());
+        $this->assertTrue(User::query()->whereKey($other->id)->exists(), 'Another factory\'s people are never deleted.');
     }
 
     public function test_people_added_on_the_forms_get_the_default_password(): void
@@ -168,10 +245,10 @@ class EmployeeImportExportTest extends TestCase
         $this->makeUser(Role::EMPLOYEE, ['name' => 'Asha Akter', 'phone' => '01711111111', 'companyId' => '00123', 'department' => 'Production', 'gender' => 'female', 'factory_id' => $this->factory->id]);
         $this->makeUser(Role::EMPLOYEE, ['name' => 'Elsewhere', 'factory_id' => $this->otherFactory->id]);
 
-        $response = $this->actingAs($this->factoryAdmin)->get('/export-users')->assertOk()
-            ->assertDownload('employees-demo-garments-ltd-'.now()->format('Y-m-d').'.xlsx');
-
-        $rows = IOFactory::load($response->getFile()->getPathname())->getActiveSheet()->toArray();
+        $this->actingAs($this->factoryAdmin);
+        $task = $this->startedTask($this->getJson('/export-users'));
+        $this->assertSame('employees-demo-garments-ltd-'.now()->format('Y-m-d').'.xlsx', $task->download_name);
+        $rows = $this->sheetOf($task)->toArray();
         $this->assertSame('Employees of Demo Garments Ltd', $rows[0][0]);
         $this->assertSame(['Sl', 'Name', 'Company Id', 'Email', 'Phone', 'Gender', 'Designation', 'Department', 'Section', 'Role', 'Factory Name'], $rows[1]);
         $asha = collect($rows)->first(fn ($row) => $row[1] === 'Asha Akter');

@@ -17,6 +17,16 @@ php artisan test                     # uses the respect_dashboard_test database
 vendor/bin/pint                      # code style (Laravel preset, pint.json)
 ```
 
+## Background work (Excel and push)
+
+Every Excel upload or download and every content push runs in a queue worker; the request answers at once (HTTP 202).
+A progress panel (bottom right, `resources/js/background-tasks.js`) polls `/background-tasks` and shows queued, processing,
+progress, failure details and the Download button. Tasks live in `background_tasks`; files expire after 24 hours
+(`php artisan tasks:prune`, scheduled hourly). Limits are in `config/tasks.php` (50,000 rows per file by default).
+
+Workers are required: `queue:work database --queue=push,default` and `queue:work files --queue=files`. Production setup with
+Supervisor: `deploy/supervisor/respect-workers.conf` and `docs/QUEUE-WORKERS.md`.
+
 ## How it fits together
 
 ### Tenancy: the current factory

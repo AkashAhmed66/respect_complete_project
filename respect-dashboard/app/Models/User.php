@@ -89,6 +89,16 @@ class User extends Authenticatable
         return $query->whereNotIn('roleId', Role::idsWithAnyPermission(Role::CROSS_FACTORY_PERMISSIONS));
     }
 
+    /**
+     * The workers: people who use the mobile app. That is every account whose role cannot sign in to the dashboard
+     * (the Employee role and any other app-only role), so a factory's admins and a brand are not workers.
+     */
+    public function scopeWorkers(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->whereNull('roleId')
+            ->orWhereNotIn('roleId', Role::idsWithAnyPermission(['dashboard.access'])));
+    }
+
     /** Accounts that see the listed factories read-only (brands). */
     public function scopeBrands(Builder $query): Builder
     {

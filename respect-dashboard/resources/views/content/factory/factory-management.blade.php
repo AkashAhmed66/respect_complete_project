@@ -116,7 +116,7 @@
         <tr>
           <th>Name</th>
           <th>Location</th>
-          <th>Number Of Workers</th>
+          <th>Workers</th>
           <th>Time Zone</th>
           <th>Ticket Access</th>
           <th>Actions</th>
@@ -142,10 +142,6 @@
         <div class="form-floating form-floating-outline mb-5">
           <input type="text" id="factory-location" class="form-control" placeholder="Uttara, Dhaka, Bangladesh" aria-label="Location" name="location" />
           <label for="factory-location">Location</label>
-        </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="number" min="0" step="1" id="factory-workerNumbers" class="form-control" placeholder="10000" aria-label="Number of workers" name="workerNumbers" />
-          <label for="factory-workerNumbers">Number Of Workers</label>
         </div>
         <div class="form-floating form-floating-outline mb-5">
           <select id="factory-zone" class="form-select" name="time_zone" aria-label="Select Time Zone">

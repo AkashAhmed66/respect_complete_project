@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\People;
 
+use App\Exports\PlatformUsersExport;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Tasks\TaskLauncher;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
@@ -20,7 +23,10 @@ class UserController extends Controller
 {
     use ManagesFactoryMembers;
 
-    public function __construct(private readonly FactoryContext $context) {}
+    public function __construct(
+        private readonly FactoryContext $context,
+        private readonly TaskLauncher $tasks,
+    ) {}
 
     /** Platform-wide user list. */
     public function page(): View
@@ -43,6 +49,23 @@ class UserController extends Controller
             ->defaultOrder('roleId', 'asc')
             ->transform(fn (User $user) => $user->only(['id', 'name', 'email', 'email_verified_at']) + ['fake_id' => $user->id])
             ->respond($request);
+    }
+
+    /** The platform user list (with its search) as an Excel file, built in the background. */
+    public function export(Request $request): JsonResponse|RedirectResponse
+    {
+        $query = User::query()->factoryMembers();
+        if (($search = trim((string) $request->input('search', ''))) !== '') {
+            $like = '%'.addcslashes($search, '%_\\').'%';
+            $query->where(fn ($q) => $q->where('name', 'LIKE', $like)->orWhere('email', 'LIKE', $like));
+        }
+        $max = (int) config('tasks.export.max_rows');
+        $ids = $query->orderBy('roleId')->orderByDesc('id')->limit($max + 1)->pluck('id')->all();
+
+        return $this->tasks->export(
+            $request, 'users.export', 'Users', 'users-'.now()->format('Y-m-d').'.xlsx',
+            PlatformUsersExport::class, ['ids' => array_slice($ids, 0, $max)], count($ids),
+        );
     }
 
     /** Edit a person from the platform user list (name, email, phone). */

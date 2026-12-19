@@ -7,17 +7,19 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Tests\Support\BackgroundTaskHelpers;
 use Tests\Support\DashboardFixtures;
 use Tests\TestCase;
 
 class PeopleAndGrievanceTest extends TestCase
 {
-    use DashboardFixtures, RefreshDatabase;
+    use BackgroundTaskHelpers, DashboardFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->setUpFixtures();
+        $this->useTaskDisk();
     }
 
     public function test_a_factory_admin_adds_an_employee_to_their_factory(): void
@@ -130,13 +132,14 @@ class PeopleAndGrievanceTest extends TestCase
             ->assertOk()
             ->assertJsonPath('recordsTotal', 1);
 
-        $this->get('/export-grievances')->assertOk()->assertDownload();
+        $this->assertSame(1, count(array_slice($this->download('/export-grievances')->toArray(), 2)));
     }
 
     public function test_the_employee_export_downloads(): void
     {
-        $this->actingAs($this->factoryAdmin)->get('/export-users')->assertOk()->assertDownload();
-        $this->actingAs($this->factoryAdmin)->get('/download-user-excel')->assertOk();
+        $this->actingAs($this->factoryAdmin);
+        $this->assertGreaterThan(2, count($this->download('/export-users')->toArray()));
+        $this->get('/download-user-excel')->assertOk();
     }
 
     public function test_the_dashboard_home_shows_the_factory_figures(): void

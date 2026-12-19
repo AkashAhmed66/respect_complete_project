@@ -10,19 +10,19 @@ use App\Models\User;
 use App\Services\FirebaseService;
 use App\Services\Media\ImageStore;
 use App\Services\Notifications\NotificationBadges;
+use App\Services\Tasks\TaskLauncher;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Maatwebsite\Excel\Facades\Excel;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Content a factory publishes to its workers (notices, tips, trainings,
@@ -54,6 +54,7 @@ abstract class ContentController extends Controller
         protected readonly ImageStore $images,
         protected readonly FirebaseService $push,
         protected readonly NotificationBadges $badges,
+        protected readonly TaskLauncher $tasks,
     ) {}
 
     /** @return class-string<Model> */
@@ -186,8 +187,11 @@ abstract class ContentController extends Controller
         return response()->json($isNew ? 'Created' : 'Updated');
     }
 
-    /** The list as an Excel file, narrowed by the same filters and search as the table. */
-    public function export(Request $request): BinaryFileResponse
+    /**
+     * The list as an Excel file, narrowed by the same filters and search as the table, built in the background. The
+     * ids of the rows the list shows are recorded now; the worker writes the file from them (contentExport()).
+     */
+    public function export(Request $request): JsonResponse|RedirectResponse
     {
         $query = $this->filtered($request);
 
@@ -200,16 +204,33 @@ abstract class ContentController extends Controller
             });
         }
 
+        $max = (int) config('tasks.export.max_rows');
+        $ids = $query->orderByDesc('id')->limit($max + 1)->pluck('id')->all();
+
+        return $this->tasks->export(
+            $request, 'content.export.'.$this->exportFileName(), $this->exportHeading(),
+            $this->exportFileName().'-'.now()->format('Y-m-d').'.xlsx',
+            ContentExport::class,
+            ['controller' => static::class, 'ids' => array_slice($ids, 0, $max), 'platform' => $this->context->isPlatform()],
+            count($ids),
+        );
+    }
+
+    /**
+     * The spreadsheet of these items, built by a queue worker (ContentExport::fromPayload). The ids were already
+     * limited to the person's factory and filters, so no request or signed-in user is needed here.
+     *
+     * @param  array<int, int>  $ids
+     */
+    public function contentExport(array $ids, bool $platform): ContentExport
+    {
         $columns = $this->exportColumns();
-        if ($this->context->isPlatform()) {
+        if ($platform) {
             $factories = Factory::query()->pluck('name', 'id');
             $columns = ['Factory' => fn (Model $item) => $factories[$item->factory_id] ?? 'All factories'] + $columns;
         }
 
-        return Excel::download(
-            new ContentExport($query, $this->exportHeading(), $columns),
-            $this->exportFileName().'-'.now()->format('Y-m-d').'.xlsx',
-        );
+        return new ContentExport(($this->model())::query(), $this->exportHeading(), $columns, $ids);
     }
 
     /** @return array<string, callable> spreadsheet heading => fn (Model): value */

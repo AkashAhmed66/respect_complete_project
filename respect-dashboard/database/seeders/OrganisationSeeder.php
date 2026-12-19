@@ -12,8 +12,8 @@ class OrganisationSeeder extends Seeder
         $now = now();
 
         DB::table('factorys')->insert([
-            ['id' => 1, 'name' => 'Demo Garments Ltd', 'location' => 'Gazipur, Dhaka', 'number_of_workers' => 500, 'suspand' => 0, 'time_zone' => 'Asia/Dhaka', 'ticketAccess' => '1', 'created_at' => $now, 'updated_at' => $now],
-            ['id' => 2, 'name' => 'Sample Textiles Ltd', 'location' => 'Chittagong', 'number_of_workers' => 300, 'suspand' => 0, 'time_zone' => 'Asia/Dhaka', 'ticketAccess' => '1', 'created_at' => $now, 'updated_at' => $now],
+            ['id' => 1, 'name' => 'Demo Garments Ltd', 'location' => 'Gazipur, Dhaka', 'suspand' => 0, 'time_zone' => 'Asia/Dhaka', 'ticketAccess' => '1', 'created_at' => $now, 'updated_at' => $now],
+            ['id' => 2, 'name' => 'Sample Textiles Ltd', 'location' => 'Chittagong', 'suspand' => 0, 'time_zone' => 'Asia/Dhaka', 'ticketAccess' => '1', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
         DB::table('departments')->insert([

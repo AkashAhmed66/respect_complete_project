@@ -4,29 +4,23 @@ namespace App\Http\Controllers\People;
 
 use App\Exports\UsersExport;
 use App\Http\Controllers\Controller;
-use App\Imports\DeleteUser;
-use App\Imports\UsersImport;
 use App\Models\Department;
 use App\Models\Factory;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Tasks\TaskLauncher;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Maatwebsite\Excel\Facades\Excel;
-use Maatwebsite\Excel\HeadingRowImport;
-use Maatwebsite\Excel\Validators\ValidationException as ExcelValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Throwable;
 
 /**
  * A factory's employees (they sign in to the mobile app, not the dashboard). New accounts get
@@ -36,7 +30,10 @@ class EmployeeController extends Controller
 {
     use ManagesFactoryMembers;
 
-    public function __construct(private readonly FactoryContext $context) {}
+    public function __construct(
+        private readonly FactoryContext $context,
+        private readonly TaskLauncher $tasks,
+    ) {}
 
     public function page(): View
     {
@@ -131,90 +128,73 @@ class EmployeeController extends Controller
             : redirect()->back()->with('success', 'Password Changed Successfully');
     }
 
-    /** Create employees of the current factory from an Excel/CSV file (all rows or none). */
-    public function import(Request $request): RedirectResponse
+    /**
+     * Create employees of the current factory from an Excel/CSV file (all rows or none). The file is only checked
+     * for being a spreadsheet here; a queue worker reads it, checks every row and saves them, and the progress panel
+     * shows how far it is (EmployeeImporter).
+     */
+    public function import(Request $request): JsonResponse|RedirectResponse
     {
-        $fileCheck = Validator::make($request->all(), [
-            'excel' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
-        ], [
-            'excel.required' => 'Please choose a file to upload.',
-            'excel.file' => 'The upload failed. Please try again.',
-            'excel.mimes' => 'Invalid file type. Please upload an Excel (.xlsx, .xls) or CSV file.',
-            'excel.max' => 'The file is too large (maximum 10 MB).',
-        ]);
-        if ($fileCheck->fails()) {
-            return redirect()->back()->with('import_error', $fileCheck->errors()->first('excel'));
+        $file = $this->uploadedSheet($request);
+        if (! $file instanceof UploadedFile) {
+            return $file;
         }
 
         $factory = $this->context->factory();
         if ($factory === null) {
-            return redirect()->back()->with('import_error', 'Choose a factory first: employees are imported into the factory you are working in.');
+            return $this->tasks->refuse($request, 'Choose a factory first: employees are imported into the factory you are working in.', 'import_error');
         }
 
-        $file = $request->file('excel');
-        $log = ['user_id' => $request->user()->id, 'file_name' => $file->getClientOriginalName()];
-
-        try {
-            $headings = $this->readingExcel(fn () => (new HeadingRowImport)->toArray($file))[0][0] ?? [];
-            $missing = array_diff(['name', 'email', 'phone'], $headings);
-            if ($missing) {
-                return redirect()->back()->with('import_error',
-                    'Invalid file format: missing column(s) '.implode(', ', $missing).'. Please use the sample file.');
-            }
-
-            Log::info('User import started.', $log);
-            $import = new UsersImport($factory);
-            DB::transaction(fn () => $this->readingExcel(fn () => Excel::import($import, $file)));
-            Log::info('User import completed successfully.', $log + ['imported' => $import->imported]);
-
-            if ($import->imported === 0) {
-                return redirect()->back()->with('import_error', 'The file has no employee rows. Add one row per employee below the headings.');
-            }
-
-            $message = $import->imported.' '.Str::plural('employee', $import->imported).' imported. Their password is '.User::DEFAULT_PASSWORD.'.';
-            if ($import->createdDepartments) {
-                $message .= ' New '.Str::plural('department', count($import->createdDepartments)).' added: '.implode(', ', $import->createdDepartments).'.';
-            }
-
-            return redirect()->back()->with('success', $message);
-        } catch (ExcelValidationException $e) {
-            $importErrors = $this->groupImportFailures($e);
-            Log::error('User import failed due to row validation errors.', $log + ['errors' => $importErrors]);
-
-            return redirect()->back()->with([
-                'import_error' => 'Import failed. No rows were imported. Please fix the following and upload again:',
-                'import_errors' => $importErrors,
-            ]);
-        } catch (Throwable $e) {
-            Log::error('User import failed.', $log + ['message' => $e->getMessage(), 'exception' => $e::class]);
-
-            return redirect()->back()->with([
-                'import_error' => 'Import failed. No rows were imported. The file could not be read or contains invalid data.',
-            ]);
-        }
+        return $this->tasks->import($request, 'employees.import', 'Import employees into '.$factory->name, $file, $factory->id);
     }
 
-    /** Delete the current factory's employees listed (by email) in an Excel/CSV file. */
-    public function deleteFromFile(Request $request): RedirectResponse
+    /** Delete the current factory's employees listed (by email) in an Excel/CSV file, in the background. */
+    public function deleteFromFile(Request $request): JsonResponse|RedirectResponse
     {
-        $request->validate(['excel' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240']]);
+        $file = $this->uploadedSheet($request);
+        if (! $file instanceof UploadedFile) {
+            return $file;
+        }
 
-        $this->readingExcel(fn () => Excel::import(new DeleteUser((int) $this->context->id()), $request->file('excel')));
+        $factory = $this->context->factory();
+        if ($factory === null) {
+            return $this->tasks->refuse($request, 'Choose a factory first: employees are deleted from the factory you are working in.', 'import_error');
+        }
 
-        return redirect()->back()->with('success', 'Users Deleted Successfully');
+        return $this->tasks->import($request, 'employees.delete', 'Delete employees of '.$factory->name, $file, $factory->id);
     }
 
-    /** Every person on the current factory's employee list, as a spreadsheet. */
-    public function export(): BinaryFileResponse|RedirectResponse
+    /** Every person on the current factory's employee list, as a spreadsheet built in the background. */
+    public function export(Request $request): JsonResponse|RedirectResponse
     {
         $factory = $this->context->factory();
         if ($factory === null) {
-            return redirect()->back()->withErrors(['export' => 'Choose a factory first: the employee list belongs to one factory.']);
+            return $this->tasks->refuse($request, 'Choose a factory first: the employee list belongs to one factory.');
         }
 
         $name = 'employees-'.(Str::slug($factory->name) ?: $factory->id).'-'.now()->format('Y-m-d').'.xlsx';
 
-        return Excel::download(new UsersExport($factory), $name);
+        return $this->tasks->export(
+            $request, 'employees.export', 'Employees of '.$factory->name, $name,
+            UsersExport::class, ['factory_id' => $factory->id], UsersExport::countFor($factory),
+        );
+    }
+
+    /** The uploaded spreadsheet, or the response that refuses it. */
+    private function uploadedSheet(Request $request): UploadedFile|JsonResponse|RedirectResponse
+    {
+        $check = Validator::make($request->all(), [
+            'excel' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:'.config('tasks.import.max_kb')],
+        ], [
+            'excel.required' => 'Please choose a file to upload.',
+            'excel.file' => 'The upload failed. Please try again.',
+            'excel.mimes' => 'Invalid file type. Please upload an Excel (.xlsx, .xls) or CSV file.',
+            'excel.max' => 'The file is too large (maximum '.round(config('tasks.import.max_kb') / 1024).' MB).',
+        ]);
+
+        return $check->fails()
+            ? $this->tasks->refuse($request, $check->errors()->first('excel'), 'import_error')
+            : $request->file('excel');
     }
 
     /**
@@ -252,51 +232,5 @@ class EmployeeController extends Controller
         abort_unless(is_file($path), 404, 'File not found');
 
         return response()->download($path);
-    }
-
-    /** @return array<int, array{row: int, data: string, errors: array<int, string>}> */
-    private function groupImportFailures(ExcelValidationException $e): array
-    {
-        $grouped = [];
-        foreach ($e->failures() as $failure) {
-            $row = $failure->row();
-            $grouped[$row] ??= [
-                'row' => $row,
-                'data' => collect($failure->values())
-                    ->map(function ($value, $key) {
-                        $value = is_array($value) ? implode(', ', $value) : $value;
-
-                        return $key.': '.(($value === null || $value === '') ? '—' : $value);
-                    })
-                    ->implode(' | '),
-                'errors' => [],
-            ];
-            array_push($grouped[$row]['errors'], ...$failure->errors());
-        }
-        ksort($grouped);
-
-        return array_values($grouped);
-    }
-
-    /**
-     * PhpSpreadsheet calls file_exists() on paths inside the zip; under
-     * open_basedir (production) that warns, and Laravel would turn the warning
-     * into an exception although the read is correct. Ignore just that warning.
-     */
-    private function readingExcel(callable $read): mixed
-    {
-        $previous = set_error_handler(function ($level, $message, ...$rest) use (&$previous) {
-            if (str_contains($message, 'open_basedir restriction in effect')) {
-                return true;
-            }
-
-            return $previous ? $previous($level, $message, ...$rest) : false;
-        });
-
-        try {
-            return $read();
-        } finally {
-            restore_error_handler();
-        }
     }
 }

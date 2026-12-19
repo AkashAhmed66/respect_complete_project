@@ -193,7 +193,7 @@
           <i class="ri-refresh-line me-1"></i>Clear filters
         </button>
         @can('employees.export')
-        <a href="{{ route('export-users') }}" class="btn btn-success btn-sm" id="download-all-employees" title="Download every employee of this factory as an Excel file">
+        <a href="{{ route('export-users') }}" data-bg-task class="btn btn-success btn-sm" id="download-all-employees" title="Download every employee of this factory as an Excel file">
           <i class="ri-file-excel-2-line me-1"></i>Download All Employees
         </a>
         @endcan
@@ -291,7 +291,7 @@
       <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body mx-0 flex-grow-0 h-100">
-      <form class="pt-0" id="importEmployeesForm" action="{{ route('export-employees') }}" method="post" enctype="multipart/form-data">
+      <form class="pt-0" id="importEmployeesForm" data-bg-upload="Import employees" action="{{ route('export-employees') }}" method="post" enctype="multipart/form-data">
         @csrf
         <div class="form-floating form-floating-outline mb-5">
           <input required type="file" class="form-control" id="import-employees-file" name="excel" accept=".xlsx,.xls,.csv"/>
@@ -342,7 +342,7 @@
   </div>
   <div class="offcanvas-body mx-0 flex-grow-0 h-100">
     <p class="small text-muted">The accounts of the employees listed (by email) in the file are deleted.</p>
-    <form class="pt-0" id="deactivateEmployeesForm" action="{{ route('delete-employees') }}" method="post" enctype="multipart/form-data">
+    <form class="pt-0" id="deactivateEmployeesForm" data-bg-upload="Delete employees" action="{{ route('delete-employees') }}" method="post" enctype="multipart/form-data">
       @csrf
       <div class="form-floating form-floating-outline mb-5">
         <input required type="file" class="form-control" id="deactivate-employees-file" name="excel" accept=".xlsx,.xls,.csv"/>

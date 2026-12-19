@@ -43,6 +43,18 @@ return [
             'after_commit' => false,
         ],
 
+        // The same `jobs` table as "database", for work that runs for minutes (Excel files). A worker treats a job as
+        // lost after retry_after seconds and hands it to another worker, so this must be longer than the job's timeout
+        // (config/tasks.php); push notifications stay on the short "database" connection so a lost one is retried soon.
+        'files' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION', null),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => env('TASKS_QUEUE', 'files'),
+            'retry_after' => env('FILES_QUEUE_RETRY_AFTER', 3600),
+            'after_commit' => false,
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),

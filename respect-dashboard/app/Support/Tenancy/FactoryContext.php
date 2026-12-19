@@ -124,14 +124,14 @@ class FactoryContext
     {
         $user = $this->user();
         if ($this->canAccessAll($user)) {
-            return Factory::query()->orderBy('name')->get();
+            return Factory::query()->withWorkerCount()->orderBy('name')->get();
         }
 
         if ($user?->can('factories.access-assigned')) {
-            return Factory::query()->whereIn('id', $user->assignedFactoryIds())->orderBy('name')->get();
+            return Factory::query()->withWorkerCount()->whereIn('id', $user->assignedFactoryIds())->orderBy('name')->get();
         }
 
-        return Factory::query()->whereKey($user?->factory_id)->get();
+        return Factory::query()->withWorkerCount()->whereKey($user?->factory_id)->get();
     }
 
     public function isChoosing(): bool

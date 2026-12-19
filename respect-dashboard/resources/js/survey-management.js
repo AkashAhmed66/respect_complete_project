@@ -158,7 +158,7 @@ $(function () {
               '<button class="btn btn-sm btn-icon btn-text-secondary rounded-pill waves-effect dropdown-toggle hide-arrow" data-bs-toggle="dropdown"><i class="ri-more-2-line ri-20px"></i></button>' +
               '<div class="dropdown-menu dropdown-menu-end m-0">' +
               `<a href="${escapeHtml(questionView + '/' + urlPart(full.id))}" class="dropdown-item"><i class="ri-questionnaire-line me-2"></i>${manage ? 'Add Questions' : 'Questions'}</a>` +
-              `<a href="${escapeHtml(attendeesUrl(full))}" class="dropdown-item"><i class="ri-download-line me-2"></i>Attendees</a>` +
+              `<a href="${escapeHtml(attendeesUrl(full))}" data-bg-task class="dropdown-item"><i class="ri-download-line me-2"></i>Attendees</a>` +
               '</div>' +
               '</div>';
             return html;

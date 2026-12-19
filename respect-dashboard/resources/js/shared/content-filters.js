@@ -42,7 +42,8 @@ export function initContentFilters(form, { downloadUrl = form?.dataset.downloadU
     form.querySelectorAll('[data-rx-download]').forEach(button => {
       button.addEventListener('click', () => {
         const queryString = query();
-        window.location.href = downloadUrl + (queryString ? '?' + queryString : '');
+        // Built in the background: the answer is immediate and the progress shows at the bottom right.
+        window.BackgroundTasks.start(downloadUrl + (queryString ? '?' + queryString : ''), { title: 'Download' });
       });
     });
   }

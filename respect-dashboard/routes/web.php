@@ -35,6 +35,7 @@ use App\Http\Controllers\People\BrandController;
 use App\Http\Controllers\People\EmployeeController;
 use App\Http\Controllers\People\FactoryAdminController;
 use App\Http\Controllers\People\UserController;
+use App\Http\Controllers\Tools\BackgroundTaskController;
 use App\Http\Controllers\Tools\QrCodeController;
 use App\Http\Controllers\Tools\TutorialController;
 use App\Http\Controllers\Tools\TutorialVideoController;
@@ -129,6 +130,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     Route::middleware('can:users.view-all')->group(function () {
         Route::get('/laravel/user-management', [UserController::class, 'page'])->name('laravel-example-user-management');
         Route::get('/user-list', [UserController::class, 'index'])->name('user-list.index');
+        Route::get('/user-export', [UserController::class, 'export'])->name('user-export');
         Route::post('/user-list', [UserController::class, 'store'])->middleware('can:employees.manage')->name('user-list.store');
     });
 
@@ -220,6 +222,14 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
         Route::delete('/', [TutorialVideoController::class, 'destroy'])->name('destroy');
     });
     Route::get('/qr-code', QrCodeController::class)->middleware('can:qr-code.view')->name('qr-code');
+
+    // The progress panel: this person's Excel downloads and uploads that run in the background.
+    Route::prefix('background-tasks')->name('background-tasks.')->group(function () {
+        Route::get('/', [BackgroundTaskController::class, 'index'])->name('index');
+        Route::get('/{task}', [BackgroundTaskController::class, 'show'])->name('show');
+        Route::get('/{task}/download', [BackgroundTaskController::class, 'download'])->name('download');
+        Route::post('/{task}/dismiss', [BackgroundTaskController::class, 'dismiss'])->name('dismiss');
+    });
 
     // Roles & permissions.
     Route::resource('roles', RoleController::class)->except('show')->middleware('can:roles.manage');

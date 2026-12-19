@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Jobs\SendChatPush;
+use App\Jobs\SendContentPush;
+use App\Jobs\SendPushChunk;
 use App\Models\User;
 use App\Services\Push\PushResult;
 use Illuminate\Contracts\Support\Arrayable;
@@ -21,6 +24,9 @@ use Throwable;
  * The device token lives in `users.remember_token` (written by the mobile API). Sending never breaks the
  * dashboard action that triggered it: a missing key file or an FCM error is logged and skipped.
  *
+ * - Nothing is sent inside the web request. pushNotification()/pushChat() only queue a small job; a queue worker
+ *   (queue "push", see docs/QUEUE-WORKERS.md) reads the audience in chunks, queues one job per 500 devices
+ *   (SendPushChunk) so any number of workers send them in parallel, and a `push_deliveries` row follows the whole.
  * - The audience is read from the database in chunks (never all at once) and filtered by department in SQL.
  * - The message carries only what the app reads, and is cut down to fit Firebase's size limit.
  * - Firebase's answer for each device is read: tokens it says are dead are cleared, and what was sent and what
@@ -60,29 +66,108 @@ class FirebaseService
      * Tell the audience of a piece of content (notice, tip, training, quiz, survey) that it was published: every
      * user of its factory in one of its departments, or everyone when it was published platform-wide (factory 0).
      *
-     * @return PushResult how it went (no native return type: callers ignore it, and test doubles return nothing)
+     * Only queues the work, so the admin's request ends at once however many workers there are.
      */
-    public function pushNotification(string $screen, object $item)
+    public function pushNotification(string $screen, object $item): void
     {
-        if (! ($messaging = $this->messaging())) {
-            return PushResult::none();
+        SendContentPush::dispatch($screen, $this->snapshot($screen, $item));
+    }
+
+    /** Tell a worker that the factory replied to their grievance (queued, like pushNotification()). */
+    public function pushChat(string $screen, object $ticket): void
+    {
+        SendChatPush::dispatch($screen, $this->snapshot($screen, $ticket));
+    }
+
+    /**
+     * Worker side of pushNotification(): builds the message once, records the delivery, and queues one job for every
+     * 500 devices of the audience. Returns when everything is queued, not when it is sent.
+     *
+     * @param  array<string, mixed>|object  $item
+     */
+    public function fanOutNotification(string $screen, object $item): void
+    {
+        if (! $this->messaging()) {
+            return;
         }
 
         $text = (string) ($item->description ?? '') ?: 'You have a new Survey';
         [$message, $shortened] = $this->message($screen, $item, (string) $item->title, $text);
+        $message = json_decode(json_encode($message), true);
 
-        $result = $this->deliver($messaging, $this->audience($item), $message, $shortened);
-        $this->record($screen, $item, $result);
+        $delivery = DB::table('push_deliveries')->insertGetId([
+            'screen' => $screen,
+            'status' => 'sending',
+            'item_id' => $item->id ?? null,
+            'factory_id' => isset($item->factory_id) ? (int) $item->factory_id : null,
+            'shortened' => $shortened,
+        ]);
 
-        return $result;
+        $recipients = $chunks = 0;
+        $seen = [];
+
+        $this->audience($item)->chunkById(self::BATCH, function ($users) use ($delivery, $message, &$recipients, &$chunks, &$seen) {
+            // A device that several accounts share is notified once.
+            $tokens = $users->pluck('remember_token')->filter()->reject(fn ($token) => isset($seen[$token]))->unique()->values();
+            foreach ($tokens as $token) {
+                $seen[$token] = true;
+            }
+            if ($tokens->isEmpty()) {
+                return;
+            }
+
+            $recipients += $tokens->count();
+            $chunks++;
+            SendPushChunk::dispatch($delivery, $message, $tokens->all());
+        });
+
+        // chunks_total is written last: a chunk that finishes earlier cannot close the delivery before it is known.
+        DB::table('push_deliveries')->where('id', $delivery)->update(['recipients' => $recipients, 'chunks_total' => $chunks]);
+        $this->closeIfFinished($delivery);
     }
 
     /**
-     * Tell a worker that the factory replied to their grievance.
+     * Worker side of one SendPushChunk: sends the message to up to 500 devices, reads Firebase's answer for each,
+     * clears dead tokens and adds the counts to the delivery. `$final` = no more attempts: a Firebase outage is then
+     * counted as failed devices instead of retried.
+     *
+     * @param  array<string, mixed>  $message
+     * @param  array<int, string>  $tokens
+     */
+    public function sendChunk(int $delivery, array $message, array $tokens, bool $final = true): void
+    {
+        $messaging = $this->messaging();
+        $sent = $failed = $pruned = 0;
+
+        if ($messaging === null) {
+            $failed = count($tokens);
+        } else {
+            try {
+                [$sent, $failed, $pruned] = $this->sendTokens($messaging, CloudMessage::fromArray($message), collect($tokens));
+            } catch (Throwable $e) {
+                Log::warning('Push notification failed', ['error' => $e->getMessage()]);
+                if (! $final) {
+                    throw $e;
+                }
+                $failed = count($tokens);
+            }
+        }
+
+        $this->settle($delivery, $sent, $failed, $pruned);
+    }
+
+    /** A chunk that could not be sent at all, even after retries: its devices count as failed. */
+    public function abandonChunk(int $delivery, int $devices): void
+    {
+        $this->settle($delivery, 0, $devices, 0);
+    }
+
+    /**
+     * Worker side of pushChat().
      *
      * @return PushResult
      */
-    public function pushChat(string $screen, object $ticket)
+    public function deliverChat(string $screen, object $ticket)
     {
         if (! ($messaging = $this->messaging())) {
             return PushResult::none();
@@ -92,6 +177,19 @@ class FirebaseService
         $audience = $this->withToken(User::query()->whereKey($ticket->user_id));
 
         return $this->deliver($messaging, $audience, $message, $shortened);
+    }
+
+    /**
+     * The few fields a worker needs to build the message: what the app opens the screen with, plus what the audience
+     * and the text come from. Small on purpose, it travels through the queue.
+     *
+     * @return array<string, mixed>
+     */
+    private function snapshot(string $screen, object $item): array
+    {
+        $all = $item instanceof Arrayable ? $item->toArray() : (array) $item;
+
+        return Arr::only($all, array_unique([...(self::ITEM_FIELDS[$screen] ?? ['id', 'title']), 'title', 'description', 'factory_id', 'departments', 'user_id']));
     }
 
     /** Users who have a device token. Only the id and the token are read. */
@@ -177,14 +275,13 @@ class FirebaseService
         return strlen((string) json_encode(['notification' => ['title' => $title, 'body' => $body], 'data' => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
-    /** Send to the audience in chunks, read Firebase's answer for each device, and clear tokens it says are dead. */
+    /** Send to the audience in chunks (one worker, used for a single worker's chat reply) and read Firebase's answer. */
     private function deliver(Messaging $messaging, Builder $audience, CloudMessage $message, bool $shortened): PushResult
     {
         $recipients = $sent = $failed = $pruned = 0;
         $seen = [];
 
         $audience->chunkById(self::BATCH, function ($users) use ($messaging, $message, &$recipients, &$sent, &$failed, &$pruned, &$seen) {
-            // A device that several accounts share is notified once.
             $tokens = $users->pluck('remember_token')->filter()->reject(fn ($token) => isset($seen[$token]))->unique()->values();
             foreach ($tokens as $token) {
                 $seen[$token] = true;
@@ -195,7 +292,7 @@ class FirebaseService
             $recipients += $tokens->count();
 
             try {
-                $report = $messaging->sendMulticast($message, $tokens->all());
+                [$ok, $bad, $cleared] = $this->sendTokens($messaging, $message, $tokens);
             } catch (Throwable $e) {
                 // This chunk is lost, the next ones are still sent.
                 $failed += $tokens->count();
@@ -203,45 +300,62 @@ class FirebaseService
 
                 return;
             }
-
-            $sent += $report->successes()->count();
-            $failed += $report->failures()->count();
-
-            $dead = array_values(array_unique(array_merge($report->unknownTokens(), $report->invalidTokens())));
-            if ($dead !== []) {
-                // Uninstalled apps and signed-out devices: stop sending to them. A new login brings a new token.
-                $pruned += User::query()->whereIn('remember_token', $dead)->update(['remember_token' => null]);
-            }
-
-            $other = $report->failures()->filter(fn ($item) => ! in_array($item->target()->value(), $dead, true))->getItems();
-            if ($other !== []) {
-                Log::warning('Push notification was refused for some devices', [
-                    'count' => count($other),
-                    'first_error' => $other[0]->error()?->getMessage(),
-                ]);
-            }
+            $sent += $ok;
+            $failed += $bad;
+            $pruned += $cleared;
         });
 
         return new PushResult($recipients, $sent, $failed, $pruned, $shortened);
     }
 
-    /** Keep the outcome, so "did everyone get it?" can be answered. Never breaks the publishing that called it. */
-    private function record(string $screen, object $item, PushResult $result): void
+    /**
+     * One Firebase call for up to 500 devices. Tokens Firebase says are dead (uninstalled apps, signed-out devices) are
+     * cleared, so they are not sent to again; a new login brings a new token.
+     *
+     * @param  \Illuminate\Support\Collection<int, string>  $tokens
+     * @return array{0: int, 1: int, 2: int} sent, failed, cleared
+     */
+    private function sendTokens(Messaging $messaging, CloudMessage $message, $tokens): array
+    {
+        $report = $messaging->sendMulticast($message, $tokens->all());
+
+        $dead = array_values(array_unique(array_merge($report->unknownTokens(), $report->invalidTokens())));
+        $pruned = $dead === [] ? 0 : User::query()->whereIn('remember_token', $dead)->update(['remember_token' => null]);
+
+        $other = $report->failures()->filter(fn ($item) => ! in_array($item->target()->value(), $dead, true))->getItems();
+        if ($other !== []) {
+            Log::warning('Push notification was refused for some devices', [
+                'count' => count($other),
+                'first_error' => $other[0]->error()?->getMessage(),
+            ]);
+        }
+
+        return [$report->successes()->count(), $report->failures()->count(), $pruned];
+    }
+
+    /** Adds one finished chunk to the delivery's counts, and closes the delivery when it was the last. */
+    private function settle(int $delivery, int $sent, int $failed, int $pruned): void
     {
         try {
-            DB::table('push_deliveries')->insert([
-                'screen' => $screen,
-                'item_id' => $item->id ?? null,
-                'factory_id' => isset($item->factory_id) ? (int) $item->factory_id : null,
-                'recipients' => $result->recipients,
-                'sent' => $result->sent,
-                'failed' => $result->failed,
-                'pruned' => $result->pruned,
-                'shortened' => $result->shortened,
+            DB::table('push_deliveries')->where('id', $delivery)->update([
+                'sent' => DB::raw('sent + '.$sent),
+                'failed' => DB::raw('failed + '.$failed),
+                'pruned' => DB::raw('pruned + '.$pruned),
+                'chunks_done' => DB::raw('chunks_done + 1'),
             ]);
+            $this->closeIfFinished($delivery);
         } catch (Throwable $e) {
             Log::warning('Could not record the push delivery: '.$e->getMessage());
         }
+    }
+
+    /** Marks the delivery completed once every chunk is accounted for (and the coordinator knows how many there are). */
+    private function closeIfFinished(int $delivery): void
+    {
+        DB::table('push_deliveries')
+            ->where('id', $delivery)->where('status', 'sending')
+            ->whereNotNull('chunks_total')->whereColumn('chunks_done', '>=', 'chunks_total')
+            ->update(['status' => 'completed', 'finished_at' => now()]);
     }
 
     private function messaging(): ?Messaging

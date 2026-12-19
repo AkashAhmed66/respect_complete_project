@@ -2,23 +2,24 @@
 
 namespace Tests\Feature;
 
-use App\Exports\GrievanceExport;
 use App\Models\Role;
 use App\Models\Ticket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\BackgroundTaskHelpers;
 use Tests\Support\DashboardFixtures;
 use Tests\TestCase;
 
 /** The grievance list: filters, the anonymous column and the worker id of non-anonymous grievances. */
 class GrievanceFiltersTest extends TestCase
 {
-    use DashboardFixtures, RefreshDatabase;
+    use BackgroundTaskHelpers, DashboardFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->setUpFixtures();
+        $this->useTaskDisk();
         DB::table('users')->where('id', $this->employee->id)->update(['companyId' => 'W-1042']);
     }
 
@@ -112,12 +113,12 @@ class GrievanceFiltersTest extends TestCase
     {
         $this->ticket('A', ['status' => 'open']);
         $this->ticket('B', ['status' => 'closed', 'anonymus' => Ticket::DISCLOSED]);
-        $this->actingAs($this->factoryAdmin)->get('/export-grievances?status=closed')->assertOk()->assertDownload();
 
-        $export = new GrievanceExport(Ticket::query()->where('status', 'closed')->with('user'), null, 'Asia/Dhaka');
-        $tickets = $export->collection();
-        $this->assertSame(['B'], $tickets->pluck('ticket_number')->all());
-        $this->assertContains('Worker ID', $export->headings());
+        $this->actingAs($this->factoryAdmin);
+        $rows = $this->download('/export-grievances?status=closed')->toArray();
+
+        $this->assertContains('Worker ID', $rows[1]);
+        $this->assertSame(['B'], array_column(array_slice($rows, 2), 0));
     }
 
     public function test_a_disclosed_grievance_from_a_deleted_worker_shows_no_worker_id(): void
@@ -151,8 +152,8 @@ class GrievanceFiltersTest extends TestCase
             $this->ticket('MISSING', ['imageUrl' => 'ticket-gone.jpg', 'created_at' => '2026-01-11 06:00:00']);
             $this->ticket('NONE', ['imageUrl' => Ticket::NO_IMAGE]);
 
-            $response = $this->actingAs($this->factoryAdmin)->get('/export-grievances')->assertOk();
-            $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($response->getFile()->getPathname())->getActiveSheet();
+            $this->actingAs($this->factoryAdmin);
+            $sheet = $this->download('/export-grievances');
             $rows = $sheet->toArray();
 
             $this->assertSame('Grievance Register - Demo Garments Ltd', $rows[0][0]);
@@ -181,8 +182,8 @@ class GrievanceFiltersTest extends TestCase
         $this->ticket('A');
         $admin = $this->inFactory($this->superAdmin, 0);
 
-        $response = $this->actingAs($admin)->get('/export-grievances')->assertOk();
-        $rows = \PhpOffice\PhpSpreadsheet\IOFactory::load($response->getFile()->getPathname())->getActiveSheet()->toArray();
+        $this->actingAs($admin);
+        $rows = $this->download('/export-grievances')->toArray();
         $this->assertSame(['Ticket No', 'Factory'], array_slice($rows[1], 0, 2));
         $this->assertSame(['A', 'Demo Garments Ltd'], array_slice($rows[2], 0, 2));
     }

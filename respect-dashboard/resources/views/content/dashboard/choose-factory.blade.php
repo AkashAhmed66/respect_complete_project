@@ -96,7 +96,7 @@
                 @if ((int) $factory->suspand === 1)
                   <span class="badge bg-label-danger">Suspended</span>
                 @else
-                  <span class="text-body-secondary">{{ number_format((int) $factory->number_of_workers) }} workers</span>
+                  <span class="text-body-secondary">{{ number_format((int) $factory->workers_count) }} {{ Str::plural('worker', (int) $factory->workers_count) }}</span>
                 @endif
                 <span class="text-primary fw-medium">Open<i class="ri-arrow-right-s-line" aria-hidden="true"></i></span>
               </div>
