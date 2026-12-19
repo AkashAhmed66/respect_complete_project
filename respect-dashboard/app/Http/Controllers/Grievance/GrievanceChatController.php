@@ -9,6 +9,7 @@ use App\Models\TicketResponse;
 use App\Models\User;
 use App\Services\FirebaseService;
 use App\Support\Tenancy\FactoryContext;
+use Carbon\Carbon;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -24,21 +25,56 @@ class GrievanceChatController extends Controller
         private readonly FirebaseService $push,
     ) {}
 
+    /** How many messages one poll may return (a full catch-up after a long pause is still bounded). */
+    private const POLL_LIMIT = 100;
+
     public function index(string $ticket): View
     {
-        try {
-            $ticketId = (int) Crypt::decryptString($ticket);
-        } catch (DecryptException) {
-            abort(404);
-        }
-
-        $ticket = $this->findTicket($ticketId);
+        $ticket = $this->findTicket($this->decryptId($ticket));
 
         return view('content.apps.app-chat', [
             'ticket' => $ticket,
             'responses' => TicketResponse::with('replyTo')->where('ticket_id', $ticket->id)->orderBy('created_at')->orderBy('id')->get(),
             'employee' => User::query()->find($ticket->user_id),
             'time_zone' => $this->timezoneFor($ticket),
+            'serverTime' => now()->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * What changed in the conversation since the page last asked: messages after `after` (the newest id the page
+     * has) and messages edited or deleted since `since` (a server time the page got from the previous answer).
+     * The page polls this every few seconds instead of holding a websocket open.
+     */
+    public function messages(Request $request, string $ticket): JsonResponse
+    {
+        $input = $request->validate([
+            'after' => ['nullable', 'integer', 'min:0'],
+            'since' => ['nullable', 'date'],
+        ]);
+        $ticket = $this->findTicket($this->decryptId($ticket));
+        $now = now();
+        // Look a little before the last answer, so a message saved at the same moment is never missed.
+        $since = isset($input['since']) ? Carbon::parse($input['since'])->subSeconds(2) : $now->copy()->subMinute();
+        $after = (int) ($input['after'] ?? 0);
+        $timezone = $this->timezoneFor($ticket);
+
+        $changed = TicketResponse::with('replyTo')
+            ->where('ticket_id', $ticket->id)
+            ->where(fn ($q) => $q->where('id', '>', $after)->orWhere('updated_at', '>=', $since))
+            ->orderBy('id')
+            ->limit(self::POLL_LIMIT)
+            ->get();
+
+        return response()->json([
+            'messages' => $changed->map(fn (TicketResponse $m) => [
+                'id' => $m->id,
+                'html' => view('content.apps.partials.chat-message', ['response' => $m, 'ticket' => $ticket, 'time_zone' => $timezone])->render(),
+            ])->values(),
+            'status' => $ticket->status,
+            // Full page of changes: ask again at once instead of waiting for the next tick.
+            'more' => $changed->count() >= self::POLL_LIMIT,
+            'server_time' => $now->toIso8601String(),
         ]);
     }
 
@@ -110,6 +146,15 @@ class GrievanceChatController extends Controller
         return $request->expectsJson()
             ? response()->json(['success' => true])
             : redirect()->route('ticket-management');
+    }
+
+    private function decryptId(string $encrypted): int
+    {
+        try {
+            return (int) Crypt::decryptString($encrypted);
+        } catch (DecryptException) {
+            abort(404);
+        }
     }
 
     private function findTicket(int|string $id): Ticket

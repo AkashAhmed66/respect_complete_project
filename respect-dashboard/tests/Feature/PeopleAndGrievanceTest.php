@@ -112,6 +112,44 @@ class PeopleAndGrievanceTest extends TestCase
         $this->assertSame('closed', DB::table('tickets')->where('id', $ticket)->value('status'));
     }
 
+    public function test_the_conversation_is_polled_for_new_edited_and_deleted_messages(): void
+    {
+        $ticket = $this->ticket($this->factory->id);
+        $url = '/app/chat/'.Crypt::encryptString($ticket).'/messages';
+        $this->actingAs($this->factoryAdmin);
+
+        $first = DB::table('ticket_responses')->insertGetId([
+            'from' => 'user', 'response' => 'Please help', 'ticket_id' => $ticket, 'created_at' => now()->subMinutes(5), 'updated_at' => now()->subMinutes(5),
+        ]);
+
+        // Nothing is newer than the page: an answer with no messages, the status and a time to ask from next.
+        $quiet = $this->getJson($url.'?'.http_build_query(['after' => $first, 'since' => now()->toIso8601String()]))->assertOk();
+        $quiet->assertJsonPath('messages', [])->assertJsonPath('status', 'open')->assertJsonPath('more', false);
+        $this->assertNotEmpty($quiet->json('server_time'));
+
+        // A message that arrives from the app shows up, rendered like the page renders it.
+        $second = DB::table('ticket_responses')->insertGetId([
+            'from' => 'user', 'response' => 'Any news?', 'ticket_id' => $ticket, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $news = $this->getJson($url.'?'.http_build_query(['after' => $first, 'since' => $quiet->json('server_time')]))->assertOk();
+        $this->assertSame([$second], collect($news->json('messages'))->pluck('id')->all());
+        $this->assertStringContainsString('Any news?', $news->json('messages.0.html'));
+        $this->assertStringContainsString('id="msg-'.$second.'"', $news->json('messages.0.html'));
+
+        // An edit or a delete of an older message comes back too, even though its id is not new.
+        DB::table('ticket_responses')->where('id', $first)->update(['response' => 'Please help us', 'updated_at' => now()->addSecond()]);
+        $edited = $this->getJson($url.'?'.http_build_query(['after' => $second, 'since' => now()->subSeconds(5)->toIso8601String()]))->assertOk();
+        $this->assertStringContainsString('Please help us', $edited->json('messages.0.html'));
+
+        // Closing is reported, and a bad ticket or a ticket of another factory is not reachable.
+        DB::table('tickets')->where('id', $ticket)->update(['status' => 'closed']);
+        $this->getJson($url)->assertOk()->assertJsonPath('status', 'closed');
+        $this->getJson('/app/chat/garbage/messages')->assertNotFound();
+        $foreign = $this->ticket($this->otherFactory->id);
+        $this->getJson('/app/chat/'.Crypt::encryptString($foreign).'/messages')->assertNotFound();
+        $this->getJson($url.'?after=abc')->assertUnprocessable();
+    }
+
     public function test_grievances_of_other_factories_are_out_of_reach(): void
     {
         $foreign = $this->ticket($this->otherFactory->id);
@@ -192,6 +230,7 @@ class PeopleAndGrievanceTest extends TestCase
         $this->get('/ticket-list/'.$ticket.'/edit')->assertForbidden();
         $this->get('/export-grievances')->assertForbidden();
         $this->get('/app/chat/'.Crypt::encryptString($ticket))->assertForbidden();
+        $this->getJson('/app/chat/'.Crypt::encryptString($ticket).'/messages')->assertForbidden();
         $this->postJson('/app/chat/store-chat', ['ticket_id' => $ticket, 'message' => 'x'])->assertForbidden();
         $this->postJson('/app/chat/close-ticket', ['ticket_id' => $ticket])->assertForbidden();
         $this->deleteJson('/ticket-list/'.$ticket)->assertForbidden();
