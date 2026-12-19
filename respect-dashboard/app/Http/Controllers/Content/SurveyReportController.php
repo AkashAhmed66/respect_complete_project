@@ -8,16 +8,20 @@ use App\Models\Happiness;
 use App\Models\HappyQuestions;
 use App\Models\HappyResponses;
 use App\Models\User;
+use App\Services\Tasks\TaskLauncher;
 use App\Support\Tenancy\FactoryContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Maatwebsite\Excel\Facades\Excel;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** Results of a satisfaction survey: answers per question, as charts and as a spreadsheet. */
 class SurveyReportController extends Controller
 {
-    public function __construct(private readonly FactoryContext $context) {}
+    public function __construct(
+        private readonly FactoryContext $context,
+        private readonly TaskLauncher $tasks,
+    ) {}
 
     public function index(int $id): View
     {
@@ -37,17 +41,16 @@ class SurveyReportController extends Controller
         ]);
     }
 
-    public function export(int $id): BinaryFileResponse
+    public function export(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $survey = $this->find($id);
 
-        return Excel::download(
-            new SurveyReportExport(
-                $survey,
-                HappyQuestions::query()->where('happy_id', $survey->id)->get(),
-                HappyResponses::query()->where('survey_id', $survey->id)->get(),
-            ),
+        return $this->tasks->export(
+            $request, 'survey-report.export', 'Survey report: '.$survey->title,
             'survey-report-'.(str($survey->title)->slug('-')->limit(60, '')->value() ?: $survey->id).'.xlsx',
+            SurveyReportExport::class,
+            ['survey_id' => $survey->id],
+            1,
         );
     }
 

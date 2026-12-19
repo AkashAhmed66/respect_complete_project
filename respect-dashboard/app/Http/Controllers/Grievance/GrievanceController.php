@@ -8,18 +8,18 @@ use App\Models\Ticket;
 use App\Models\TicketResponse;
 use App\Models\User;
 use App\Services\Media\ImageStore;
+use App\Services\Tasks\TaskLauncher;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
-use Maatwebsite\Excel\Facades\Excel;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Grievances (tickets) raised by workers in the mobile app. A factory can turn dashboard access off
@@ -33,6 +33,7 @@ class GrievanceController extends Controller
     public function __construct(
         private readonly FactoryContext $context,
         private readonly ImageStore $images,
+        private readonly TaskLauncher $tasks,
     ) {}
 
     public function page(): View
@@ -120,13 +121,30 @@ class GrievanceController extends Controller
         return response()->noContent();
     }
 
-    public function export(Request $request): BinaryFileResponse
+    /**
+     * The grievance register as Excel, built in the background. The ids of the grievances the list shows (same filters
+     * and search) are recorded now, so the file holds exactly what the person was looking at.
+     */
+    public function export(Request $request): JsonResponse|RedirectResponse
     {
-        $query = $this->filtered($request)->with(['user:id,companyId', 'factory:id,name']);
+        $query = $this->filtered($request);
+        if (filled($search = $request->input('search'))) {
+            $query->search($search);
+        }
+        $max = (int) config('tasks.export.max_rows');
+        $ids = $query->orderByDesc('created_at')->orderByDesc('id')->limit($max + 1)->pluck('id')->all();
 
-        return Excel::download(
-            new GrievanceExport($query, $request->input('search'), $this->timezone(), $this->filtersByFactory(), $this->context->factory()?->name),
+        return $this->tasks->export(
+            $request, 'grievances.export', 'Grievance register'.($this->context->factory()?->name ? ' - '.$this->context->factory()->name : ''),
             'grievance-register-'.now()->format('Y-m-d').'.xlsx',
+            GrievanceExport::class,
+            [
+                'ids' => array_slice($ids, 0, $max),
+                'timezone' => $this->timezone(),
+                'with_factory' => $this->filtersByFactory(),
+                'factory_name' => $this->context->factory()?->name,
+            ],
+            count($ids),
         );
     }
 

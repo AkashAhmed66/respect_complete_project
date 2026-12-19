@@ -40,12 +40,12 @@ class OrganisationTest extends TestCase
 
     public function test_a_super_admin_creates_and_edits_a_factory(): void
     {
-        $payload = ['id' => -1, 'name' => 'New Mill', 'location' => 'Gazipur', 'workerNumbers' => 120, 'time_zone' => 'Asia/Dhaka', 'ticketAccess' => '1'];
+        $payload = ['id' => -1, 'name' => 'New Mill', 'location' => 'Gazipur', 'time_zone' => 'Asia/Dhaka', 'ticketAccess' => '1'];
         $this->actingAs($this->superAdmin)->postJson('/factory-list', $payload)->assertExactJson(['Created']);
 
         $id = DB::table('factorys')->where('name', 'New Mill')->value('id');
         $this->actingAs($this->superAdmin)->postJson('/factory-list', ['id' => $id, 'name' => 'New Mill 2'] + $payload)->assertExactJson(['Updated']);
-        $this->assertDatabaseHas('factorys', ['id' => $id, 'name' => 'New Mill 2', 'number_of_workers' => 120]);
+        $this->assertDatabaseHas('factorys', ['id' => $id, 'name' => 'New Mill 2']);
 
         $this->actingAs($this->superAdmin)->postJson('/factory-list', ['time_zone' => 'Mars/Base'] + $payload)
             ->assertJsonValidationErrors('time_zone');

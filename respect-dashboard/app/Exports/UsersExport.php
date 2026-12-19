@@ -15,9 +15,24 @@ class UsersExport extends TitledSheetExport implements WithCustomValueBinder
 {
     public function __construct(private readonly Factory $factory) {}
 
+    public static function fromPayload(array $args): static
+    {
+        return new static(Factory::query()->findOrFail($args['factory_id']));
+    }
+
+    /** How many people the file will hold (what the controller checks against the row limit). */
+    public static function countFor(Factory $factory): int
+    {
+        return User::query()->factoryMembers()->where('factory_id', $factory->id)->count();
+    }
+
     public function collection(): Collection
     {
-        return User::query()->factoryMembers()->with('role')->where('factory_id', $this->factory->id)->orderBy('id')->get();
+        $ids = User::query()->factoryMembers()->where('factory_id', $this->factory->id)->orderBy('id')->pluck('id')->all();
+        $people = $this->loadByIds(User::query()->with('role'), $ids);
+        $this->beginWriting($people->count());
+
+        return $people;
     }
 
     protected function sheetHeading(): string

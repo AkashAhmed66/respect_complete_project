@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendChatPush;
+use App\Jobs\SendContentPush;
+use App\Jobs\SendPushChunk;
 use App\Services\FirebaseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Kreait\Firebase\Contract\Messaging;
 use Kreait\Firebase\Exception\Messaging\NotFound;
 use Kreait\Firebase\Messaging\CloudMessage;
@@ -16,7 +20,10 @@ use RuntimeException;
 use Tests\Support\DashboardFixtures;
 use Tests\TestCase;
 
-/** The real push service against a fake Firebase connection. */
+/**
+ * The real push service against a fake Firebase connection. Publishing only queues work; the tests use the sync queue,
+ * so the workers' jobs have run when the call returns, and what happened is read from the `push_deliveries` row.
+ */
 class PushNotificationTest extends TestCase
 {
     use DashboardFixtures, RefreshDatabase;
@@ -40,7 +47,19 @@ class PushNotificationTest extends TestCase
             return $answer ? $answer($tokens, count($this->calls)) : $this->delivered($tokens);
         });
 
-        return new FirebaseService($messaging);
+        // The queued jobs resolve the service from the container.
+        return tap(new FirebaseService($messaging), fn ($service) => $this->app->instance(FirebaseService::class, $service));
+    }
+
+    /** The newest delivery record: [recipients, sent, failed, pruned] plus the row itself. */
+    private function delivery(): object
+    {
+        return DB::table('push_deliveries')->orderByDesc('id')->first();
+    }
+
+    private function counts(object $row): array
+    {
+        return [(int) $row->recipients, (int) $row->sent, (int) $row->failed, (int) $row->pruned];
     }
 
     private function target(string $token): MessageTarget
@@ -87,10 +106,10 @@ class PushNotificationTest extends TestCase
         $this->makeUser(3, ['factory_id' => $this->factory->id, 'department' => 'Production', 'email' => 'notoken@t.test']); // no device
         $this->worker('tok-f', 'Production', $this->otherFactory->id); // another factory
 
-        $result = $this->service()->pushNotification('ViewNoticeScreen', $this->notice());
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice());
 
         $this->assertSame(['tok-a', 'tok-b', 'tok-c'], $this->tokensSent());
-        $this->assertSame([3, 3, 0, 0], [$result->recipients, $result->sent, $result->failed, $result->pruned]);
+        $this->assertSame([3, 3, 0, 0], $this->counts($this->delivery()));
     }
 
     public function test_a_platform_wide_item_goes_to_every_device(): void
@@ -125,10 +144,10 @@ class PushNotificationTest extends TestCase
             DB::table('users')->insert($chunk);
         }
 
-        $result = $this->service()->pushNotification('ViewNoticeScreen', $this->notice());
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice());
 
         $this->assertSame([500, 500, 100], array_map(fn ($call) => count($call[1]), $this->calls));
-        $this->assertSame([1100, 1100], [$result->recipients, $result->sent]);
+        $this->assertSame([1100, 1100], array_slice($this->counts($this->delivery()), 0, 2));
     }
 
     public function test_a_chunk_that_fails_is_counted_and_the_rest_are_still_sent(): void
@@ -148,10 +167,10 @@ class PushNotificationTest extends TestCase
 
             return $this->delivered($tokens);
         });
-        $result = $service->pushNotification('ViewNoticeScreen', $this->notice());
+        $service->pushNotification('ViewNoticeScreen', $this->notice());
 
         $this->assertCount(3, $this->calls);
-        $this->assertSame([1100, 600, 500], [$result->recipients, $result->sent, $result->failed]);
+        $this->assertSame([1100, 600, 500], array_slice($this->counts($this->delivery()), 0, 3));
     }
 
     public function test_dead_tokens_are_cleared_and_everything_is_counted_and_recorded(): void
@@ -166,9 +185,9 @@ class PushNotificationTest extends TestCase
             SendReport::failure($this->target('tok-bad'), new RuntimeException('The registration token is not a valid FCM registration token')),
             SendReport::failure($this->target('tok-err'), new RuntimeException('Internal error')),                // might work next time
         ]));
-        $result = $service->pushNotification('ViewNoticeScreen', $this->notice());
+        $service->pushNotification('ViewNoticeScreen', $this->notice());
 
-        $this->assertSame([4, 1, 3, 2], [$result->recipients, $result->sent, $result->failed, $result->pruned]);
+        $this->assertSame([4, 1, 3, 2], $this->counts($this->delivery()));
         $kept = DB::table('users')->whereNotNull('remember_token')->orderBy('remember_token')->pluck('remember_token')->all();
         $this->assertSame(['tok-err', 'tok-ok'], $kept);
 
@@ -196,14 +215,14 @@ class PushNotificationTest extends TestCase
         $this->worker('tok-a', 'Production');
         $long = str_repeat('Safety first. ', 300); // about 4,200 characters
 
-        $result = $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['description' => $long]));
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['description' => $long]));
 
         $message = $this->payload();
         $item = json_decode($message['data']['item'], true);
         $size = strlen(json_encode(['notification' => $message['notification'], 'data' => $message['data']], JSON_UNESCAPED_UNICODE));
         $this->assertLessThanOrEqual(3500, $size);
         $this->assertSame('1', $message['data']['truncated']);
-        $this->assertTrue($result->shortened);
+        $this->assertTrue((bool) $this->delivery()->shortened);
         $this->assertStringEndsWith('…', $item['description']);
         $this->assertStringStartsWith('Safety first.', $item['description']);
         $this->assertSame(7, $item['id']);
@@ -263,9 +282,82 @@ class PushNotificationTest extends TestCase
         config(['services.firebase.credentials' => null]);
         $this->worker('tok-a', 'Production');
 
-        $result = (new FirebaseService)->pushNotification('ViewNoticeScreen', $this->notice());
+        $this->app->instance(FirebaseService::class, new FirebaseService);
+        app(FirebaseService::class)->pushNotification('ViewNoticeScreen', $this->notice());
 
-        $this->assertSame([0, 0], [$result->recipients, $result->sent]);
         $this->assertSame(0, DB::table('push_deliveries')->count());
+    }
+
+    public function test_publishing_only_queues_a_small_job_and_sends_nothing_itself(): void
+    {
+        Queue::fake();
+        $this->worker('tok-a', 'Production');
+        $service = $this->service();
+
+        $service->pushNotification('ViewNoticeScreen', $this->notice(['secret' => 'not queued', 'description' => 'Body']));
+        $service->pushChat('ViewTicketScreen', (object) ['id' => 9, 'user_id' => 1, 'title' => 'Exit blocked', 'details' => 'x', 'secret' => 'not queued']);
+
+        $this->assertSame([], $this->calls);
+        $this->assertSame(0, DB::table('push_deliveries')->count());
+        Queue::assertPushedOn('push', SendContentPush::class, function (SendContentPush $job) {
+            return $job->screen === 'ViewNoticeScreen' && $job->item['title'] === 'Fire drill' && ! array_key_exists('secret', $job->item);
+        });
+        Queue::assertPushedOn('push', SendChatPush::class, fn (SendChatPush $job) => ! array_key_exists('secret', $job->ticket));
+    }
+
+    public function test_the_audience_is_split_into_chunk_jobs_that_any_worker_can_send(): void
+    {
+        $rows = [];
+        for ($i = 0; $i < 1100; $i++) {
+            $rows[] = ['name' => "W$i", 'email' => "w$i@bulk.test", 'password' => 'x', 'roleId' => 3, 'factory_id' => $this->factory->id, 'department' => 'Production', 'remember_token' => "tok-$i", 'created_at' => now(), 'updated_at' => now()];
+        }
+        foreach (array_chunk($rows, 300) as $chunk) {
+            DB::table('users')->insert($chunk);
+        }
+        $service = $this->service();
+
+        // Only the coordinator runs; the chunks it queues are held back.
+        Queue::fake([SendPushChunk::class]);
+        $service->pushNotification('ViewNoticeScreen', $this->notice());
+
+        Queue::assertPushedOn('push', SendPushChunk::class);
+        Queue::assertPushed(SendPushChunk::class, 3);
+        $this->assertSame([], $this->calls);
+        $row = $this->delivery();
+        $this->assertSame(['sending', 1100, 3, 0], [$row->status, (int) $row->recipients, (int) $row->chunks_total, (int) $row->chunks_done]);
+
+        // Three different workers each send one chunk; the last one to finish closes the delivery.
+        $jobs = Queue::pushed(SendPushChunk::class);
+        $this->assertSame([500, 500, 100], $jobs->map(fn (SendPushChunk $job) => count($job->tokens))->all());
+        foreach ($jobs as $position => $job) {
+            $job->handle($service);
+            $this->assertSame($position === 2 ? 'completed' : 'sending', $this->delivery()->status);
+        }
+        $this->assertSame([1100, 1100, 0, 0], $this->counts($this->delivery()));
+        $this->assertNotNull($this->delivery()->finished_at);
+    }
+
+    public function test_a_chunk_that_never_gets_through_is_counted_as_failed_so_the_delivery_still_closes(): void
+    {
+        $this->worker('tok-a', 'Production');
+        $service = $this->service(fn () => throw new RuntimeException('Firebase is down'));
+
+        Queue::fake([SendPushChunk::class]);
+        $service->pushNotification('ViewNoticeScreen', $this->notice());
+        $job = Queue::pushed(SendPushChunk::class)->first();
+
+        // First attempt: the exception goes back to the queue, which retries after the backoff.
+        try {
+            $job->handle($service);
+            $this->fail('A non-final attempt must let the queue retry.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('sending', $this->delivery()->status);
+        }
+        $this->assertSame([15, 60], $job->backoff());
+
+        // Every attempt used up: the queue calls failed().
+        $job->failed(new RuntimeException('Firebase is down'));
+        $this->assertSame([1, 0, 1, 0], $this->counts($this->delivery()));
+        $this->assertSame('completed', $this->delivery()->status);
     }
 }

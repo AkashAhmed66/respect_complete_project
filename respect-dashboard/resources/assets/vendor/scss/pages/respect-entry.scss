@@ -6,7 +6,9 @@
   --rx-primary: var(--bs-primary);
   --rx-tint: rgba(var(--bs-primary-rgb), 0.08);
   --rx-tint-strong: rgba(var(--bs-primary-rgb), 0.16);
-  --rx-paper: var(--bs-card-bg, #fff);
+  // --bs-card-bg only exists inside .card, so it cannot be read here: spell out the theme's surface colour per mode.
+  // (The theme's floating-label notch uses the same colour, so the form side has to match it.)
+  --rx-paper: #fff;
   --rx-canvas: var(--bs-body-bg);
   --rx-heading: var(--bs-heading-color, var(--bs-body-color));
   --rx-text: var(--bs-body-color);
@@ -16,6 +18,12 @@
   min-height: 100vh;
   background: var(--rx-canvas);
   color: var(--rx-text);
+}
+
+.dark-style .rx-entry {
+  --rx-paper: #30334e;
+  --rx-tint: rgba(var(--bs-primary-rgb), 0.12);
+  --rx-muted: #a9aac4;
 }
 
 .rx-stitch {

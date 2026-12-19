@@ -4,7 +4,6 @@ namespace App\Exports;
 
 use App\Models\Ticket;
 use App\Models\TicketResponse;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\WithDrawings;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -29,30 +28,60 @@ class GrievanceExport extends TitledSheetExport implements WithDrawings
 
     private ?Collection $tickets = null;
 
+    /** @var array<int, string> ticket ids whose photo is drawn in the sheet (the newest ones, see config/tasks.php) */
+    private array $embedded = [];
+
+    /** @param  array<int, int>  $ids  the grievances the list showed, newest first */
     public function __construct(
-        private readonly Builder $query,
-        private readonly ?string $search,
+        private readonly array $ids,
         private readonly string $timezone,
         private readonly bool $withFactory = false,
         private readonly ?string $factoryName = null,
     ) {}
 
+    public static function fromPayload(array $args): static
+    {
+        return new static(
+            array_map('intval', $args['ids']),
+            (string) $args['timezone'],
+            (bool) ($args['with_factory'] ?? false),
+            $args['factory_name'] ?? null,
+        );
+    }
+
     public function collection(): Collection
     {
         if ($this->tickets === null) {
-            $tickets = $this->query
-                ->when($this->search, fn (Builder $query) => $query->search($this->search))
-                ->orderByDesc('created_at')
-                ->get();
+            $tickets = $this->loadByIds(Ticket::query()->with(['user:id,companyId', 'factory:id,name']), $this->ids);
 
-            $history = TicketResponse::historyByTicket($tickets->pluck('id'), $this->timezone);
-            foreach ($tickets as $ticket) {
-                $ticket->chatHistory = $history[$ticket->id] ?? null;
+            // The conversation of every grievance, a thousand at a time (one query per thousand).
+            $this->progress?->stage('Reading the conversations', 11);
+            foreach ($tickets->chunk(1000) as $part) {
+                $history = TicketResponse::historyByTicket($part->pluck('id'), $this->timezone);
+                foreach ($part as $ticket) {
+                    $ticket->chatHistory = $history[$ticket->id] ?? null;
+                }
             }
             $this->tickets = $tickets->values();
+            $this->prepareEvidence($this->tickets);
+            $this->beginWriting($this->tickets->count());
         }
 
         return $this->tickets;
+    }
+
+    /**
+     * Decides which photos are drawn in the cells and fetches the ones that live on the API server, many at a time.
+     * Everything past the limit keeps its Evidence Link, which opens the full picture.
+     */
+    private function prepareEvidence(Collection $tickets): void
+    {
+        $limit = (int) config('tasks.export.embedded_photos');
+        $withPhoto = $tickets->filter(fn (Ticket $ticket) => $ticket->evidence() !== null)->take($limit);
+        $this->embedded = $withPhoto->pluck('id')->flip()->all();
+
+        $this->progress?->stage('Loading the evidence photos', 12);
+        Ticket::prefetchEvidence($withPhoto->map(fn (Ticket $ticket) => $ticket->evidence())->all());
     }
 
     protected function sheetHeading(): string
@@ -112,6 +141,9 @@ class GrievanceExport extends TitledSheetExport implements WithDrawings
         if ($ticket->evidence() === null) {
             return 'No photo';
         }
+        if (! isset($this->embedded[$ticket->id])) {
+            return 'See the link';
+        }
 
         return $ticket->evidencePath() === null ? 'Photo not found on server' : '';
     }
@@ -123,7 +155,7 @@ class GrievanceExport extends TitledSheetExport implements WithDrawings
         $drawings = [];
 
         foreach ($this->collection() as $index => $ticket) {
-            $path = $ticket->evidencePath();
+            $path = isset($this->embedded[$ticket->id]) ? $ticket->evidencePath() : null;
             if ($path === null || ! ($drawing = $this->thumbnail($path))) {
                 continue;
             }
@@ -152,7 +184,7 @@ class GrievanceExport extends TitledSheetExport implements WithDrawings
             $sheet->getStyle("A{$row}:".$this->columnLetter('Closed Date').$row)
                 ->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
 
-            if ($ticket->evidencePath() !== null) {
+            if (isset($this->embedded[$ticket->id]) && $ticket->evidencePath() !== null) {
                 // Tall enough for the thumbnail (points = pixels * 0.75), plus a little padding.
                 $sheet->getRowDimension($row)->setRowHeight((self::THUMBNAIL + 8) * 0.75);
             }

@@ -20,6 +20,10 @@
 <!-- Pricing Modal JS-->
 @stack('pricing-script')
 <!-- END: Pricing Modal JS-->
+@auth
+<!-- Progress panel for Excel downloads/uploads that run in the background -->
+@vite(['resources/js/background-tasks.js'])
+@endauth
 <!-- BEGIN: Page JS-->
 @yield('page-script')
 <!-- END: Page JS-->

@@ -158,7 +158,7 @@ $(function () {
               '<div class="dropdown-menu dropdown-menu-end m-0">' +
               `<a href="${escapeHtml(questionView + urlPart(full.id))}" class="dropdown-item"><i class="ri-questionnaire-line me-2"></i>${manage ? 'Add Questions' : 'Questions'}</a>` +
               `<a href="${escapeHtml(baseUrl + 'survey-report/' + urlPart(full.id))}" class="dropdown-item"><i class="ri-bar-chart-line me-2"></i>Survey Report</a>` +
-              `<a href="${escapeHtml(attendeesUrl(full))}" class="dropdown-item"><i class="ri-download-line me-2"></i>Attendees</a>` +
+              `<a href="${escapeHtml(attendeesUrl(full))}" data-bg-task class="dropdown-item"><i class="ri-download-line me-2"></i>Attendees</a>` +
               '</div>' +
               '</div>';
             return html;

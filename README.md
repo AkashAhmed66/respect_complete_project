@@ -121,8 +121,9 @@ API, which hides drafts from workers.
 departments only. The message carries only what the app reads and is shortened to fit Firebase's 4 KB limit (a very long
 description is cut with "…" and the message gets `truncated=1`). Firebase's answer is read for every device: tokens it
 reports as dead are cleared, and each publish is recorded in `push_deliveries` (devices meant for, accepted, failed,
-cleared) so "did everyone get it?" has an answer. Run `php artisan migrate` to create that table. Sending still
-happens inside the publish request; moving it to a queue is a separate step.
+cleared) so "did everyone get it?" has an answer. Run `php artisan migrate` to create that table. Publishing no longer sends anything itself: it queues a job (queue `push`) that fans the devices out in chunks of 500, so
+a factory with thousands of workers does not slow the request. Progress is tracked on the `push_deliveries` row. This needs a
+queue worker (see `respect-dashboard/docs/QUEUE-WORKERS.md`).
 
 **Lists can be filtered and downloaded.** The notice, tips, training, quiz and survey lists (like grievances and
 employees) have a filter bar (author, department, publish date, category or status) and a **Download** button that
@@ -275,8 +276,10 @@ Once everything is installed, start four things (one terminal each):
 # 2. Mobile API
 cd C:\projects\test\worker\respect-app-api;  php artisan serve --host=0.0.0.0 --port=8000
 
-# 3. Dashboard
+# 3. Dashboard (+ queue workers for push and Excel upload/download, each in its own terminal)
 cd C:\projects\test\worker\respect-dashboard; php artisan serve --host=0.0.0.0 --port=8001
+#    php artisan queue:work database --queue=push,default
+#    php artisan queue:work files --queue=files --timeout=1800
 
 # 4. Worker app (emulator running)
 cd C:\projects\test\worker\respect; npx react-native start

@@ -36,12 +36,12 @@ class FactoryController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return DataTable::of(Factory::query())
-            ->sortable(['name', 'location', 'number_of_workers', 'time_zone', 'ticketAccess', 'id'])
+        return DataTable::of(Factory::query()->withWorkerCount())
+            ->sortable(['name', 'location', 'workers_count', 'time_zone', 'ticketAccess', 'id'])
             ->searchable(['id', 'name', 'location'])
             ->defaultOrder('created_at')
             ->transform(fn (Factory $factory) => $factory->only([
-                'id', 'name', 'suspand', 'location', 'number_of_workers', 'time_zone', 'ticketAccess', 'imageUrl',
+                'id', 'name', 'suspand', 'location', 'workers_count', 'time_zone', 'ticketAccess', 'imageUrl',
             ]))
             ->respond($request);
     }
@@ -52,7 +52,6 @@ class FactoryController extends Controller
             'id' => ['required', 'integer'],
             'name' => ['required', 'string', 'max:500'],
             'location' => ['required', 'string', 'max:500'],
-            'workerNumbers' => ['required', 'integer', 'min:0'],
             'time_zone' => ['required', 'string', Rule::in(timezone_identifiers_list())],
             'ticketAccess' => ['required', Rule::in(['0', '1'])],
             'image' => ImageStore::RULES,
@@ -63,7 +62,6 @@ class FactoryController extends Controller
 
         $factory->name = $input['name'];
         $factory->location = $input['location'];
-        $factory->number_of_workers = $input['workerNumbers'];
         $factory->time_zone = $input['time_zone'];
         $factory->ticketAccess = $input['ticketAccess'];
         $factory->imageUrl = $this->images->storeOr($request->file('image'), $factory->imageUrl);

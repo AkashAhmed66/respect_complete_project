@@ -58,6 +58,7 @@ export default defineConfig({
         'resources/css/app.css',
         'resources/assets/css/demo.css',
         'resources/js/app.js',
+        'resources/js/background-tasks.js',
         ...pageJsFiles,
         ...vendorJsFiles,
         ...LibsJsFiles,

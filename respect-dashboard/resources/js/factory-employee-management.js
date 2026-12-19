@@ -267,10 +267,13 @@ $(function () {
     });
   }
 
-  // Import / delete-from-file are plain form posts (the page reloads with the result);
-  // only stop double submits.
-  $('#importEmployeesForm, #deactivateEmployeesForm').on('submit', function () {
-    setBusy(this, true);
+  // Import / delete-from-file run in the background (forms marked data-bg-upload, see background-tasks.js): the
+  // progress panel follows them, and the list refreshes itself when one of them finishes.
+  document.addEventListener('background-task:finished', event => {
+    const task = event.detail;
+    if (task.status === 'completed' && ['employees.import', 'employees.delete'].includes(task.kind) && dt) {
+      dt.ajax.reload(null, false);
+    }
   });
 
   // Everything below is the add/edit form, only rendered for users who may manage employees.

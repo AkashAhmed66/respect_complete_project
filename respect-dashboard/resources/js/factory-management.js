@@ -93,7 +93,7 @@ $(function () {
       columns: [
         { data: 'name' },
         { data: 'location' },
-        { data: 'number_of_workers' },
+        { data: 'workers_count' },
         { data: 'time_zone' },
         { data: 'ticketAccess' },
         { data: 'action' }
@@ -287,7 +287,6 @@ $(function () {
         $('#data_id').val(data.id);
         $('#factory-name').val(data.name);
         $('#factory-location').val(data.location);
-        $('#factory-workerNumbers').val(data.number_of_workers);
         $('#factory-zone').val(data.time_zone);
         $('#factory-access').val(String(data.ticketAccess));
       })
@@ -314,12 +313,6 @@ $(function () {
       location: {
         validators: {
           notEmpty: { message: 'Please enter the location' }
-        }
-      },
-      workerNumbers: {
-        validators: {
-          notEmpty: { message: 'Please enter the number of workers' },
-          integer: { message: 'Enter a whole number' }
         }
       },
       ticketAccess: {
@@ -355,7 +348,6 @@ $(function () {
     formData.append('name', $('#factory-name').val());
     formData.append('id', $('#data_id').val() || -1);
     formData.append('location', $('#factory-location').val());
-    formData.append('workerNumbers', $('#factory-workerNumbers').val());
     formData.append('time_zone', $('#factory-zone').val());
     formData.append('ticketAccess', $('#factory-access').val());
 

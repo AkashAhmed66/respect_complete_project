@@ -9,9 +9,11 @@ use App\Models\Notice;
 use App\Models\Survey;
 use App\Models\Tips;
 use App\Models\Training;
+use App\Services\Tasks\TaskLauncher;
 use App\Support\Tenancy\FactoryContext;
-use Maatwebsite\Excel\Facades\Excel;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 /** The "Attendees" download offered on every content list. */
 class AttendanceExportController extends Controller
@@ -25,7 +27,7 @@ class AttendanceExportController extends Controller
         'happiness' => [Happiness::class, 'surveys.view'],
     ];
 
-    public function __invoke(FactoryContext $context, int $id, string $type, string $heading, string $fileName): BinaryFileResponse
+    public function __invoke(Request $request, FactoryContext $context, TaskLauncher $tasks, int $id, string $type, string $heading, string $fileName): JsonResponse|RedirectResponse
     {
         abort_unless(isset(self::TYPES[$type]), 404);
         [$model, $permission] = self::TYPES[$type];
@@ -33,9 +35,12 @@ class AttendanceExportController extends Controller
 
         $item = $context->scope($model::query())->findOrFail($id);
 
-        return Excel::download(
-            new TrainingExport((int) $item->factory_id, $item->id, $type, $heading),
+        return $tasks->export(
+            $request, 'attendees.export', $heading,
             (str($fileName)->slug('_')->limit(80, '')->value() ?: 'attendees').'.xlsx',
+            TrainingExport::class,
+            ['factory_id' => (int) $item->factory_id, 'content_id' => $item->id, 'type' => $type, 'heading' => $heading],
+            TrainingExport::countFor((int) $item->factory_id),
         );
     }
 }

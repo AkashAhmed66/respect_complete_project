@@ -240,7 +240,7 @@ $(function () {
               className: 'dropdown-item',
               action: function () {
                 const query = exportQuery();
-                window.location.href = baseUrl + 'export-grievances' + (query ? '?' + query : '');
+                window.BackgroundTasks.start(baseUrl + 'export-grievances' + (query ? '?' + query : ''), { title: 'Grievance register' });
               }
             },
             {
@@ -290,7 +290,7 @@ $(function () {
   // The Download button beside "Clear filters": the Excel export of what the filters and search show.
   filters?.querySelector('[data-rx-download]')?.addEventListener('click', () => {
     const query = exportQuery();
-    window.location.href = baseUrl + 'export-grievances' + (query ? '?' + query : '');
+    window.BackgroundTasks.start(baseUrl + 'export-grievances' + (query ? '?' + query : ''), { title: 'Grievance register' });
   });
 
   // Filters: redraw from the first page whenever one changes.

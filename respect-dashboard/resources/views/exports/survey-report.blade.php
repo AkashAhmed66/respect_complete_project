@@ -26,10 +26,8 @@
                     }
                 }
 
-                foreach ($responses as $response) {
-                    if ($response->question_id == $question->id && isset($counts[(int) $response->answer])) {
-                        $counts[(int) $response->answer]++;
-                    }
+                foreach ($counts as $number => $unused) {
+                    $counts[$number] = $tally[$question->id][$number] ?? 0;
                 }
             @endphp
             <tr>

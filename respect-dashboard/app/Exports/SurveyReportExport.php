@@ -2,33 +2,53 @@
 
 namespace App\Exports;
 
+use App\Models\Happiness;
+use App\Models\HappyQuestions;
+use App\Models\HappyResponses;
+use App\Support\Tasks\QueuedExport;
+use App\Support\Tasks\TaskProgress;
 use Illuminate\Contracts\View\View;
 use Maatwebsite\Excel\Concerns\FromView;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithTitle;
 
-class SurveyReportExport implements FromView, ShouldAutoSize, WithTitle
+/**
+ * The satisfaction survey's report: for each question, how many people chose each option. The counts are added up
+ * by the database (one grouped query), so a survey with hundreds of thousands of answers costs the same as a small one.
+ */
+class SurveyReportExport implements FromView, QueuedExport, ShouldAutoSize, WithTitle
 {
-    protected $survey;
+    private ?TaskProgress $progress = null;
 
-    protected $questions;
+    public function __construct(private readonly Happiness $survey) {}
 
-    protected $responses;
-
-    public function __construct($survey, $questions, $responses)
+    public static function fromPayload(array $args): static
     {
-        $this->survey = $survey;
-        $this->questions = $questions;
-        $this->responses = $responses;
+        return new static(Happiness::query()->findOrFail($args['survey_id']));
+    }
+
+    public function reportTo(TaskProgress $progress): void
+    {
+        $this->progress = $progress;
     }
 
     public function view(): View
     {
-        return view('exports.survey-report', [
-            'survey' => $this->survey,
-            'questions' => $this->questions,
-            'responses' => $this->responses,
-        ]);
+        $this->progress?->stage('Counting the answers', 20);
+        $questions = HappyQuestions::query()->where('happy_id', $this->survey->id)->get();
+
+        // [question id][option number] => how many chose it.
+        $tally = [];
+        HappyResponses::query()->where('survey_id', $this->survey->id)
+            ->selectRaw('question_id, answer, COUNT(*) AS total')->groupBy('question_id', 'answer')
+            ->toBase()->get()
+            ->each(function ($row) use (&$tally) {
+                $tally[(int) $row->question_id][(int) $row->answer] = (int) $row->total;
+            });
+
+        $this->progress?->stage('Building the report', 60);
+
+        return view('exports.survey-report', ['survey' => $this->survey, 'questions' => $questions, 'tally' => $tally]);
     }
 
     public function title(): string

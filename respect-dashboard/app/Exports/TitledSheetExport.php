@@ -2,6 +2,8 @@
 
 namespace App\Exports;
 
+use App\Support\Tasks\LoadsByIds;
+use App\Support\Tasks\QueuedExport;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithCustomStartCell;
@@ -17,8 +19,10 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * The dashboard's spreadsheet layout: a bold title in row 1 (merged across
  * the columns), bold headings in row 2, data from row 3.
  */
-abstract class TitledSheetExport implements FromCollection, WithCustomStartCell, WithHeadings, WithMapping, WithStyles, WithTitle
+abstract class TitledSheetExport implements FromCollection, QueuedExport, WithCustomStartCell, WithHeadings, WithMapping, WithStyles, WithTitle
 {
+    use LoadsByIds;
+
     private int $serial = 0;
 
     abstract protected function sheetHeading(): string;
@@ -50,6 +54,8 @@ abstract class TitledSheetExport implements FromCollection, WithCustomStartCell,
 
     public function map($row): array
     {
+        $this->progress?->tick();
+
         return $this->numbered() ? [++$this->serial, ...$this->values($row)] : $this->values($row);
     }
 

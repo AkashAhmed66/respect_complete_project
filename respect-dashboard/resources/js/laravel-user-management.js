@@ -162,12 +162,13 @@ $(function () {
               exportOptions
             },
             {
-              extend: 'excel',
-              action: exportAllRows,
-              title: 'Users',
+              // Built in the background (this list can hold every worker of every factory).
               text: '<i class="ri-file-excel-line me-1"></i>Excel',
               className: 'dropdown-item',
-              exportOptions
+              action: function () {
+                const search = dt ? dt.search() : '';
+                window.BackgroundTasks.start(baseUrl + 'user-export' + (search ? '?search=' + encodeURIComponent(search) : ''), { title: 'Users' });
+              }
             },
             {
               extend: 'pdf',

@@ -4,15 +4,14 @@ namespace Tests\Feature;
 
 use App\Exports\SurveyReportExport;
 use App\Models\Happiness;
-use App\Models\HappyQuestions;
-use App\Models\HappyResponses;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BackgroundTaskHelpers;
 use Tests\Support\DashboardFixtures;
 use Tests\TestCase;
 
 class SurveyReportTest extends TestCase
 {
-    use DashboardFixtures, RefreshDatabase;
+    use BackgroundTaskHelpers, DashboardFixtures, RefreshDatabase;
 
     private int $survey;
 
@@ -22,6 +21,7 @@ class SurveyReportTest extends TestCase
     {
         parent::setUp();
         $this->setUpFixtures();
+        $this->useTaskDisk();
 
         $this->survey = $this->insertRow('happiness', ['title' => 'Q4 survey', 'factory_id' => $this->factory->id, 'date' => now()]);
         // Option 3 is empty: answers keep their option numbers.
@@ -50,16 +50,14 @@ class SurveyReportTest extends TestCase
 
     public function test_the_export_counts_answers_by_option_number(): void
     {
-        $html = (new SurveyReportExport(
-            Happiness::query()->findOrFail($this->survey),
-            HappyQuestions::query()->where('happy_id', $this->survey)->get(),
-            HappyResponses::query()->where('survey_id', $this->survey)->get(),
-        ))->view()->render();
+        $html = (new SurveyReportExport(Happiness::query()->findOrFail($this->survey)))->view()->render();
 
         // Columns: Very (1), Somewhat (0), Not at all (2).
         $this->assertMatchesRegularExpression('/Very.*Somewhat.*Not at all/s', $html);
         $this->assertMatchesRegularExpression('/>1<\/td>\s*<td[^>]*>0<\/td>\s*<td[^>]*>2<\/td>/', $html);
 
-        $this->actingAs($this->factoryAdmin)->get("/survey-report/export/{$this->survey}")->assertOk()->assertDownload();
+        $this->actingAs($this->factoryAdmin);
+        $sheet = $this->download("/survey-report/export/{$this->survey}");
+        $this->assertSame([1, 0, 2], array_map('intval', array_slice($sheet->toArray()[4] ?? [], 0, 3)));
     }
 }
