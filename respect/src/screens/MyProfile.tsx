@@ -26,7 +26,8 @@ export default function MyProfile() {
 
   useFocusEffect(
     useCallback(() => {
-      refresh();
+      // The badges are already read when the app opens and after every push; only look again if it has been a while.
+      refresh({ maxAgeMs: 30_000 });
     }, [refresh]),
   );
 

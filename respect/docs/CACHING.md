@@ -32,3 +32,24 @@ Marking an item seen updates the saved copy too.
 
 Give its fetcher a `pageKey(path)`, pass `cacheKey` to `useFeed`, and add its push screen name to
 `LIST_FOR_SCREEN` in `contentSync.ts`.
+
+## Keeping requests down
+
+This app is used by many people on mobile data, so each screen asks the server only when it has to.
+
+- **Badges** (`NotificationCountsContext`): `flush` sends nothing when the badge is already 0, sends one reset when
+  the tab and the screen both ask, and uses the counts the server answers with (`POST /me/badges/{counter}/reset`
+  returns them), so there is no second request. Badge reads made within two seconds of each other are one request;
+  `refresh({ maxAgeMs })` skips a read that is not needed yet.
+- **Read / unread**: opening an item that was already read sends nothing (`useMarkSeenOnOpen(type, id, seen)`).
+- **Lists** (`useFeed`): a saved copy younger than 30 seconds is shown without a request, on open and on return to
+  the screen. Pull to refresh and Retry always go to the server. A first page fetched in the last 3 seconds is reused.
+- **Pushes and returning to the app** (`services/contentSync`): the one place that reacts. It fetches each list's first
+  page once; every screen that shows it, and Home, picks up the saved copy (`subscribe`). It refreshes only lists the
+  person has opened whose copy is more than a minute old.
+- **Home** (`useHomeData`): fetches only the lists whose saved copy is more than a minute old, and shows a fresher
+  copy made by another screen or a push without asking.
+
+Measured on the emulator (requests): open the app 8 → 7, open a tab 3 → 1, switch back to a tab 4 → 0, return to
+Home 7 → 0, open a read notice 1 → 0, return from a notice to the list 2 → 0, leave the app and come back 25 → 5,
+a push while the list is open 11 → 3.

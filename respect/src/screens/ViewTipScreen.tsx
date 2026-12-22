@@ -13,7 +13,7 @@ type Props = NativeStackScreenProps<SharedContentParamList, 'ViewTipScreen'>;
 const ViewTipScreen = ({ route }: Props) => {
   const { t } = useTranslation();
   const tip = route.params;
-  useMarkSeenOnOpen('tips', tip.id);
+  useMarkSeenOnOpen('tips', tip.id, tip.seen);
 
   const categoryKey = tipCategoryKey(tip.category);
 

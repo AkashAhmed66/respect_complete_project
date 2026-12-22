@@ -23,6 +23,9 @@ export interface CacheEntry<T> {
 let scope: string | null = null;
 const memory = new Map<string, CacheEntry<unknown>>();
 const inFlight = new Map<string, Promise<unknown>>();
+/** The answer of the last finished `shared` request per key, kept for a few seconds. */
+const recent = new Map<string, { at: number; value: unknown }>();
+const listeners = new Map<string, Set<(value: unknown) => void>>();
 
 function storageKey(key: string): string {
   return `${PREFIX}${scope}.${key}`;
@@ -37,6 +40,7 @@ export function setCacheScope(id: string | number | null): void {
   scope = next;
   memory.clear();
   inFlight.clear();
+  recent.clear();
 }
 
 export function getCacheScope(): string | null {
@@ -93,6 +97,28 @@ export function save<T>(key: string, value: T): void {
   AsyncStorage.setItem(storageKey(key), JSON.stringify(entry)).catch(
     () => undefined,
   );
+  notify(key, value);
+}
+
+function notify(key: string, value: unknown): void {
+  listeners.get(key)?.forEach(listener => listener(value));
+}
+
+/**
+ * Be told whenever the saved copy of `key` changes (a fetch from anywhere: a screen, Home, a push). Screens use
+ * this instead of fetching again themselves. Returns the function that stops listening.
+ */
+export function subscribe<T>(
+  key: string,
+  listener: (value: T) => void,
+): () => void {
+  const set = listeners.get(key) ?? new Set();
+  const wrapped = listener as (value: unknown) => void;
+  set.add(wrapped);
+  listeners.set(key, set);
+  return () => {
+    set.delete(wrapped);
+  };
 }
 
 /** Change the saved copy in place (for example, mark an item seen) without touching when it was saved. */
@@ -109,6 +135,7 @@ export function patch<T>(key: string, change: (value: T) => T): void {
   AsyncStorage.setItem(storageKey(key), JSON.stringify(next)).catch(
     () => undefined,
   );
+  notify(key, next.value);
 }
 
 export function isFresh(entry: CacheEntry<unknown>, maxAgeMs = FRESH_MS) {
@@ -119,6 +146,7 @@ export function isFresh(entry: CacheEntry<unknown>, maxAgeMs = FRESH_MS) {
 export async function clearCache(): Promise<void> {
   memory.clear();
   inFlight.clear();
+  recent.clear();
   try {
     const keys = await AsyncStorage.getAllKeys();
     const ours = keys.filter(key => key.startsWith(PREFIX));
@@ -133,19 +161,44 @@ export async function clearCache(): Promise<void> {
 /**
  * One request per `key` at a time: asking again while one is running returns the same promise. A push, Home
  * and the list screen all want the same first page, and should cost one request.
+ *
+ * With `ttlMs`, an answer that finished less than that long ago is returned again instead of asking the server
+ * once more (screens that open one after another). `forget(key)` makes the next call ask for real.
  */
-export function shared<T>(key: string, run: () => Promise<T>): Promise<T> {
+export function shared<T>(
+  key: string,
+  run: () => Promise<T>,
+  ttlMs = 0,
+): Promise<T> {
+  if (ttlMs > 0) {
+    const last = recent.get(key);
+    if (last && Date.now() - last.at < ttlMs) {
+      return Promise.resolve(last.value as T);
+    }
+  }
   const running = inFlight.get(key) as Promise<T> | undefined;
   if (running) {
     return running;
   }
-  const promise = run().finally(() => {
-    if (inFlight.get(key) === promise) {
-      inFlight.delete(key);
-    }
-  });
+  const promise = run()
+    .then(value => {
+      if (ttlMs > 0) {
+        recent.set(key, { at: Date.now(), value });
+      }
+      return value;
+    })
+    .finally(() => {
+      if (inFlight.get(key) === promise) {
+        inFlight.delete(key);
+      }
+    });
   inFlight.set(key, promise);
   return promise;
+}
+
+/** The next `shared` call for `key` asks the server again (a pull to refresh, or a retry after a push). */
+export function forget(key: string): void {
+  recent.delete(key);
 }
 
 /** The key a first page of `path` is saved under (`perPage` for the short pages Home asks for). */

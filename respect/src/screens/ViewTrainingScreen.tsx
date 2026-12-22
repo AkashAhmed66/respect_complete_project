@@ -13,7 +13,7 @@ type Props = NativeStackScreenProps<
 
 const ViewTrainingScreen = ({ route }: Props) => {
   const training = route.params;
-  useMarkSeenOnOpen('trainings', training.id);
+  useMarkSeenOnOpen('trainings', training.id, training.seen);
 
   return (
     <ContentDetail

@@ -58,12 +58,19 @@ async function fetchList<D, T>(
     return request();
   }
   const key = pageKey(path, perPage);
-  return shared(key, async () => {
-    const page = await request();
-    save(key, page);
-    return page;
-  });
+  return shared(
+    key,
+    async () => {
+      const page = await request();
+      save(key, page);
+      return page;
+    },
+    FIRST_PAGE_REUSE_MS,
+  );
 }
+
+/** A first page fetched this recently is reused (screens that open one after another ask once). */
+export const FIRST_PAGE_REUSE_MS = 3000;
 
 /** Where each list's first page is saved: screens read these to open at once. */
 export const PAGE_KEYS = {

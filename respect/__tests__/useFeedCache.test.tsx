@@ -2,6 +2,7 @@ import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { useFeed } from '../src/hooks/useFeed';
+import { emitPush } from '../src/services/pushEvents';
 import { peek, save, setCacheScope } from '../src/cache/contentCache';
 import type { FeedBase, Page } from '../src/types/models';
 
@@ -45,9 +46,18 @@ beforeEach(async () => {
   setCacheScope(7);
 });
 
+/** Pretend the saved copy is a minute old (it was saved by an earlier visit). */
+function ageSavedCopy() {
+  const now = Date.now();
+  return jest.spyOn(Date, 'now').mockReturnValue(now + 60_000);
+}
+
+afterEach(() => jest.restoreAllMocks());
+
 describe('useFeed with a saved copy', () => {
   it('shows the saved copy on the first render, with no loading state, then the fresh list', async () => {
     save<Page<Item>>(KEY, { items: [item(1)], nextCursor: null });
+    ageSavedCopy();
     let resolve!: (page: Page<Item>) => void;
     const fetchPage = jest.fn(
       () => new Promise<Page<Item>>(r => (resolve = r)),
@@ -72,6 +82,7 @@ describe('useFeed with a saved copy', () => {
 
   it('keeps showing the saved copy, and says so, when the server cannot be reached', async () => {
     save<Page<Item>>(KEY, { items: [item(1), item(2)], nextCursor: null });
+    ageSavedCopy();
     const fetchPage = jest.fn(async () => {
       throw new Error('offline');
     });
@@ -98,6 +109,62 @@ describe('useFeed with a saved copy', () => {
     expect(get().status).toBe('ready');
     expect(get().items.map(i => i.id)).toEqual([5]);
     expect(get().offline).toBe(true);
+  });
+
+  it('does not ask the server when the saved copy is only seconds old', async () => {
+    save<Page<Item>>(KEY, { items: [item(1)], nextCursor: null });
+    const fetchPage = jest.fn(async () => ({
+      items: [item(1), item(2)],
+      nextCursor: null,
+    }));
+    const { get } = await renderFeed(fetchPage);
+
+    expect(fetchPage).not.toHaveBeenCalled();
+    expect(get().items.map(i => i.id)).toEqual([1]);
+  });
+
+  it('shows what someone else fetched (a push, Home) without a request of its own', async () => {
+    save<Page<Item>>(KEY, { items: [item(1)], nextCursor: null });
+    const fetchPage = jest.fn(async () => ({
+      items: [item(1)],
+      nextCursor: null,
+    }));
+    const { get } = await renderFeed(fetchPage);
+
+    await act(async () => {
+      save<Page<Item>>(KEY, { items: [item(2), item(1)], nextCursor: null });
+    });
+
+    expect(get().items.map(i => i.id)).toEqual([2, 1]);
+    expect(fetchPage).not.toHaveBeenCalled();
+  });
+
+  it('goes to the server on a pull to refresh even though the copy is fresh', async () => {
+    save<Page<Item>>(KEY, { items: [item(1)], nextCursor: null });
+    const fetchPage = jest.fn(async () => ({
+      items: [item(3), item(1)],
+      nextCursor: null,
+    }));
+    const { get } = await renderFeed(fetchPage);
+    await act(async () => {
+      await get().refresh();
+    });
+
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+    expect(get().items.map(i => i.id)).toEqual([3, 1]);
+  });
+
+  it('does not react to a push by itself: the coordinator fetches the list once for every screen', async () => {
+    save<Page<Item>>(KEY, { items: [item(1)], nextCursor: null });
+    const fetchPage = jest.fn(async () => ({
+      items: [item(1)],
+      nextCursor: null,
+    }));
+    await renderFeed(fetchPage);
+    await act(async () => {
+      emitPush({ reason: 'foreground', screen: 'ViewNoticeScreen' });
+    });
+    expect(fetchPage).not.toHaveBeenCalled();
   });
 
   it('shows an error when there is neither a saved copy nor a connection', async () => {

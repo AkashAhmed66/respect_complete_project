@@ -45,10 +45,20 @@ const COUNTER_FOR_SCREEN: Record<string, CounterName> = {
 /** Chat changes that are pushed silently and never raise the badge. */
 const SILENT_EVENTS = ['edited', 'deleted'];
 
+interface RefreshOptions {
+  /** Ask the server for real, even if the badges were read a moment ago (a pull to refresh). */
+  fresh?: boolean;
+  /** Do nothing if the badges were read less than this long ago. */
+  maxAgeMs?: number;
+}
+
 interface CountsContextValue {
   counts: NotificationCounts;
-  refresh: () => Promise<void>;
-  /** Reset one badge (the user opened that section). */
+  refresh: (options?: RefreshOptions) => Promise<void>;
+  /**
+   * The user opened a section: clear its badge. Does nothing when the badge is already 0 (no request), and asking
+   * twice at once (the tab and the screen both do) sends one.
+   */
   flush: (counter: CounterName) => Promise<void>;
 }
 
@@ -66,42 +76,71 @@ export function NotificationCountsProvider({
   countsRef.current = counts;
   const mounted = useRef(true);
   const syncRun = useRef(0);
+  /** When the badges were last read from the server (ms since 1970). */
+  const lastRead = useRef(0);
+  /** A reset that is on its way, per badge. */
+  const clearing = useRef(new Map<CounterName, Promise<void>>());
 
-  const refresh = useCallback(async () => {
-    if (userId == null) {
-      setCounts(EMPTY);
-      return;
-    }
-    // Show the last known numbers while the new ones load (nothing yet means nothing was saved).
-    loadSaved<NotificationCounts>(BADGES_KEY).then(saved => {
-      if (saved && mounted.current) {
-        setCounts(current =>
-          Object.values(current).some(n => n > 0) ? current : saved.value,
-        );
-      }
-    });
-    try {
-      const next = await badgesApi.fetchBadges();
-      save(BADGES_KEY, next);
-      setCounts({ ...EMPTY, ...next });
-    } catch {
-      // Badges are cosmetic; keep the last known values on failure.
-    }
-  }, [userId]);
+  /** Show and keep new counts. */
+  const apply = useCallback((next: NotificationCounts) => {
+    save(BADGES_KEY, next);
+    lastRead.current = Date.now();
+    setCounts({ ...EMPTY, ...next });
+  }, []);
 
-  const flush = useCallback(
-    async (counter: CounterName) => {
+  const refresh = useCallback(
+    async ({ fresh = false, maxAgeMs = 0 }: RefreshOptions = {}) => {
       if (userId == null) {
+        setCounts(EMPTY);
         return;
       }
+      if (maxAgeMs > 0 && Date.now() - lastRead.current < maxAgeMs) {
+        return;
+      }
+      // Show the last known numbers while the new ones load (nothing yet means nothing was saved).
+      loadSaved<NotificationCounts>(BADGES_KEY).then(saved => {
+        if (saved && mounted.current) {
+          setCounts(current =>
+            Object.values(current).some(n => n > 0) ? current : saved.value,
+          );
+        }
+      });
       try {
-        await badgesApi.resetBadge(counter);
-        await refresh();
+        apply(await badgesApi.fetchBadges({ fresh }));
       } catch {
-        // See above.
+        // Badges are cosmetic; keep the last known values on failure.
       }
     },
-    [userId, refresh],
+    [userId, apply],
+  );
+
+  const flush = useCallback(
+    (counter: CounterName): Promise<void> => {
+      if (userId == null || countsRef.current[counter] === 0) {
+        return Promise.resolve();
+      }
+      const running = clearing.current.get(counter);
+      if (running) {
+        return running;
+      }
+      const request = (async () => {
+        try {
+          const next = await badgesApi.resetBadge(counter);
+          if (next) {
+            apply(next);
+          } else {
+            await refresh({ fresh: true }); // an older server answers with nothing
+          }
+        } catch {
+          // See above.
+        } finally {
+          clearing.current.delete(counter);
+        }
+      })();
+      clearing.current.set(counter, request);
+      return request;
+    },
+    [userId, refresh, apply],
   );
 
   useEffect(() => {
@@ -126,13 +165,14 @@ export function NotificationCountsProvider({
         const run = ++syncRun.current;
 
         retryUntil(
-          async () => {
-            const next = await badgesApi.fetchBadges();
+          async attempt => {
+            // The first read may reuse one made a moment ago by another screen; a retry is asking because the
+            // first answer was too old, so it goes to the server.
+            const next = await badgesApi.fetchBadges({ fresh: attempt > 0 });
             if (!mounted.current) {
               return true;
             }
-            save(BADGES_KEY, next);
-            setCounts({ ...EMPTY, ...next });
+            apply(next);
             return !raises || counter === undefined || next[counter] > before;
           },
           {
@@ -141,7 +181,7 @@ export function NotificationCountsProvider({
           },
         );
       }),
-    [userId],
+    [userId, apply],
   );
 
   useEffect(() => {

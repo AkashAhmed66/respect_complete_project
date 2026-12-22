@@ -2,7 +2,7 @@ import { http } from './client';
 import { pageKey, save, shared } from '../cache/contentCache';
 import { idempotencyHeaders } from './idempotency';
 import { mapMessage, mapPage, mapTicket, unwrapResource } from './mappers';
-import type { Cursor } from './content';
+import { FIRST_PAGE_REUSE_MS, type Cursor } from './content';
 import type { LocalFile } from './me';
 import type { MessageDto, PageDto, TicketDto } from './dto';
 import type { ID, Page, Ticket, TicketMessage } from '../types/models';
@@ -32,11 +32,15 @@ export async function fetchTickets(
     return request();
   }
   const key = pageKey('/tickets', perPage);
-  return shared(key, async () => {
-    const page = await request();
-    save(key, page);
-    return page;
-  });
+  return shared(
+    key,
+    async () => {
+      const page = await request();
+      save(key, page);
+      return page;
+    },
+    FIRST_PAGE_REUSE_MS,
+  );
 }
 
 export async function fetchTicket(id: ID): Promise<Ticket> {
