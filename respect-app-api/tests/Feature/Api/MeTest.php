@@ -82,8 +82,11 @@ class MeTest extends TestCase
             'user_id' => $user->id, 'factory_id' => $user->factory_id, 'notice_count' => 4, 'quiz_count' => 2, 'more_count' => 3,
         ]);
 
-        $this->postJson('/api/v1/me/badges/notice/reset', [], $headers)->assertNoContent();
-        $this->postJson('/api/v1/me/badges/quiz/reset', [], $headers)->assertNoContent();
+        // A reset answers with every badge as it is now, so the app needs no second request.
+        $this->postJson('/api/v1/me/badges/notice/reset', [], $headers)->assertOk()
+            ->assertJsonPath('data.notice', 0)->assertJsonPath('data.quiz', 2)->assertJsonPath('data.more', 3);
+        $this->postJson('/api/v1/me/badges/quiz/reset', [], $headers)->assertOk()
+            ->assertJsonPath('data.quiz', 0)->assertJsonPath('data.more', 2);
 
         $this->getJson('/api/v1/me/badges', $headers)
             ->assertJsonPath('data.notice', 0)->assertJsonPath('data.quiz', 0)
@@ -97,7 +100,7 @@ class MeTest extends TestCase
         DB::table('notification_counts')->insert(['user_id' => $other->id, 'factory_id' => 1, 'notice_count' => 9]);
 
         $this->postJson('/api/v1/me/badges/notice_count; DROP TABLE users/reset', [], $this->bearer($user))->assertNotFound();
-        $this->postJson('/api/v1/me/badges/notice/reset', [], $this->bearer($user))->assertNoContent();
+        $this->postJson('/api/v1/me/badges/notice/reset', [], $this->bearer($user))->assertOk();
 
         $this->assertSame(9, (int) DB::table('notification_counts')->where('user_id', $other->id)->value('notice_count'));
     }
