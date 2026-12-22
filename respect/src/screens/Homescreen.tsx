@@ -53,6 +53,8 @@ const Homescreen = () => {
           <SummaryCard />
         </View>
 
+        <Services />
+
         {view.latestNotice ? (
           <>
             <SectionTitle
@@ -65,8 +67,6 @@ const Homescreen = () => {
         ) : null}
 
         {!ready ? <HomeSkeleton /> : null}
-
-        <Services />
 
         {view.todo.length > 0 ? (
           <View style={styles.block}>
