@@ -129,7 +129,10 @@ export default function ViewTicketScreen({ route }: Props) {
                     ? byId.get(String(item.message.replyToId))
                     : undefined
                 }
+                // The first team message of a worker's own grievance is the standard "we are addressing it" text; one the
+                // Super Admin opened says what it says.
                 showAutoReply={
+                  !ticket?.fromSuperAdmin &&
                   item.message.id === messages[0]?.id &&
                   item.message.sender === 'admin'
                 }
