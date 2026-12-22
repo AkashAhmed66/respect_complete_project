@@ -18,7 +18,7 @@ class DeletionConfirmation
 
     public function __construct(private readonly Session $session) {}
 
-    public function send(string $subject, int $id, string $email): void
+    public function send(string $subject, int|string $id, string $email, string $what = 'the deletion'): void
     {
         $code = (string) random_int(1000, 9999);
 
@@ -28,13 +28,13 @@ class DeletionConfirmation
         ]);
 
         Mail::to($email)->send(new DeleteFactoryMail([
-            'title' => 'Enter this 4-digit code to confirm the deletion',
+            'title' => 'Enter this 4-digit code to confirm '.$what,
             'body' => 'Verification code: '.$code,
         ]));
     }
 
     /** Checks (and uses up) the code for this subject. */
-    public function verify(string $subject, int $id, ?string $code): bool
+    public function verify(string $subject, int|string $id, ?string $code): bool
     {
         $entry = $this->session->pull($this->key($subject, $id));
 
@@ -44,7 +44,16 @@ class DeletionConfirmation
             && Hash::check(trim($code), $entry['hash']);
     }
 
-    private function key(string $subject, int $id): string
+    /** The one code that confirms deleting this whole set of rows at once (it is no good for any other set). */
+    public static function forMany(array $ids): string
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        sort($ids);
+
+        return 'many-'.sha1(implode(',', $ids));
+    }
+
+    private function key(string $subject, int|string $id): string
     {
         return "deletion_confirmation.{$subject}.{$id}";
     }

@@ -4,6 +4,7 @@
 
 'use strict';
 
+import { selectable } from './shared/row-selection';
 import { exportAllRows } from './datatable-export-all';
 import {
   escapeHtml,
@@ -84,7 +85,13 @@ $(function () {
       });
     }
 
-    dt = dtTable.DataTable({
+    dt = selectable(dtTable, {
+      enabled: mayManage,
+      noun: 'department',
+      plural: 'departments',
+      url: baseUrl + 'department-list/bulk-delete',
+      warning: 'Their sections are deleted too. This cannot be undone.'
+    }).DataTable({
       processing: true,
       serverSide: true,
       ajax: {

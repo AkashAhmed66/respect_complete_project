@@ -4,6 +4,7 @@
 
 'use strict';
 
+import { selectable } from './shared/row-selection';
 import { exportAllRows } from './datatable-export-all';
 import { initContentFilters } from './shared/content-filters';
 import {
@@ -101,7 +102,13 @@ $(function () {
 
   // Surveys datatable
   if (dt_user_table.length) {
-    dt_user = dt_user_table.DataTable({
+    dt_user = selectable(dt_user_table, {
+      enabled: manage,
+      noun: 'survey',
+      plural: 'surveys',
+      url: baseUrl + 'happiness-list/bulk-delete',
+      warning: 'Their questions are deleted too. This cannot be undone.'
+    }).DataTable({
       processing: true,
       serverSide: true,
       ajax: {

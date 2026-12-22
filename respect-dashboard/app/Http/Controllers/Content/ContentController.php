@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Content;
 
 use App\Exports\ContentExport;
+use App\Http\Controllers\Concerns\DeletesInBulk;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Factory;
@@ -49,6 +50,8 @@ use Illuminate\View\View;
  */
 abstract class ContentController extends Controller
 {
+    use DeletesInBulk;
+
     public function __construct(
         protected readonly FactoryContext $context,
         protected readonly ImageStore $images,

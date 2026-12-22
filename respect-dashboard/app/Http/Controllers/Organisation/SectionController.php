@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Organisation;
 
+use App\Http\Controllers\Concerns\DeletesInBulk;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Section;
@@ -16,6 +17,8 @@ use Illuminate\View\View;
 /** Sections inside a department. Access follows the department's factory. */
 class SectionController extends Controller
 {
+    use DeletesInBulk;
+
     public function __construct(private readonly FactoryContext $context) {}
 
     public function page(int $department): View

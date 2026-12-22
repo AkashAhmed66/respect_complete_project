@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\People;
 
 use App\Exports\PlatformUsersExport;
+use App\Http\Controllers\Concerns\DeletesInBulk;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Tasks\TaskLauncher;
@@ -21,7 +22,7 @@ use Illuminate\View\View;
  */
 class UserController extends Controller
 {
-    use ManagesFactoryMembers;
+    use DeletesInBulk, ManagesFactoryMembers;
 
     public function __construct(
         private readonly FactoryContext $context,
@@ -96,5 +97,11 @@ class UserController extends Controller
         $this->findMember($id)->delete();
 
         return response()->noContent();
+    }
+
+    /** Nobody deletes their own account by ticking it in a list. */
+    protected function protectedFromBulkDelete(Request $request): array
+    {
+        return [(int) $request->user()->id];
     }
 }

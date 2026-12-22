@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Grievance;
 
 use App\Exports\GrievanceExport;
+use App\Http\Controllers\Concerns\DeletesInBulk;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\TicketResponse;
@@ -28,6 +29,8 @@ use Illuminate\View\View;
  */
 class GrievanceController extends Controller
 {
+    use DeletesInBulk;
+
     public const AUTO_REPLY = 'The Admin will contact you soon!';
 
     public function __construct(

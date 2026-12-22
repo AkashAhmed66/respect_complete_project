@@ -80,9 +80,15 @@ class FactoryController extends Controller
     {
         $input = $request->validate([
             'type' => ['nullable', Rule::in(['factory', 'brand'])],
-            'id' => ['required', 'integer'],
+            'id' => ['required_without:ids', 'integer'],
+            'ids' => ['required_without:id', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer', 'min:1'],
         ]);
         $type = $input['type'] ?? 'factory';
+
+        if (isset($input['ids'])) {
+            return $this->sendCodeForMany($request, $confirmation, $type, array_values(array_unique($input['ids'])));
+        }
 
         if ($type === 'brand') {
             abort_unless($request->user()->can('brands.manage'), 403);
@@ -94,6 +100,49 @@ class FactoryController extends Controller
         $confirmation->send($type, (int) $input['id'], $request->user()->email);
 
         return response()->json(['sent' => true, 'email' => $request->user()->email]);
+    }
+
+    /** One code for deleting several rows of the table at once; it names how many, and works only for that selection. */
+    private function sendCodeForMany(Request $request, DeletionConfirmation $confirmation, string $type, array $ids): JsonResponse
+    {
+        if ($type === 'brand') {
+            abort_unless($request->user()->can('brands.manage'), 403);
+            $found = User::query()->brands()->whereIn('id', $ids)->count();
+        } else {
+            $found = Factory::query()->whereIn('id', $ids)->count();
+        }
+        abort_unless($found === count($ids), 404);
+
+        $what = 'deleting '.count($ids).' '.($type === 'brand' ? 'brand accounts' : 'factories');
+        $confirmation->send($type, DeletionConfirmation::forMany($ids), $request->user()->email, $what);
+
+        return response()->json(['sent' => true, 'email' => $request->user()->email]);
+    }
+
+    /** Deletes the factories ticked in the table; the code mailed for exactly this selection is required. */
+    public function destroyMany(Request $request, DeletionConfirmation $confirmation): JsonResponse
+    {
+        $input = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer', 'min:1'],
+            'code' => ['required', 'string'],
+        ]);
+        $ids = array_values(array_unique(array_map('intval', $input['ids'])));
+
+        if (! $confirmation->verify('factory', DeletionConfirmation::forMany($ids), $input['code'])) {
+            return response()->json(['message' => 'The verification code is wrong or has expired.'], 422);
+        }
+
+        $deleted = 0;
+        foreach (Factory::query()->whereIn('id', $ids)->get() as $factory) {
+            DB::transaction(function () use ($factory) {
+                $this->removeFromFactoryLists($factory->id);
+                $factory->delete();
+            });
+            $deleted++;
+        }
+
+        return response()->json(['deleted' => $deleted, 'skipped' => count($ids) - $deleted, 'failed' => 0]);
     }
 
     public function destroy(Request $request, int $id, DeletionConfirmation $confirmation): Response|JsonResponse

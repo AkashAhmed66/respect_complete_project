@@ -75,6 +75,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
         Route::post('/factory-list', [FactoryController::class, 'store'])->name('factory-list.store');
         Route::get('/factory-list/{id}/edit', [FactoryController::class, 'edit'])->name('factory-list.edit');
         Route::delete('/factory-list/{id}', [FactoryController::class, 'destroy'])->name('factory-list.destroy');
+        Route::post('/factory-list/bulk-delete', [FactoryController::class, 'destroyMany'])->name('factory-list.bulk-destroy');
         Route::post('/suspand-factory/{id}', [FactoryController::class, 'suspend'])->name('suspand-factory');
         Route::post('/unsuspand-factory/{id}', [FactoryController::class, 'unsuspend'])->name('unsuspand-factory');
     });
@@ -97,8 +98,10 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     Route::middleware('can:departments.manage')->group(function () {
         Route::post('/department-list', [DepartmentController::class, 'store'])->name('department-list.store');
         Route::delete('/department-list/{id}', [DepartmentController::class, 'destroy'])->name('department-list.destroy');
+        Route::post('/department-list/bulk-delete', [DepartmentController::class, 'destroyMany'])->name('department-list.bulk-destroy');
         Route::post('/section-list', [SectionController::class, 'store'])->name('section-list.store');
         Route::delete('/section-list/{id}', [SectionController::class, 'destroy'])->name('section-list.destroy');
+        Route::post('/section-list/bulk-delete', [SectionController::class, 'destroyMany'])->name('section-list.bulk-destroy');
     });
 
     // Factory admins.
@@ -127,6 +130,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     // People of any accessible factory (edit/delete from the admin and employee lists).
     Route::get('/user-list/{id}/edit', [UserController::class, 'edit'])->middleware('permission:admins.view,employees.view')->name('user-list.edit');
     Route::delete('/user-list/{id}', [UserController::class, 'destroy'])->middleware('permission:admins.manage,employees.manage')->name('user-list.destroy');
+    Route::post('/user-list/bulk-delete', [UserController::class, 'destroyMany'])->middleware('permission:admins.manage,employees.manage')->name('user-list.bulk-destroy');
     Route::middleware('can:users.view-all')->group(function () {
         Route::get('/laravel/user-management', [UserController::class, 'page'])->name('laravel-example-user-management');
         Route::get('/user-list', [UserController::class, 'index'])->name('user-list.index');
@@ -143,6 +147,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
         Route::post('/brand-list', [BrandController::class, 'store'])->name('brand-list.store');
         Route::get('/brand-list/{id}/edit', [BrandController::class, 'edit'])->name('brand-list.edit');
         Route::delete('/brand-list/{id}', [BrandController::class, 'destroy'])->name('brand-list.destroy');
+        Route::post('/brand-list/bulk-delete', [BrandController::class, 'destroyMany'])->name('brand-list.bulk-destroy');
     });
 
     // Published content: notices, tips, trainings, quizzes, satisfaction surveys.
@@ -163,6 +168,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
         Route::middleware("can:{$permission}.manage")->group(function () use ($module, $controller) {
             Route::post("/{$module}-list", [$controller, 'store'])->name("{$module}-list.store");
             Route::delete("/{$module}-list/{id}", [$controller, 'destroy'])->name("{$module}-list.destroy");
+            Route::post("/{$module}-list/bulk-delete", [$controller, 'destroyMany'])->name("{$module}-list.bulk-destroy");
             if (in_array($module, ['survey', 'happiness'], true)) {
                 Route::post("/{$module}-list/{id}/publish", [$controller, 'publish'])->name("{$module}-list.publish");
             }
@@ -181,6 +187,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
         Route::post('/question-list', [QuizQuestionController::class, 'store'])->name('question-list.store');
         Route::post('/question-list/batch', [QuizQuestionController::class, 'storeMany'])->name('question-list.store-many');
         Route::delete('/question-list/{id}', [QuizQuestionController::class, 'destroy'])->name('question-list.destroy');
+        Route::post('/question-list/bulk-delete', [QuizQuestionController::class, 'destroyMany'])->name('question-list.bulk-destroy');
     });
 
     // Satisfaction survey questions and report.
@@ -196,6 +203,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
         Route::post('/happy-question-list', [SurveyQuestionController::class, 'store'])->name('happy-question-list.store');
         Route::post('/happy-question-list/batch', [SurveyQuestionController::class, 'storeMany'])->name('happy-question-list.store-many');
         Route::delete('/happy-question-list/{id}', [SurveyQuestionController::class, 'destroy'])->name('happy-question-list.destroy');
+        Route::post('/happy-question-list/bulk-delete', [SurveyQuestionController::class, 'destroyMany'])->name('happy-question-list.bulk-destroy');
     });
 
     // Grievances and their conversations.
@@ -215,6 +223,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
         Route::post('/app/chat/close-ticket', [GrievanceChatController::class, 'close'])->name('close-ticket');
     });
     Route::delete('/ticket-list/{id}', [GrievanceController::class, 'destroy'])->middleware(['grievances', 'can:grievances.delete'])->name('ticket-list.destroy');
+    Route::post('/ticket-list/bulk-delete', [GrievanceController::class, 'destroyMany'])->middleware(['grievances', 'can:grievances.delete'])->name('ticket-list.bulk-destroy');
 
     // Tools.
     Route::middleware('can:tutorials.manage')->prefix('tutorial/videos')->name('tutorial.videos.')->group(function () {

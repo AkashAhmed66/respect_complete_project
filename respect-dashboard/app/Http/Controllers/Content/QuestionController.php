@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Content;
 
+use App\Http\Controllers\Concerns\DeletesInBulk;
 use App\Http\Controllers\Controller;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
@@ -19,6 +20,8 @@ use Illuminate\View\View;
  */
 abstract class QuestionController extends Controller
 {
+    use DeletesInBulk;
+
     /** Most questions saved in one go. */
     public const MAX_BATCH = 50;
 

@@ -4,6 +4,7 @@
 
 'use strict';
 
+import { selectable } from './shared/row-selection';
 import { exportAllRows } from './datatable-export-all';
 import {
   escapeHtml,
@@ -107,7 +108,13 @@ $(function () {
   let dt = null;
 
   if (dtTable.length) {
-    dt = dtTable.DataTable({
+    dt = selectable(dtTable, {
+      enabled: mayDelete,
+      noun: 'grievance',
+      plural: 'grievances',
+      url: baseUrl + 'ticket-list/bulk-delete',
+      warning: 'Their conversations are deleted too. This cannot be undone.'
+    }).DataTable({
       processing: true,
       serverSide: true,
       ajax: {

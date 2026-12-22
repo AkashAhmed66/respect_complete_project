@@ -89,6 +89,25 @@ class BrandController extends Controller
         return response()->noContent();
     }
 
+    /** Deletes the brand accounts ticked in the table; the code mailed for exactly this selection is required. */
+    public function destroyMany(Request $request, DeletionConfirmation $confirmation): JsonResponse
+    {
+        $input = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer', 'min:1'],
+            'code' => ['required', 'string'],
+        ]);
+        $ids = array_values(array_unique(array_map('intval', $input['ids'])));
+
+        if (! $confirmation->verify('brand', DeletionConfirmation::forMany($ids), $input['code'])) {
+            return response()->json(['message' => 'The verification code is wrong or has expired.'], 422);
+        }
+
+        $deleted = User::query()->brands()->whereIn('id', $ids)->get()->each->delete()->count();
+
+        return response()->json(['deleted' => $deleted, 'skipped' => count($ids) - $deleted, 'failed' => 0]);
+    }
+
     private function find(int|string|null $id): User
     {
         return User::query()->brands()->findOrFail($id);

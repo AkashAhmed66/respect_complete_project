@@ -579,3 +579,89 @@ html.dark-style {
     box-shadow: var(--rx-surface-shadow);
   }
 }
+
+/*
+ * Row selection in the tables (resources/js/shared/row-selection.js): the checkbox column, the ticked rows, and the
+ * floating bar that slides up while something is ticked.
+ */
+table.dataTable th.rx-select-col,
+table.dataTable td.rx-select-col {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding-right: 0.5rem;
+  padding-left: 1rem;
+}
+
+table.dataTable td.rx-select-col .form-check-input,
+table.dataTable th.rx-select-col .form-check-input {
+  margin: 0;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+table.dataTable tbody tr.rx-row-selected > * {
+  --bs-table-bg-state: rgba(var(--bs-primary-rgb), 0.08);
+  background-color: rgba(var(--bs-primary-rgb), 0.08);
+}
+
+.rx-selection-bar {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  z-index: 1055; /* above the floating footer, below dialogs (SweetAlert is 1060) */
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  border-radius: 999px;
+  background-color: var(--rx-surface, #fff);
+  box-shadow:
+    0 0.5rem 1.5rem rgba(38, 43, 67, 0.22),
+    0 0 0 1px rgba(var(--bs-primary-rgb), 0.2);
+  transform: translate(-50%, 160%);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    transform 0.22s ease,
+    opacity 0.22s ease,
+    visibility 0s linear 0.22s;
+}
+
+.rx-selection-bar.is-visible {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  opacity: 1;
+  transition:
+    transform 0.22s ease,
+    opacity 0.22s ease,
+    visibility 0s;
+}
+
+body.rx-has-selection .content-wrapper {
+  padding-bottom: 4.5rem;
+}
+
+.rx-selection-count {
+  margin-right: 0.5rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--bs-heading-color, inherit);
+}
+
+@media (max-width: 575.98px) {
+  .rx-selection-bar {
+    right: 1rem;
+    bottom: 1rem;
+    justify-content: space-between;
+    width: calc(100vw - 2rem);
+    transform: translate(-50%, 160%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-selection-bar,
+  .rx-selection-bar.is-visible {
+    transition: none;
+  }
+}
