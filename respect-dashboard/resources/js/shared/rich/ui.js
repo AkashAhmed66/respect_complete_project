@@ -7,6 +7,19 @@
 
 import { escapeHtml } from './convert';
 
+/**
+ * Swal.fire for the editor's dialogs. The editor lives in a side panel whose focus trap (Bootstrap) pulls focus back
+ * into the panel whenever it moves to the dialog, which is outside it: the second text box could never be typed in.
+ * While a dialog is open, focus moving inside the dialog is no longer reported to the trap.
+ */
+function fire(options) {
+  const keep = event => {
+    if (event.target && event.target.closest && event.target.closest('.swal2-container')) event.stopImmediatePropagation();
+  };
+  document.addEventListener('focusin', keep, true);
+  return Swal.fire(options).finally(() => document.removeEventListener('focusin', keep, true));
+}
+
 const buttons = {
   confirmButton: 'btn btn-primary me-3',
   cancelButton: 'btn btn-label-secondary',
@@ -30,7 +43,7 @@ export async function ask({ title, text = '', fields, confirmText = 'OK' }) {
       .join('') +
     '</div>';
 
-  const result = await Swal.fire({
+  const result = await fire({
     title,
     html,
     showCancelButton: true,
@@ -60,7 +73,7 @@ export async function ask({ title, text = '', fields, confirmText = 'OK' }) {
 }
 
 export async function confirmAction({ title, text, confirmText = 'Yes' }) {
-  const result = await Swal.fire({ title, text, icon: 'question', showCancelButton: true, confirmButtonText: confirmText, cancelButtonText: 'Cancel', customClass: buttons, buttonsStyling: false });
+  const result = await fire({ title, text, icon: 'question', showCancelButton: true, confirmButtonText: confirmText, cancelButtonText: 'Cancel', customClass: buttons, buttonsStyling: false });
   return result.isConfirmed;
 }
 
@@ -121,7 +134,7 @@ export async function editTable(initial, limits = { rows: 30, columns: 6 }) {
   });
 
   draw();
-  const result = await Swal.fire({
+  const result = await fire({
     title: initial ? 'Edit table' : 'Insert table',
     html: root,
     width: 640,
