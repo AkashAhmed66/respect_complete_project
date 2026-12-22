@@ -6,10 +6,20 @@ import type { LocalFile } from './me';
 import type { MessageDto, PageDto, TicketDto } from './dto';
 import type { ID, Page, Ticket, TicketMessage } from '../types/models';
 
-export async function fetchTickets(cursor?: Cursor): Promise<Page<Ticket>> {
+export async function fetchTickets(
+  cursor?: Cursor,
+  perPage?: number,
+): Promise<Page<Ticket>> {
+  const params: Record<string, string | number> = {};
+  if (cursor) {
+    params.cursor = cursor;
+  }
+  if (perPage) {
+    params.per_page = perPage;
+  }
   const { data } = await http.get<PageDto<TicketDto>>(
     '/tickets',
-    cursor ? { params: { cursor } } : undefined,
+    Object.keys(params).length > 0 ? { params } : undefined,
   );
   return mapPage(data, mapTicket);
 }

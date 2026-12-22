@@ -12,8 +12,8 @@ interface Props {
   onPress: (tile: ServiceTile) => void;
 }
 
-const ICON_SIZE = 36;
-const ICON_CIRCLE = 60;
+const ICON_SIZE = 26;
+const ICON_CIRCLE = 44;
 /** A white veil so the icon stays legible on every feature colour. */
 const ICON_VEIL = 'rgba(255, 255, 255, 0.22)';
 
@@ -34,7 +34,12 @@ export const ServiceTileView = React.memo(function TileView({
       <View style={styles.iconCircle}>
         <Icon name={tile.icon} size={ICON_SIZE} color={colors.onPrimary} />
       </View>
-      <AppText variant="heading" color={colors.onPrimary}>
+      <AppText
+        variant="label"
+        color={colors.onPrimary}
+        numberOfLines={2}
+        style={styles.label}
+      >
         {label}
       </AppText>
       {count > 0 ? (
@@ -50,18 +55,19 @@ export const ServiceTileView = React.memo(function TileView({
 
 const styles = StyleSheet.create({
   tile: {
-    flexBasis: '47%',
+    flexBasis: '30%',
     flexGrow: 1,
-    minHeight: 116,
+    minHeight: 104,
     justifyContent: 'space-between',
     padding: spacing.md,
     borderRadius: radius.xl,
   },
+  label: { fontWeight: '700' },
   iconCircle: {
     width: ICON_CIRCLE,
     height: ICON_CIRCLE,
     borderRadius: ICON_CIRCLE / 2,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: ICON_VEIL,

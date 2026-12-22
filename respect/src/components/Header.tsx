@@ -49,9 +49,9 @@ const Header = ({ onChangeLanguage }: { onChangeLanguage: () => void }) => {
         <AppText variant="title" numberOfLines={1}>
           {firstNameOf(user.name)}
         </AppText>
-        {user.factoryName ? (
+        {user.factoryName || user.department ? (
           <AppText variant="label" color={colors.textMuted} numberOfLines={1}>
-            {user.factoryName}
+            {[user.factoryName, user.department].filter(Boolean).join(' · ')}
           </AppText>
         ) : null}
       </View>
