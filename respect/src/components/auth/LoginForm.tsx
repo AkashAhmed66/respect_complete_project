@@ -26,7 +26,7 @@ import { RememberRow } from './RememberRow';
 import { useLoginForm } from './useLoginForm';
 import { useSavedAccountsRedirect } from './useSavedAccountsRedirect';
 import { chooseAnotherAccount } from './selectedAccount';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 import type { AuthStackParamList } from '../../navigation/types';
 
 export type LoginMode = 'phone' | 'email';
@@ -142,29 +142,31 @@ export function LoginForm({ mode }: { mode: LoginMode }) {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  language: { alignSelf: 'flex-end', padding: spacing.lg },
-  content: {
-    alignItems: 'stretch',
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  logo: {
-    alignSelf: 'center',
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
-    borderRadius: LOGO_SIZE / 2,
-  },
-  title: { marginTop: spacing.md },
-  card: {
-    marginTop: spacing.xl,
-    padding: spacing.xl,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  gap: { marginTop: spacing.md },
-  submit: { marginTop: spacing.lg, marginBottom: spacing.sm },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    fill: { flex: 1 },
+    language: { alignSelf: 'flex-end', padding: spacing.lg },
+    content: {
+      alignItems: 'stretch',
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xxl,
+    },
+    logo: {
+      alignSelf: 'center',
+      width: LOGO_SIZE,
+      height: LOGO_SIZE,
+      borderRadius: LOGO_SIZE / 2,
+    },
+    title: { marginTop: spacing.md },
+    card: {
+      marginTop: spacing.xl,
+      padding: spacing.xl,
+      backgroundColor: colors.surface,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    gap: { marginTop: spacing.md },
+    submit: { marginTop: spacing.lg, marginBottom: spacing.sm },
+  }),
+);

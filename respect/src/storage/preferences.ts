@@ -59,3 +59,19 @@ export async function removeSavedAccount(id: number): Promise<void> {
     JSON.stringify(existing.filter(a => a.id !== id)),
   );
 }
+
+const THEME_KEY = 'prefs.theme';
+
+/** How the app picks light or dark: follow the device, or always one of them. */
+export type ThemePreference = 'system' | 'light' | 'dark';
+
+export async function getThemePreference(): Promise<ThemePreference> {
+  const stored = await AsyncStorage.getItem(THEME_KEY);
+  return stored === 'light' || stored === 'dark' ? stored : 'system';
+}
+
+export async function setThemePreference(
+  preference: ThemePreference,
+): Promise<void> {
+  await AsyncStorage.setItem(THEME_KEY, preference);
+}

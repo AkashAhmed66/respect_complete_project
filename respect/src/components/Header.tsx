@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { greetingKeyForHour, firstNameOf } from './home/greeting';
 import { AppText, Avatar, LanguageChip, PressableScale } from './ui';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, lazyStyles } from '../theme';
 
 const AVATAR_SIZE = 60;
 
@@ -51,7 +51,7 @@ const Header = ({ onChangeLanguage }: { onChangeLanguage: () => void }) => {
           <AppText variant="caption" color="rgba(255,255,255,0.8)">
             {t(greetingKeyForHour(new Date().getHours()))}
           </AppText>
-          <AppText variant="title" color={colors.surface} numberOfLines={1}>
+          <AppText variant="title" color={colors.white} numberOfLines={1}>
             {firstNameOf(user.name)}
           </AppText>
         </View>
@@ -59,10 +59,10 @@ const Header = ({ onChangeLanguage }: { onChangeLanguage: () => void }) => {
       </View>
       {place ? (
         <View style={styles.place}>
-          <Icon name="domain" size={18} color={colors.surface} />
+          <Icon name="domain" size={18} color={colors.white} />
           <AppText
             variant="label"
-            color={colors.surface}
+            color={colors.white}
             numberOfLines={1}
             style={styles.placeText}
           >
@@ -76,45 +76,47 @@ const Header = ({ onChangeLanguage }: { onChangeLanguage: () => void }) => {
 
 export default Header;
 
-const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.xl,
-    backgroundColor: colors.primaryDark,
-    overflow: 'hidden',
-  },
-  blobBig: {
-    position: 'absolute',
-    top: -50,
-    right: -30,
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-  },
-  blobSmall: {
-    position: 'absolute',
-    bottom: -40,
-    left: 80,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  text: { flex: 1, marginHorizontal: spacing.md },
-  place: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    marginTop: spacing.md,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    maxWidth: '100%',
-  },
-  placeText: { marginStart: spacing.xs, flexShrink: 1 },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    card: {
+      marginHorizontal: spacing.lg,
+      marginTop: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.xl,
+      backgroundColor: colors.primaryDark,
+      overflow: 'hidden',
+    },
+    blobBig: {
+      position: 'absolute',
+      top: -50,
+      right: -30,
+      width: 160,
+      height: 160,
+      borderRadius: 80,
+      backgroundColor: 'rgba(255,255,255,0.08)',
+    },
+    blobSmall: {
+      position: 'absolute',
+      bottom: -40,
+      left: 80,
+      width: 100,
+      height: 100,
+      borderRadius: 50,
+      backgroundColor: 'rgba(255,255,255,0.06)',
+    },
+    row: { flexDirection: 'row', alignItems: 'center' },
+    text: { flex: 1, marginHorizontal: spacing.md },
+    place: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      marginTop: spacing.md,
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.pill,
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      maxWidth: '100%',
+    },
+    placeText: { marginStart: spacing.xs, flexShrink: 1 },
+  }),
+);

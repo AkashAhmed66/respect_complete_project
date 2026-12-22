@@ -5,7 +5,7 @@ import YoutubeIframe from 'react-native-youtube-iframe';
 import ImageViewing from 'react-native-image-viewing';
 import { useTranslation } from 'react-i18next';
 import { PressableScale } from '../ui';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 
 interface Props {
   imageUri?: string | null;
@@ -70,11 +70,13 @@ export function DetailHero({ imageUri, videoId, fallbackImage }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  frame: {
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-    backgroundColor: colors.surfaceSunken,
-  },
-  image: { width: '100%' },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    frame: {
+      borderRadius: radius.xl,
+      overflow: 'hidden',
+      backgroundColor: colors.surfaceSunken,
+    },
+    image: { width: '100%' },
+  }),
+);

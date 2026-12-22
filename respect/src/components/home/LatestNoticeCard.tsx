@@ -10,7 +10,7 @@ import { SuperAdminChip } from '../content/SuperAdminChip';
 import { CoverImage } from './CoverImage';
 import { HOME_MARGIN } from './HomeCard';
 import { useRelativeDate } from '../../hooks/useRelativeDate';
-import { colors, feature, radius, spacing } from '../../theme';
+import { colors, feature, radius, spacing, lazyStyles } from '../../theme';
 import type { HomeStackParamList } from '../../navigation/types';
 import type { Notice } from '../../types/models';
 
@@ -73,17 +73,19 @@ export function LatestNoticeCard({ notice }: { notice: Notice }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: HOME_MARGIN,
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1.5,
-    borderColor: feature.notice,
-  },
-  body: { padding: spacing.lg, gap: spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  author: { flexShrink: 1 },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    card: {
+      marginHorizontal: HOME_MARGIN,
+      overflow: 'hidden',
+      backgroundColor: colors.surface,
+      borderRadius: radius.xl,
+      borderWidth: 1.5,
+      borderColor: feature.notice,
+    },
+    body: { padding: spacing.lg, gap: spacing.sm },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    author: { flexShrink: 1 },
+  }),
+);

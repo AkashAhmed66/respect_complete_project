@@ -14,7 +14,8 @@ import { useTranslation } from 'react-i18next';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { PressableScale } from './PressableScale';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
+import { readableInk } from '../../utils/contrast';
 import {
   looksFormatted,
   parseRichText,
@@ -45,31 +46,33 @@ const SIZE_SCALE: Record<TextSize, number> = {
   huge: 1.7,
 };
 
-const TONES: Record<
-  CalloutTone,
-  { bar: string; background: string; icon: string }
-> = {
-  info: {
-    bar: colors.primary,
-    background: colors.primarySoft,
-    icon: 'information-outline',
-  },
-  tip: {
-    bar: colors.success,
-    background: colors.successSoft,
-    icon: 'lightbulb-on-outline',
-  },
-  warning: {
-    bar: colors.warning,
-    background: colors.warningSoft,
-    icon: 'alert-outline',
-  },
-  danger: {
-    bar: colors.danger,
-    background: colors.dangerSoft,
-    icon: 'alert-octagon-outline',
-  },
-};
+const TONES = lazyStyles(
+  (): Record<
+    CalloutTone,
+    { bar: string; background: string; icon: string }
+  > => ({
+    info: {
+      bar: colors.primary,
+      background: colors.primarySoft,
+      icon: 'information-outline',
+    },
+    tip: {
+      bar: colors.success,
+      background: colors.successSoft,
+      icon: 'lightbulb-on-outline',
+    },
+    warning: {
+      bar: colors.warning,
+      background: colors.warningSoft,
+      icon: 'alert-outline',
+    },
+    danger: {
+      bar: colors.danger,
+      background: colors.dangerSoft,
+      icon: 'alert-octagon-outline',
+    },
+  }),
+);
 
 /** Opens a web, mail or phone address; says so when the phone cannot. */
 function useOpenLink() {
@@ -351,7 +354,16 @@ export function RichText({
                   lineHeight: Math.round(lineHeight * Math.max(1, scale)),
                 }
               : null,
-            span.color ? { color: span.color } : null,
+            span.color || span.background
+              ? {
+                  color: readableInk(
+                    span.color,
+                    span.background,
+                    colors.surface,
+                    colors.text,
+                  ),
+                }
+              : null,
             span.background ? { backgroundColor: span.background } : null,
             linked ? styles.link : null,
             linked && span.button ? styles.bold : null,
@@ -561,74 +573,76 @@ export function RichText({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { gap: spacing.sm },
-  bold: { fontWeight: '700' },
-  italic: { fontStyle: 'italic' },
-  underline: { textDecorationLine: 'underline' },
-  strike: { textDecorationLine: 'line-through' },
-  underlineStrike: { textDecorationLine: 'underline line-through' },
-  link: { color: colors.primary, textDecorationLine: 'underline' },
-  list: { gap: spacing.xs },
-  item: { flexDirection: 'row', gap: spacing.sm },
-  marker: { minWidth: 20 },
-  box: { marginTop: 1 },
-  itemText: { flex: 1 },
-  quote: {
-    borderLeftWidth: 3,
-    borderLeftColor: colors.primary,
-    paddingLeft: spacing.md,
-  },
-  callout: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderLeftWidth: 4,
-    borderRadius: radius.md,
-  },
-  calloutIcon: { marginTop: 1 },
-  calloutText: { flex: 1, gap: spacing.xs },
-  divider: {
-    height: 1,
-    marginVertical: spacing.sm,
-    backgroundColor: colors.border,
-  },
-  buttons: { gap: spacing.sm, marginVertical: spacing.xs },
-  figure: { gap: spacing.xs },
-  picture: { width: '100%', borderRadius: radius.md },
-  caption: { fontStyle: 'italic' },
-  video: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    overflow: 'hidden',
-    borderRadius: radius.md,
-    backgroundColor: '#000000',
-  },
-  videoPicture: { width: '100%', height: '100%', opacity: 0.85 },
-  play: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    width: 60,
-    height: 60,
-    marginTop: -30,
-    marginLeft: -30,
-    borderRadius: 30,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  table: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    overflow: 'hidden',
-  },
-  row: { flexDirection: 'row' },
-  rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
-  headingRow: { backgroundColor: colors.surfaceSunken },
-  cell: { padding: spacing.sm },
-  cellFlex: { flex: 1 },
-  cellWide: { width: 132 },
-  cellLine: { borderLeftWidth: 1, borderLeftColor: colors.border },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    root: { gap: spacing.sm },
+    bold: { fontWeight: '700' },
+    italic: { fontStyle: 'italic' },
+    underline: { textDecorationLine: 'underline' },
+    strike: { textDecorationLine: 'line-through' },
+    underlineStrike: { textDecorationLine: 'underline line-through' },
+    link: { color: colors.primary, textDecorationLine: 'underline' },
+    list: { gap: spacing.xs },
+    item: { flexDirection: 'row', gap: spacing.sm },
+    marker: { minWidth: 20 },
+    box: { marginTop: 1 },
+    itemText: { flex: 1 },
+    quote: {
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primary,
+      paddingLeft: spacing.md,
+    },
+    callout: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      padding: spacing.md,
+      borderLeftWidth: 4,
+      borderRadius: radius.md,
+    },
+    calloutIcon: { marginTop: 1 },
+    calloutText: { flex: 1, gap: spacing.xs },
+    divider: {
+      height: 1,
+      marginVertical: spacing.sm,
+      backgroundColor: colors.border,
+    },
+    buttons: { gap: spacing.sm, marginVertical: spacing.xs },
+    figure: { gap: spacing.xs },
+    picture: { width: '100%', borderRadius: radius.md },
+    caption: { fontStyle: 'italic' },
+    video: {
+      width: '100%',
+      aspectRatio: 16 / 9,
+      overflow: 'hidden',
+      borderRadius: radius.md,
+      backgroundColor: '#000000',
+    },
+    videoPicture: { width: '100%', height: '100%', opacity: 0.85 },
+    play: {
+      position: 'absolute',
+      top: '50%',
+      left: '50%',
+      width: 60,
+      height: 60,
+      marginTop: -30,
+      marginLeft: -30,
+      borderRadius: 30,
+      backgroundColor: 'rgba(0,0,0,0.65)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    table: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.md,
+      overflow: 'hidden',
+    },
+    row: { flexDirection: 'row' },
+    rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
+    headingRow: { backgroundColor: colors.surfaceSunken },
+    cell: { padding: spacing.sm },
+    cellFlex: { flex: 1 },
+    cellWide: { width: 132 },
+    cellLine: { borderLeftWidth: 1, borderLeftColor: colors.border },
+  }),
+);

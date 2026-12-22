@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText } from '../ui';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 
 /** Marks what the Super Admin posted or opened: shield icon + the words (never colour alone). */
 export function SuperAdminChip() {
@@ -18,16 +18,18 @@ export function SuperAdminChip() {
   );
 }
 
-const styles = StyleSheet.create({
-  chip: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-  },
-  text: { fontWeight: '700' },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    chip: {
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primarySoft,
+    },
+    text: { fontWeight: '700' },
+  }),
+);

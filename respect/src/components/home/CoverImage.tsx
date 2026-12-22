@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, type ImageRequireSource } from 'react-native';
-import { colors } from '../../theme';
+import { colors, lazyStyles } from '../../theme';
 
 /** A picture that falls back to the bundled default when there is none or it cannot be loaded. */
 export function CoverImage({
@@ -26,6 +26,8 @@ export function CoverImage({
   );
 }
 
-const styles = StyleSheet.create({
-  image: { width: '100%', backgroundColor: colors.surfaceSunken },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    image: { width: '100%', backgroundColor: colors.surfaceSunken },
+  }),
+);

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText, Button } from '../ui';
 import { roundPercent, type Verdict } from './flow';
-import { colors, feature, radius, spacing } from '../../theme';
+import { colors, feature, radius, spacing, lazyStyles } from '../../theme';
 
 interface Props {
   percent: number;
@@ -65,37 +65,39 @@ export function QuizResult({ percent, verdicts, onRetry }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  body: { padding: spacing.lg, gap: spacing.md, alignItems: 'stretch' },
-  ring: {
-    alignSelf: 'center',
-    width: RING,
-    height: RING,
-    borderRadius: RING / 2,
-    borderWidth: 8,
-    borderColor: feature.quiz,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: spacing.md,
-  },
-  list: { gap: spacing.sm, marginTop: spacing.md },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.divider,
-  },
-  itemText: { flex: 1 },
-  bar: {
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    fill: { flex: 1 },
+    body: { padding: spacing.lg, gap: spacing.md, alignItems: 'stretch' },
+    ring: {
+      alignSelf: 'center',
+      width: RING,
+      height: RING,
+      borderRadius: RING / 2,
+      borderWidth: 8,
+      borderColor: feature.quiz,
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginVertical: spacing.md,
+    },
+    list: { gap: spacing.sm, marginTop: spacing.md },
+    item: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      padding: spacing.md,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      borderColor: colors.divider,
+    },
+    itemText: { flex: 1 },
+    bar: {
+      padding: spacing.lg,
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+  }),
+);

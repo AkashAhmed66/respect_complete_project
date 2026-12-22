@@ -8,7 +8,7 @@ import { HomeCard } from './HomeCard';
 import StatusChip from '../ticket/StatusChip';
 import { SuperAdminChip } from '../content/SuperAdminChip';
 import { formatWhen } from '../ticket/formatDate';
-import { colors, feature, radius, spacing } from '../../theme';
+import { colors, feature, radius, spacing, lazyStyles } from '../../theme';
 import type { Ticket } from '../../types/models';
 import type { ServiceNavigation } from './serviceTiles';
 
@@ -91,30 +91,32 @@ export function GrievanceCard({
   );
 }
 
-const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  title: { flex: 1 },
-  count: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-  },
-  bold: { fontWeight: '700' },
-  latest: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSunken,
-  },
-  latestText: { flex: 1, gap: spacing.xs },
-  latestMeta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  when: { flexShrink: 1 },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    title: { flex: 1 },
+    count: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primarySoft,
+    },
+    bold: { fontWeight: '700' },
+    latest: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surfaceSunken,
+    },
+    latestText: { flex: 1, gap: spacing.xs },
+    latestMeta: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    when: { flexShrink: 1 },
+  }),
+);

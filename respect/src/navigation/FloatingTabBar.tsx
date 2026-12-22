@@ -3,7 +3,7 @@ import { Animated, Keyboard, StyleSheet, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText, Badge, PressableScale } from '../components/ui';
-import { colors, shadow, spacing } from '../theme';
+import { colors, shadow, spacing, lazyStyles } from '../theme';
 
 /** Per-route icon (the tab navigator itself supplies label and badge through its options). */
 const ICONS: Record<string, string> = {
@@ -202,87 +202,89 @@ export function FloatingTabBar({
   );
 }
 
-const styles = StyleSheet.create({
-  // Transparent: only the capsule itself is drawn, so it reads as floating over the page.
-  wrap: {
-    backgroundColor: 'transparent',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-  },
-  bar: {
-    height: BAR_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    backgroundColor: colors.surface,
-    borderRadius: BAR_RADIUS,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.divider,
-    ...shadow.raised,
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  clip: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: BAR_RADIUS,
-    overflow: 'hidden',
-  },
-  notchLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    height: NOTCH_DIP + SHOULDER,
-  },
-  // Same colour as the strip behind the bar, so the circle reads as a bite out of the white.
-  notchCircle: {
-    position: 'absolute',
-    width: NOTCH_RADIUS * 2,
-    height: NOTCH_RADIUS * 2,
-    borderRadius: NOTCH_RADIUS,
-    backgroundColor: colors.canvas,
-  },
-  // Rounds the sharp corner where the notch meets the flat top edge.
-  shoulder: {
-    position: 'absolute',
-    top: 0,
-    width: SHOULDER,
-    height: SHOULDER,
-    overflow: 'hidden',
-    backgroundColor: colors.canvas,
-  },
-  shoulderCurve: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: SHOULDER * 2,
-    height: SHOULDER * 2,
-    borderRadius: SHOULDER,
-    backgroundColor: colors.surface,
-  },
-  curveLeft: { left: -SHOULDER },
-  dot: {
-    position: 'absolute',
-    top: 4,
-    width: DOT,
-    height: DOT,
-    borderRadius: DOT / 2,
-    backgroundColor: colors.primary,
-  },
-  item: { flex: 1 },
-  itemContent: {
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    height: BAR_HEIGHT,
-    paddingTop: NOTCH_DIP + 2,
-    paddingBottom: 8,
-  },
-  iconBox: {
-    flex: 1,
-    width: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badge: { position: 'absolute', top: 0, end: 2 },
-  label: { marginTop: 2, fontWeight: '600' },
-  labelActive: { marginTop: 2, fontWeight: '700' },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    // Transparent: only the capsule itself is drawn, so it reads as floating over the page.
+    wrap: {
+      backgroundColor: 'transparent',
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.xs,
+    },
+    bar: {
+      height: BAR_HEIGHT,
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      backgroundColor: colors.surface,
+      borderRadius: BAR_RADIUS,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.divider,
+      ...shadow.raised,
+      shadowOpacity: 0.07,
+      shadowRadius: 12,
+      elevation: 3,
+    },
+    clip: {
+      ...StyleSheet.absoluteFillObject,
+      borderRadius: BAR_RADIUS,
+      overflow: 'hidden',
+    },
+    notchLayer: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      height: NOTCH_DIP + SHOULDER,
+    },
+    // Same colour as the strip behind the bar, so the circle reads as a bite out of the white.
+    notchCircle: {
+      position: 'absolute',
+      width: NOTCH_RADIUS * 2,
+      height: NOTCH_RADIUS * 2,
+      borderRadius: NOTCH_RADIUS,
+      backgroundColor: colors.canvas,
+    },
+    // Rounds the sharp corner where the notch meets the flat top edge.
+    shoulder: {
+      position: 'absolute',
+      top: 0,
+      width: SHOULDER,
+      height: SHOULDER,
+      overflow: 'hidden',
+      backgroundColor: colors.canvas,
+    },
+    shoulderCurve: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      width: SHOULDER * 2,
+      height: SHOULDER * 2,
+      borderRadius: SHOULDER,
+      backgroundColor: colors.surface,
+    },
+    curveLeft: { left: -SHOULDER },
+    dot: {
+      position: 'absolute',
+      top: 4,
+      width: DOT,
+      height: DOT,
+      borderRadius: DOT / 2,
+      backgroundColor: colors.primary,
+    },
+    item: { flex: 1 },
+    itemContent: {
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      height: BAR_HEIGHT,
+      paddingTop: NOTCH_DIP + 2,
+      paddingBottom: 8,
+    },
+    iconBox: {
+      flex: 1,
+      width: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    badge: { position: 'absolute', top: 0, end: 2 },
+    label: { marginTop: 2, fontWeight: '600' },
+    labelActive: { marginTop: 2, fontWeight: '700' },
+  }),
+);

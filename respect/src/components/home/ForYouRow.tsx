@@ -10,7 +10,7 @@ import { CoverImage } from './CoverImage';
 import { HOME_MARGIN } from './HomeCard';
 import type { ForYouItem } from './homeLogic';
 import { useRelativeDate } from '../../hooks/useRelativeDate';
-import { colors, feature, radius, spacing } from '../../theme';
+import { colors, feature, radius, spacing, lazyStyles } from '../../theme';
 import type { HomeStackParamList } from '../../navigation/types';
 
 const CARD_WIDTH = 248;
@@ -81,25 +81,27 @@ export function ForYouRow({ items }: { items: ForYouItem[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { gap: spacing.md, paddingHorizontal: HOME_MARGIN },
-  card: {
-    width: CARD_WIDTH,
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  body: { padding: spacing.md, gap: spacing.xs },
-  tag: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-  },
-  tagText: { fontWeight: '700' },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    row: { gap: spacing.md, paddingHorizontal: HOME_MARGIN },
+    card: {
+      width: CARD_WIDTH,
+      overflow: 'hidden',
+      backgroundColor: colors.surface,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    body: { padding: spacing.md, gap: spacing.xs },
+    tag: {
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: radius.pill,
+    },
+    tagText: { fontWeight: '700' },
+  }),
+);

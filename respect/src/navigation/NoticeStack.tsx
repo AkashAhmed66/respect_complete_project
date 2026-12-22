@@ -12,7 +12,7 @@ export default function NoticeStack() {
   const { t } = useTranslation();
   return (
     <Stack.Navigator
-      screenOptions={{ ...stackScreenOptions, headerTitle: t('Notice') }}
+      screenOptions={{ ...stackScreenOptions(), headerTitle: t('Notice') }}
     >
       <Stack.Screen name="Notice" component={Notice} />
       <Stack.Screen name="ViewNoticeScreen" component={ViewNoticeScreen} />

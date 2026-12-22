@@ -17,9 +17,9 @@ export default function AuthStack() {
   return (
     <Stack.Navigator
       screenOptions={{
-        ...stackScreenOptions,
+        ...stackScreenOptions(),
         headerShown: false,
-        contentStyle: headerlessContentStyle,
+        contentStyle: headerlessContentStyle(),
       }}
     >
       <Stack.Screen name="loginphone" component={LoginPhoneScreen} />
@@ -32,7 +32,7 @@ export default function AuthStack() {
         options={{
           headerShown: true,
           headerTitle: t('Language'),
-          contentStyle: stackScreenOptions.contentStyle,
+          contentStyle: stackScreenOptions().contentStyle,
         }}
       />
     </Stack.Navigator>

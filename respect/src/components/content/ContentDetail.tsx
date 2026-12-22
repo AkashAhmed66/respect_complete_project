@@ -9,7 +9,7 @@ import { ContentLink, isWebLink } from './ContentLink';
 import { DetailHero } from './DetailHero';
 import { DetailMeta } from './DetailMeta';
 import { useRelativeDate } from '../../hooks/useRelativeDate';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 import { getYouTubeVideoId } from '../../utils/youtube';
 
 // The one place larger reading text is wanted.
@@ -89,12 +89,14 @@ export function ContentDetail({
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.lg },
-  sheet: {
-    padding: spacing.xl,
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    content: { padding: spacing.lg, gap: spacing.lg },
+    sheet: {
+      padding: spacing.xl,
+      gap: spacing.md,
+      backgroundColor: colors.surface,
+      borderRadius: radius.xl,
+    },
+  }),
+);

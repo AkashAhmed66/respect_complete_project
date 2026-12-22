@@ -4,7 +4,7 @@ import ImageViewing from 'react-native-image-viewing';
 import { useTranslation } from 'react-i18next';
 import type { Ticket } from '../../types/models';
 import { AppText, PressableScale, RichText } from '../ui';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 import { formatWhen } from './formatDate';
 import StatusChip from './StatusChip';
 import { SuperAdminChip } from '../content/SuperAdminChip';
@@ -80,23 +80,25 @@ export default function TicketHeader({ ticket }: { ticket: Ticket }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.md,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.divider,
-  },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  texts: { flex: 1, gap: spacing.xs },
-  meta: { gap: spacing.xs },
-  thumb: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceSunken,
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    card: {
+      gap: spacing.md,
+      padding: spacing.md,
+      marginBottom: spacing.sm,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      borderColor: colors.divider,
+    },
+    top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+    texts: { flex: 1, gap: spacing.xs },
+    meta: { gap: spacing.xs },
+    thumb: {
+      width: 64,
+      height: 64,
+      borderRadius: radius.md,
+      backgroundColor: colors.surfaceSunken,
+    },
+  }),
+);

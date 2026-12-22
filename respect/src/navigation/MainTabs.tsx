@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { FloatingTabBar } from './FloatingTabBar';
 import { useNotificationCounts } from '../context/NotificationCountsContext';
 import type { CounterName } from '../types/models';
-import { colors } from '../theme';
+import { colors, lazyStyles } from '../theme';
 import HomeStack from './HomeStack';
 import NoticeStack from './NoticeStack';
 import TipsStack from './TipsStack';
@@ -22,9 +22,11 @@ const renderTabBar = (props: BottomTabBarProps) => (
   <FloatingTabBar {...props} />
 );
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.canvas },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.canvas },
+  }),
+);
 
 const badge = (count: number) => (count > 0 ? count : undefined);
 

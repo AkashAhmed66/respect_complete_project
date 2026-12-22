@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 
 /** The flat bordered card every Home section sits in. */
 export function HomeCard({
@@ -15,14 +15,16 @@ export function HomeCard({
 
 export const HOME_MARGIN = spacing.lg;
 
-const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: HOME_MARGIN,
-    padding: spacing.lg,
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    card: {
+      marginHorizontal: HOME_MARGIN,
+      padding: spacing.lg,
+      gap: spacing.md,
+      backgroundColor: colors.surface,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+  }),
+);

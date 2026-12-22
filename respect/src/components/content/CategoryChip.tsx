@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText } from '../ui';
-import { colors, feature, radius, spacing } from '../../theme';
+import { colors, feature, radius, spacing, lazyStyles } from '../../theme';
 
 /** A tip's category: coloured tag icon + short word (never colour alone). */
 export function CategoryChip({ label }: { label: string }) {
@@ -16,18 +16,20 @@ export function CategoryChip({ label }: { label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  chip: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: feature.tips,
-    backgroundColor: colors.surface,
-  },
-  text: { fontWeight: '600' },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    chip: {
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: feature.tips,
+      backgroundColor: colors.surface,
+    },
+    text: { fontWeight: '600' },
+  }),
+);

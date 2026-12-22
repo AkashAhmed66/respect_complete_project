@@ -3,7 +3,7 @@ import { I18nManager, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { Ticket } from '../types/models';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, lazyStyles } from '../theme';
 import { AppText, IconBadge, PressableScale } from './ui';
 import StatusChip, { statusLook } from './ticket/StatusChip';
 import { SuperAdminChip } from './content/SuperAdminChip';
@@ -48,18 +48,20 @@ function AllTickets({ ticket, onPress }: Props) {
 
 export default React.memo(AllTickets);
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: spacing.lg,
-    marginVertical: spacing.xs + 2,
-    padding: spacing.md,
-    minHeight: 80,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.divider,
-  },
-  texts: { flex: 1, marginHorizontal: spacing.md, gap: spacing.xs },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginHorizontal: spacing.lg,
+      marginVertical: spacing.xs + 2,
+      padding: spacing.md,
+      minHeight: 80,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      borderColor: colors.divider,
+    },
+    texts: { flex: 1, marginHorizontal: spacing.md, gap: spacing.xs },
+  }),
+);

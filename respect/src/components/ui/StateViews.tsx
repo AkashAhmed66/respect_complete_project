@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText } from './AppText';
 import { Button } from './Button';
-import { colors, spacing } from '../../theme';
+import { colors, spacing, lazyStyles } from '../../theme';
 
 export function ScreenLoader() {
   return (
@@ -98,28 +98,30 @@ export function ErrorState({
   );
 }
 
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  iconCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  errorCircle: { backgroundColor: colors.dangerSoft },
-  image: { width: 200, height: 160 },
-  message: { marginTop: spacing.lg },
-  hint: { marginTop: spacing.sm },
-  action: {
-    marginTop: spacing.xl,
-    alignSelf: 'stretch',
-    paddingHorizontal: spacing.xl,
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+    },
+    iconCircle: {
+      width: 96,
+      height: 96,
+      borderRadius: 48,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    errorCircle: { backgroundColor: colors.dangerSoft },
+    image: { width: 200, height: 160 },
+    message: { marginTop: spacing.lg },
+    hint: { marginTop: spacing.sm },
+    action: {
+      marginTop: spacing.xl,
+      alignSelf: 'stretch',
+      paddingHorizontal: spacing.xl,
+    },
+  }),
+);

@@ -2,7 +2,7 @@ import React, { forwardRef, useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText } from './AppText';
-import { colors, radius, spacing, touch } from '../../theme';
+import { colors, radius, spacing, touch, lazyStyles } from '../../theme';
 
 interface Props extends TextInputProps {
   label?: string;
@@ -106,35 +106,37 @@ export const TextField = forwardRef<TextInput, Props>(function TextFieldBase(
   );
 });
 
-const styles = StyleSheet.create({
-  label: { marginBottom: spacing.xs },
-  box: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-  },
-  boxSingle: { minHeight: touch.primary },
-  boxMultiline: {
-    minHeight: 140,
-    alignItems: 'flex-start',
-    paddingVertical: spacing.sm,
-  },
-  icon: { marginEnd: spacing.sm },
-  input: {
-    flex: 1,
-    fontSize: 16,
-    color: colors.text,
-    paddingVertical: spacing.sm,
-    includeFontPadding: false,
-  },
-  inputMultiline: { minHeight: 120, textAlignVertical: 'top' },
-  messageRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.xs,
-  },
-  message: { marginStart: spacing.xs, flexShrink: 1 },
-  helper: { marginTop: spacing.xs },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    label: { marginBottom: spacing.xs },
+    box: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surface,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+    },
+    boxSingle: { minHeight: touch.primary },
+    boxMultiline: {
+      minHeight: 140,
+      alignItems: 'flex-start',
+      paddingVertical: spacing.sm,
+    },
+    icon: { marginEnd: spacing.sm },
+    input: {
+      flex: 1,
+      fontSize: 16,
+      color: colors.text,
+      paddingVertical: spacing.sm,
+      includeFontPadding: false,
+    },
+    inputMultiline: { minHeight: 120, textAlignVertical: 'top' },
+    messageRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: spacing.xs,
+    },
+    message: { marginStart: spacing.xs, flexShrink: 1 },
+    helper: { marginTop: spacing.xs },
+  }),
+);

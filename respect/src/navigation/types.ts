@@ -62,6 +62,7 @@ export type MoreStackParamList = SharedContentParamList & {
   changePassword: undefined;
   settings: undefined;
   changeLanguage: undefined;
+  changeTheme: undefined;
 };
 
 export type TabParamList = {

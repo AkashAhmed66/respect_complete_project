@@ -4,8 +4,8 @@ import { colors } from '../theme';
 
 const TITLE_SIZE = 18;
 
-/** Header look shared by every stack: white surface, bold centred title, hairline below. */
-export const stackScreenOptions: NativeStackNavigationOptions = {
+/** Header look shared (a function: the colours follow the light or dark scheme) by every stack: white surface, bold centred title, hairline below. */
+export const stackScreenOptions = (): NativeStackNavigationOptions => ({
   headerTitleAlign: 'center',
   headerShadowVisible: false,
   headerStyle: { backgroundColor: colors.surface },
@@ -22,7 +22,9 @@ export const stackScreenOptions: NativeStackNavigationOptions = {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.divider,
   },
-};
+});
 
 /** For screens that hide the header: no hairline, just the canvas. */
-export const headerlessContentStyle = { backgroundColor: colors.canvas };
+export const headerlessContentStyle = () => ({
+  backgroundColor: colors.canvas,
+});

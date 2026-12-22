@@ -8,7 +8,7 @@ import { AppText, IconBadge, PressableScale } from '../ui';
 import { HomeCard } from './HomeCard';
 import type { TodoItem } from './homeLogic';
 import { formatApiDate } from '../../utils/date';
-import { colors, feature, spacing } from '../../theme';
+import { colors, feature, spacing, lazyStyles } from '../../theme';
 import type { HomeStackParamList } from '../../navigation/types';
 
 /** Quizzes and surveys that wait for an answer, the one ending soonest first. */
@@ -68,14 +68,16 @@ export function TodoCard({ items }: { items: TodoItem[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  list: { marginTop: -spacing.xs },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  rowLine: { borderTopWidth: 1, borderTopColor: colors.divider },
-  texts: { flex: 1 },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    list: { marginTop: -spacing.xs },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    rowLine: { borderTopWidth: 1, borderTopColor: colors.divider },
+    texts: { flex: 1 },
+  }),
+);

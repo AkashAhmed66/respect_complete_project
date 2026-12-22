@@ -8,7 +8,7 @@ import { HomeCard } from './HomeCard';
 import { isAllCaughtUp, summaryStats, type SummaryStat } from './homeLogic';
 import type { ServiceNavigation } from './serviceTiles';
 import { useNotificationCounts } from '../../context/NotificationCountsContext';
-import { colors, feature, radius, spacing } from '../../theme';
+import { colors, feature, radius, spacing, lazyStyles } from '../../theme';
 
 const LABELS: Record<SummaryStat['key'], string> = {
   notice: 'Notice',
@@ -17,12 +17,14 @@ const LABELS: Record<SummaryStat['key'], string> = {
   todo: 'homeToDo',
 };
 
-const COLORS: Record<SummaryStat['key'], string> = {
-  notice: feature.notice,
-  tips: feature.tips,
-  ticket: feature.grievance,
-  todo: feature.quiz,
-};
+const COLORS = lazyStyles(
+  (): Record<SummaryStat['key'], string> => ({
+    notice: feature.notice,
+    tips: feature.tips,
+    ticket: feature.grievance,
+    todo: feature.quiz,
+  }),
+);
 
 /** "At a glance": what is new for the worker, as four numbers that open their section. */
 export function SummaryCard() {
@@ -99,29 +101,31 @@ export function SummaryCard() {
   );
 }
 
-const styles = StyleSheet.create({
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  done: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-    backgroundColor: colors.successSoft,
-  },
-  doneText: { fontWeight: '700' },
-  stats: { flexDirection: 'row' },
-  stat: {
-    flex: 1,
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.xs,
-  },
-  statLine: { borderStartWidth: 1, borderStartColor: colors.divider },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    done: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: radius.pill,
+      backgroundColor: colors.successSoft,
+    },
+    doneText: { fontWeight: '700' },
+    stats: { flexDirection: 'row' },
+    stat: {
+      flex: 1,
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.xs,
+    },
+    statLine: { borderStartWidth: 1, borderStartColor: colors.divider },
+  }),
+);

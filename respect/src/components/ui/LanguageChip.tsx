@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
 import { LANGUAGES, normaliseLanguage } from '../../i18n/languages';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 
 /** Shows the current language in its own script, so anyone can find how to change it. */
 export function LanguageChip({
@@ -42,20 +42,22 @@ export function LanguageChip({
   );
 }
 
-const styles = StyleSheet.create({
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.primarySoft,
-  },
-  chipDark: {
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderColor: 'rgba(255,255,255,0.35)',
-  },
-  text: { marginStart: spacing.xs, fontWeight: '700' },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 44,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.pill,
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.primarySoft,
+    },
+    chipDark: {
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      borderColor: 'rgba(255,255,255,0.35)',
+    },
+    text: { marginStart: spacing.xs, fontWeight: '700' },
+  }),
+);

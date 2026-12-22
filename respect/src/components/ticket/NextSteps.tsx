@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppText, IconBadge } from '../ui';
-import { colors, spacing } from '../../theme';
+import { colors, spacing, lazyStyles } from '../../theme';
 
 const STEPS = [
   { icon: 'inbox-arrow-down', key: 'ticketNext1' },
@@ -38,20 +38,22 @@ export default function NextSteps() {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.md },
-  rail: { alignItems: 'center', width: 44 },
-  stitch: {
-    flex: 1,
-    minHeight: spacing.xl,
-    justifyContent: 'space-evenly',
-    paddingVertical: spacing.xs,
-  },
-  dash: {
-    width: 2,
-    height: 6,
-    borderRadius: 1,
-    backgroundColor: colors.border,
-  },
-  text: { flex: 1, paddingTop: spacing.md },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.md },
+    rail: { alignItems: 'center', width: 44 },
+    stitch: {
+      flex: 1,
+      minHeight: spacing.xl,
+      justifyContent: 'space-evenly',
+      paddingVertical: spacing.xs,
+    },
+    dash: {
+      width: 2,
+      height: 6,
+      borderRadius: 1,
+      backgroundColor: colors.border,
+    },
+    text: { flex: 1, paddingTop: spacing.md },
+  }),
+);

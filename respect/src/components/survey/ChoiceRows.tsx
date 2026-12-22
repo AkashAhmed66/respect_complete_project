@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText, PressableScale } from '../ui';
-import { colors, radius, spacing, touch } from '../../theme';
+import { colors, radius, spacing, touch, lazyStyles } from '../../theme';
 import type { AnswerOption } from '../../types/models';
 
 interface Props {
@@ -56,18 +56,20 @@ export function ChoiceRows({
   );
 }
 
-const styles = StyleSheet.create({
-  list: { gap: spacing.md },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: Math.max(ROW_MIN_HEIGHT, touch.primary),
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: colors.divider,
-  },
-  label: { flex: 1, marginStart: spacing.md },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    list: { gap: spacing.md },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: Math.max(ROW_MIN_HEIGHT, touch.primary),
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 2,
+      borderColor: colors.divider,
+    },
+    label: { flex: 1, marginStart: spacing.md },
+  }),
+);

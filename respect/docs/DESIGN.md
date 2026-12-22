@@ -55,3 +55,23 @@ Never hand-roll a button, text style, colour or shadow in a screen – use the k
 Plain verbs, sentence case, short. Name things as the worker does ("Tell us about a problem", not "Create ticket").
 A button says exactly what happens ("Send", "Next", "Try again") and the confirmation uses the same word ("Sent").
 Errors never apologise and are never vague: say what happened and the fix. Empty states are invitations.
+
+## Light and dark
+
+The app has a light and a dark scheme. Settings → Appearance lets the person pick Light, Dark, or Match
+device (the default); the choice is saved and applies at once.
+
+- `colors` and `feature` (in `src/theme`) always return the value for the scheme in use, so read them
+  at render time as before. **Never read them in a module-level constant**: a constant is fixed at import
+  and will not change. Use a function, or `lazyStyles`.
+- Style sheets that use tokens are written `lazyStyles(() => StyleSheet.create({ ... }))`. They are built
+  once per scheme.
+- Switching scheme remounts the screens (`ThemeRemount`) so every sheet is read again. The navigator
+  keeps its place, so the person stays on the same screen.
+- `colors.white` is white in both schemes: use it for text and icons on a saturated fill or a photo.
+  `colors.surface` is the card colour (dark in the dark scheme), so it is not for ink on a fill.
+- Pictures drawn on white (such as the grievance topic icons) sit on `colors.white`. Photos are never
+  inverted. Rich text from the dashboard goes through `readableInk`, which swaps an author's colour that
+  would not read on the card (black on dark, or ink on a highlighter).
+- The light landscape behind the login screens sits under a dark veil in the dark scheme.
+- Check any new screen in both schemes before shipping.
