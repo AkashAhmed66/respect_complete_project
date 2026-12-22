@@ -107,7 +107,7 @@ Invisible content is `404`. All images are absolute URLs.
 
 ```jsonc
 // Notice
-{ "id": 364, "title": "…", "description": "…", "published_at": "…", "image_url": "https://…|null",
+{ "id": 364, "title": "…", "description": "…", "description_html": "<p>…</p>|null", "published_at": "…", "image_url": "https://…|null",
   "author": "…|null", "departments": ["HR","Production"], "factory_id": 33, "seen": false }
 // Tip      = Notice + { "category": { "id": 1, "name": "Financial Literacy" }|null, "link": "…|null", "survey_id": null }
 // Training = Notice + { "link": "…|null", "survey_id": null }
@@ -161,7 +161,7 @@ paginated like other lists when `after_id` is absent.
 
 ```jsonc
 // Ticket
-{ "id": 263, "number": "RES-000263", "topic": "WorkingHours", "title": "…", "details": "…", "status": "open",
+{ "id": 263, "number": "RES-000263", "topic": "WorkingHours", "title": "…", "details": "…", "details_html": "<p>…</p>|null", "status": "open",
   "anonymous": false, "image_url": "…|null", "created_at": "…", "last_message_at": "…|null" }
 // Message
 { "id": 507, "ticket_id": 263, "sender": "admin|user", "body": "…|null", "is_deleted": false,

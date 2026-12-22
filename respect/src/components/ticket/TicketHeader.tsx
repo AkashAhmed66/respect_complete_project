@@ -3,7 +3,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import ImageViewing from 'react-native-image-viewing';
 import { useTranslation } from 'react-i18next';
 import type { Ticket } from '../../types/models';
-import { AppText, PressableScale } from '../ui';
+import { AppText, PressableScale, RichText } from '../ui';
 import { colors, radius, spacing } from '../../theme';
 import { formatWhen } from './formatDate';
 import StatusChip from './StatusChip';
@@ -58,12 +58,20 @@ export default function TicketHeader({ ticket }: { ticket: Ticket }) {
           scaleTo={1}
           onPress={() => setExpanded(value => !value)}
         >
-          <AppText
-            color={colors.textMuted}
-            numberOfLines={expanded ? undefined : 3}
-          >
-            {ticket.details}
-          </AppText>
+          {expanded && ticket.detailsHtml ? (
+            <RichText
+              html={ticket.detailsHtml}
+              fallback={ticket.details}
+              color={colors.textMuted}
+            />
+          ) : (
+            <AppText
+              color={colors.textMuted}
+              numberOfLines={expanded ? undefined : 3}
+            >
+              {ticket.details}
+            </AppText>
+          )}
         </PressableScale>
       ) : null}
     </View>

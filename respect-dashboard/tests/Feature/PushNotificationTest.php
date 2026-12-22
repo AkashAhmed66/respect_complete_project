@@ -229,6 +229,27 @@ class PushNotificationTest extends TestCase
         $this->assertLessThanOrEqual(141, mb_strlen($message['notification']['body']));
     }
 
+    public function test_the_formatted_text_travels_with_the_item_and_is_the_first_thing_dropped_when_it_does_not_fit(): void
+    {
+        $this->worker('tok-a', 'Production');
+        $html = '<h2>Safety</h2><p>Wear <strong>helmets</strong>.</p>';
+
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['description' => "Safety\n\nWear helmets.", 'description_html' => $html]));
+        $item = json_decode($this->payload()['data']['item'], true);
+        $this->assertSame($html, $item['description_html']);
+        $this->assertSame("Safety\n\nWear helmets.", $item['description']);
+        $this->assertArrayNotHasKey('truncated', $this->payload()['data']);
+
+        // Too big with its formatting: the plain text is sent whole, never a half-cut tag.
+        $this->calls = [];
+        $plain = str_repeat('Safety first. ', 120);
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['description' => $plain, 'description_html' => '<p>'.str_repeat('<strong>Safety</strong> first. ', 120).'</p>']));
+        $item = json_decode($this->payload()['data']['item'], true);
+        $this->assertArrayNotHasKey('description_html', $item);
+        $this->assertSame($plain, $item['description']);
+        $this->assertSame('1', $this->payload()['data']['truncated']);
+    }
+
     public function test_multibyte_text_is_measured_in_bytes_and_stays_valid(): void
     {
         $this->worker('tok-a', 'Production');

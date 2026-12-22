@@ -24,6 +24,8 @@ class TicketResource extends JsonResource
             'topic' => $this->topic,
             'title' => $this->title,
             'details' => $this->details,
+            // Formatted details (a grievance written in the dashboard); null for plain text. See NoticeResource.
+            'details_html' => $this->getAttributes()['details_html'] ?? null,
             'status' => $this->status,
             'anonymous' => $this->isAnonymous(),
             'image_url' => ImageStorage::url($image),

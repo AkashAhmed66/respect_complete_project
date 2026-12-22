@@ -60,16 +60,19 @@ class FirebaseService
      * api/mappers.ts). The lists of quizzes and surveys ignore the item, so a short one is enough.
      */
     private const ITEM_FIELDS = [
-        'ViewNoticeScreen' => ['id', 'title', 'description', 'date', 'imageUrl', 'author', 'departments', 'factory_id'],
-        'ViewTipScreen' => ['id', 'title', 'description', 'date', 'imageUrl', 'author', 'departments', 'factory_id', 'categoryId', 'link', 'surveyId'],
-        'ViewTrainingScreen' => ['id', 'title', 'description', 'date', 'imageUrl', 'author', 'departments', 'factory_id', 'link', 'surveyId'],
-        'ViewTicketScreen' => ['id', 'ticket_number', 'topic', 'title', 'details', 'status', 'anonymus', 'imageUrl', 'created_at'],
+        'ViewNoticeScreen' => ['id', 'title', 'description', 'description_html', 'date', 'imageUrl', 'author', 'departments', 'factory_id'],
+        'ViewTipScreen' => ['id', 'title', 'description', 'description_html', 'date', 'imageUrl', 'author', 'departments', 'factory_id', 'categoryId', 'link', 'surveyId'],
+        'ViewTrainingScreen' => ['id', 'title', 'description', 'description_html', 'date', 'imageUrl', 'author', 'departments', 'factory_id', 'link', 'surveyId'],
+        'ViewTicketScreen' => ['id', 'ticket_number', 'topic', 'title', 'details', 'details_html', 'status', 'anonymus', 'imageUrl', 'created_at'],
         'survey' => ['id', 'title'],
         'happySurvey' => ['id', 'title'],
     ];
 
     /** Long free text that may be shortened when a message is too big, in the order it is tried. */
     private const SHORTENABLE = ['description', 'details'];
+
+    /** The formatted copy of that text. It cannot be cut anywhere (a half tag is worse than none), so it goes first. */
+    private const FORMATTED = ['description_html', 'details_html'];
 
     public function __construct(private ?Messaging $messaging = null) {}
 
@@ -205,7 +208,7 @@ class FirebaseService
     {
         $all = $item instanceof Arrayable ? $item->toArray() : (array) $item;
 
-        return Arr::only($all, array_unique([...(self::ITEM_FIELDS[$screen] ?? ['id', 'title']), 'title', 'description', 'factory_id', 'departments', 'user_id']));
+        return Arr::only($all, array_unique([...(self::ITEM_FIELDS[$screen] ?? ['id', 'title']), 'title', 'description', 'description_html', 'details_html', 'factory_id', 'departments', 'user_id']));
     }
 
     /** Users who have a device token. Only the id and the token are read. */
@@ -251,6 +254,11 @@ class FirebaseService
         $fits = fn (array $slim, bool $cut) => $this->size($title, $body, $data($slim, $cut)) <= self::MAX_PAYLOAD_BYTES;
 
         $cut = false;
+        if (! $fits($slim, $cut)) {
+            // The plain text still carries the words (the app shows that when the formatted copy did not fit).
+            $slim = Arr::except($slim, self::FORMATTED);
+            $cut = true;
+        }
         if (! $fits($slim, $cut)) {
             // Which departments it went to is the least useful part of the item.
             unset($slim['departments']);

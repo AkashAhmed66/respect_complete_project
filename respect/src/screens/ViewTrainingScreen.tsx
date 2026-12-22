@@ -19,6 +19,7 @@ const ViewTrainingScreen = ({ route }: Props) => {
     <ContentDetail
       title={training.title}
       description={training.description}
+      descriptionHtml={training.descriptionHtml}
       author={training.author}
       imageUri={training.imageUrl}
       fallbackImage={DEFAULT_IMAGES.training}

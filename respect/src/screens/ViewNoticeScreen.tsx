@@ -16,6 +16,7 @@ const ViewNoticeScreen = ({ route }: Props) => {
     <ContentDetail
       title={notice.title}
       description={notice.description}
+      descriptionHtml={notice.descriptionHtml}
       author={notice.author}
       imageUri={notice.imageUrl}
       fallbackImage={DEFAULT_IMAGES.notice}

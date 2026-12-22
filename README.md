@@ -117,6 +117,8 @@ its Questions page; only then does it appear in the app and the push notificatio
 this existed stays live. The draft flag is a dashboard migration (`php artisan migrate`), so run it before deploying the
 API, which hides drafts from workers.
 
+**Formatted text.** Notice, tip and training descriptions, and grievance details written in the dashboard, use a rich text editor (Quill, bundled: free, no key, nothing loaded from the internet) with headings, bold, italic, underline, strike-through, text and highlight colours, lists, quotes, alignment and links. The formatted copy is cleaned on the server to a small fixed set of tags (App\Support\Text\RichText) and stored in `description_html` / `details_html` (dashboard migration `2026_12_23`, run it before deploying the API). The plain column keeps the same text without formatting, so lists, searches, Excel exports, push notification text and app versions before 35 keep working unchanged; the API sends both (`description` and `description_html`) and app version 35 and later draws the formatted one. Grievances written by workers in the app stay plain text.
+
 **Push notifications.** Publishing sends one push per worker device (FCM, 500 per call), to the workers of the chosen
 departments only. The message carries only what the app reads and is shortened to fit Firebase's 4 KB limit (a very long
 description is cut with "…" and the message gets `truncated=1`). Firebase's answer is read for every device: tokens it

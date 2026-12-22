@@ -7,6 +7,7 @@
  */
 
 import './content-editor.scss';
+import { initRichEditor, richEditorOf, plainToHtml } from './rich-text-editor';
 
 // Departments are stored joined with a comma and seven spaces; the mobile API splits on it.
 export const DEPARTMENT_SEPARATOR = ',       ';
@@ -149,6 +150,17 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
     deptChecks().forEach(c => (c.checked = chosen.includes(c.value.trim())));
     syncDepartments(false);
   }
+
+  /* ---------- Formatted text ---------- */
+
+  // Text areas marked data-rich become the rich text editor; the textarea keeps holding its HTML.
+  Array.from(form.querySelectorAll('textarea[data-rich]')).forEach(textarea =>
+    initRichEditor(textarea, {
+      placeholder: textarea.getAttribute('placeholder') || '',
+      maxText: Number(textarea.dataset.richMax) || 4000
+    })
+  );
+  const richOf = el => richEditorOf(el);
 
   /* ---------- Character counters and growing text areas ---------- */
 
@@ -313,7 +325,9 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
 
   function renderPreview() {
     const title = valueOf(field('title'));
-    const description = valueOf(field('description'));
+    const descriptionEl = field('description');
+    const rich = richOf(descriptionEl);
+    const description = rich ? rich.plain() : valueOf(descriptionEl);
     const author = valueOf(field('author'));
     const link = valueOf(field('link'));
     // Category: a <select>, or a group of radio cards (each with data-label).
@@ -335,13 +349,17 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
     });
 
     preview('description').forEach(el => {
-      el.textContent = description || PLACEHOLDER.description;
+      if (rich && description) {
+        el.innerHTML = rich.html();
+      } else {
+        el.textContent = description || PLACEHOLDER.description;
+      }
       el.classList.toggle('is-placeholder', !description);
       el.hidden = !field('description');
     });
 
     // The list card's second line: the description, or for quizzes and surveys the end date.
-    setText('summary', field('description') ? description : endDate ? `Ends ${endDate}` : '');
+    setText('summary', field('description') ? description.replace(/\s+/g, ' ') : endDate ? `Ends ${endDate}` : '');
 
     const metaParts = ['Today'];
     if (author) metaParts.push(author);
@@ -434,6 +452,7 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
   /** A new, empty item. */
   function create() {
     isDraft = false;
+    richOf(field('description'))?.clear();
     setMode('create');
     currentImage = '';
     usingDefault = true;
@@ -456,6 +475,8 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
     usingDefault = !stored || stored === defaultName;
     currentImage = usingDefault ? '' : storedImageUrl(stored);
     if ('departments' in record) checkDepartments(record.departments);
+    // Text written before formatting existed has no formatted copy yet: its paragraphs become the starting point.
+    richOf(field('description'))?.setHtml(record.description_html || plainToHtml(record.description));
     showView(defaultView);
     refreshAll();
   }

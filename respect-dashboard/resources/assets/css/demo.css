@@ -665,3 +665,9 @@ body.rx-has-selection .content-wrapper {
     transition: none;
   }
 }
+
+/* A rich text editor that failed validation (FormValidation marks the hidden textarea). */
+.ce-field:has(textarea.is-invalid) .rx-editor,
+.mb-5:has(textarea.is-invalid) .rx-editor {
+  border-color: var(--bs-danger, #ff4c51);
+}

@@ -14,6 +14,7 @@ use App\Services\Notifications\NotificationBadges;
 use App\Services\Tasks\TaskLauncher;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
+use App\Support\Text\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -152,6 +153,14 @@ abstract class ContentController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        // The description arrives from the editor as formatted text: keep the safe HTML, and check the readable text.
+        $html = null;
+        if (array_key_exists('description', $this->rules())) {
+            $html = RichText::clean($request->input('description'));
+            abort_if(strlen($html) > RichText::MAX_HTML, 422, 'The text is too long.');
+            $request->merge(['description' => RichText::toPlain($html)]);
+        }
+
         $rules = $this->rules() + ['id' => ['required', 'integer']];
         if ($this->defaultImage() !== null) {
             $rules['image'] = ImageStore::RULES;
@@ -162,6 +171,9 @@ abstract class ContentController extends Controller
         $item = $isNew ? $this->newItem() : $this->find($input['id']);
 
         $this->fill($item, $input);
+        if ($html !== null) {
+            $item->description_html = $html;
+        }
         $item->date = $this->context->now();
         if ($isNew && $this->startsAsDraft()) {
             $item->draft = true;

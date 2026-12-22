@@ -12,6 +12,7 @@ use App\Services\Media\ImageStore;
 use App\Services\Tasks\TaskLauncher;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
+use App\Support\Text\RichText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -74,6 +75,10 @@ class GrievanceController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $html = RichText::clean($request->input('details'));
+        abort_if(strlen($html) > RichText::MAX_HTML, 422, 'The text is too long.');
+        $request->merge(['details' => RichText::toPlain($html)]);
+
         $input = $request->validate([
             'id' => ['required', 'integer'],
             'title' => ['required', 'string', 'max:1000'],
@@ -87,6 +92,7 @@ class GrievanceController extends Controller
         $ticket->title = $input['title'];
         $ticket->topic = $input['topic'];
         $ticket->details = $input['details'];
+        $ticket->details_html = $html;
         $ticket->imageUrl = $this->images->storeOr($request->file('image'), $ticket->imageUrl ?: Ticket::NO_IMAGE);
 
         DB::transaction(function () use ($ticket, $isNew) {

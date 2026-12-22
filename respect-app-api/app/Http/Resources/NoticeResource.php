@@ -22,6 +22,9 @@ class NoticeResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'description' => $this->description,
+            // The same text with its formatting (headings, bold, lists, colours, links), in a small fixed set of tags; null
+            // for text written without formatting. `description` stays the plain text older app versions read.
+            'description_html' => $this->description_html,
             'published_at' => Timezone::toIso($this->date, Viewer::zone($request->user())),
             'image_url' => ImageStorage::url($this->imageUrl),
             'author' => $this->author,

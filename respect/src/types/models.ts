@@ -38,6 +38,8 @@ export interface FeedBase {
 export interface FactoryContent extends FeedBase {
   title: string;
   description: string;
+  /** The description with its formatting (headings, bold, lists, links…), when it was written with any. */
+  descriptionHtml?: string | null;
   /** ISO-8601 with UTC offset (legacy push payloads: `YYYY-MM-DD HH:mm:ss`). */
   publishedAt: string;
   imageUrl: string | null;
@@ -126,6 +128,8 @@ export interface Ticket extends FeedBase {
   topic: string;
   title: string;
   details: string;
+  /** The details with formatting, when the dashboard wrote them. */
+  detailsHtml?: string | null;
   status: 'open' | 'closed' | string;
   anonymous: boolean;
   imageUrl: string | null;

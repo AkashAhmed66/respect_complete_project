@@ -42,6 +42,8 @@ export interface NoticeDto {
   id: number;
   title: string;
   description: string;
+  /** The same text with formatting; null for text written without. Older API versions omit it. */
+  description_html?: string | null;
   published_at: string;
   image_url: string | null;
   author: string | null;
@@ -119,6 +121,8 @@ export interface TicketDto {
   topic: string;
   title: string;
   details: string;
+  /** The details with formatting, when the dashboard wrote them; null otherwise. */
+  details_html?: string | null;
   status: string;
   anonymous: boolean;
   image_url: string | null;

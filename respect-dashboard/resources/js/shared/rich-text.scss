@@ -1,0 +1,252 @@
+// The rich text editor (resources/js/shared/rich-text-editor.js): Quill's "snow" theme in the dashboard's look.
+
+.rx-editor {
+  --rx-editor-border: var(--bs-border-color, #d1cfd4);
+  --rx-editor-bar: var(--bs-gray-100, #f6f5f7);
+  --rx-editor-text: var(--bs-body-color, #5d596c);
+  --rx-editor-heading: var(--bs-heading-color, #433c50);
+  --rx-editor-accent: var(--bs-primary, #666cff);
+
+  border: 1px solid var(--rx-editor-border);
+  border-radius: var(--bs-border-radius, 0.5rem);
+  background: var(--bs-paper-bg, var(--bs-body-bg, #fff));
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &.is-focused,
+  &:focus-within {
+    border-color: var(--rx-editor-accent);
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb, 102, 108, 255), 0.16);
+  }
+
+  // ---- Toolbar ---------------------------------------------------------------------------------------------
+  .rx-editor-toolbar.ql-toolbar.ql-snow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.125rem;
+    padding: 0.375rem 0.375rem;
+    border: 0;
+    border-bottom: 1px solid var(--rx-editor-border);
+    border-radius: calc(var(--bs-border-radius, 0.5rem) - 1px) calc(var(--bs-border-radius, 0.5rem) - 1px) 0 0;
+    background: var(--rx-editor-bar);
+    font-family: inherit;
+
+    .ql-formats {
+      display: inline-flex;
+      align-items: center;
+      margin: 0 0.25rem 0 0;
+      padding-right: 0.25rem;
+      border-right: 1px solid var(--rx-editor-border);
+
+      &:last-child {
+        margin-right: 0;
+        padding-right: 0;
+        border-right: 0;
+      }
+    }
+
+    button,
+    .rx-editor-history button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      padding: 0.25rem;
+      border-radius: 0.375rem;
+      color: var(--rx-editor-text);
+
+      &:hover,
+      &:focus-visible {
+        background: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.1);
+        color: var(--rx-editor-accent);
+      }
+
+      &.ql-active {
+        background: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.18);
+        color: var(--rx-editor-accent);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--rx-editor-accent);
+        outline-offset: 1px;
+      }
+    }
+
+    .rx-editor-history i {
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    // Quill draws its icons with strokes and fills; make them follow the text colour (also in dark mode).
+    .ql-stroke {
+      stroke: currentColor;
+    }
+
+    .ql-fill,
+    .ql-stroke.ql-fill {
+      fill: currentColor;
+    }
+
+    button.ql-active .ql-stroke,
+    button:hover .ql-stroke,
+    .ql-picker-label:hover .ql-stroke,
+    .ql-picker-label.ql-active .ql-stroke {
+      stroke: var(--rx-editor-accent);
+    }
+
+    .ql-picker {
+      color: var(--rx-editor-text);
+      font-size: 0.8125rem;
+    }
+
+    .ql-picker-label {
+      border-radius: 0.375rem;
+      border: 0;
+
+      &:hover,
+      &.ql-active {
+        color: var(--rx-editor-accent);
+      }
+    }
+
+    .ql-picker.ql-header {
+      width: 6rem;
+    }
+
+    .ql-picker-options {
+      z-index: 5;
+      padding: 0.375rem;
+      border: 1px solid var(--rx-editor-border);
+      border-radius: 0.5rem;
+      background: var(--bs-paper-bg, var(--bs-body-bg, #fff));
+      box-shadow: 0 0.5rem 1.25rem rgba(38, 43, 67, 0.18);
+      color: var(--rx-editor-text);
+    }
+
+    .ql-picker-item:hover,
+    .ql-picker-item.ql-selected {
+      color: var(--rx-editor-accent);
+    }
+
+    // The two header sizes show their own name in the select.
+    .ql-picker.ql-header .ql-picker-label::before,
+    .ql-picker.ql-header .ql-picker-item::before {
+      content: 'Normal';
+    }
+
+    .ql-picker.ql-header .ql-picker-label[data-value='2']::before,
+    .ql-picker.ql-header .ql-picker-item[data-value='2']::before {
+      content: 'Heading';
+    }
+
+    .ql-picker.ql-header .ql-picker-label[data-value='3']::before,
+    .ql-picker.ql-header .ql-picker-item[data-value='3']::before {
+      content: 'Subheading';
+    }
+
+    .ql-color-picker .ql-picker-options,
+    .ql-background .ql-picker-options {
+      width: 10.5rem;
+    }
+  }
+
+  // ---- Writing area ----------------------------------------------------------------------------------------
+  .rx-editor-body.ql-container.ql-snow {
+    border: 0;
+    font-family: inherit;
+    font-size: 0.9375rem;
+  }
+
+  .ql-editor {
+    min-height: var(--rx-editor-min, 200px);
+    max-height: 420px;
+    padding: 0.875rem 1rem;
+    color: var(--rx-editor-text);
+    line-height: 1.65;
+
+    &.ql-blank::before {
+      left: 1rem;
+      right: 1rem;
+      color: var(--bs-secondary-color, #a5a2ad);
+      font-style: normal;
+    }
+
+    p {
+      margin-bottom: 0.5rem;
+    }
+
+    h2,
+    h3 {
+      margin: 0.75rem 0 0.375rem;
+      color: var(--rx-editor-heading);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    h2 {
+      font-size: 1.3rem;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+    }
+
+    blockquote {
+      margin: 0.5rem 0;
+      padding: 0.25rem 0 0.25rem 0.875rem;
+      border-left: 4px solid var(--rx-editor-accent);
+      color: var(--bs-secondary-color, #7b7787);
+    }
+
+    a {
+      color: var(--rx-editor-accent);
+    }
+
+    ol,
+    ul {
+      padding-left: 1.25rem;
+    }
+  }
+
+  .ql-tooltip {
+    z-index: 6;
+    border: 1px solid var(--rx-editor-border);
+    border-radius: 0.5rem;
+    background: var(--bs-paper-bg, var(--bs-body-bg, #fff));
+    box-shadow: 0 0.5rem 1.25rem rgba(38, 43, 67, 0.18);
+    color: var(--rx-editor-text);
+
+    input[type='text'] {
+      border: 1px solid var(--rx-editor-border);
+      border-radius: 0.375rem;
+      background: transparent;
+      color: var(--rx-editor-text);
+    }
+
+    a.ql-action,
+    a.ql-remove {
+      color: var(--rx-editor-accent);
+    }
+  }
+}
+
+// Dark mode: the template sets the same variables on the dark theme; the bar needs a tone of its own.
+html.dark-style .rx-editor {
+  --rx-editor-bar: rgba(255, 255, 255, 0.04);
+  --rx-editor-text: var(--bs-body-color, #cfcde4);
+}
+
+// The editor's own scrolling would trap a short offcanvas on small screens: let the panel scroll instead.
+@media (max-width: 575.98px) {
+  .rx-editor .ql-editor {
+    max-height: 320px;
+  }
+
+  .rx-editor .rx-editor-toolbar.ql-toolbar.ql-snow .ql-formats {
+    margin-right: 0.25rem;
+    padding-right: 0.25rem;
+  }
+}

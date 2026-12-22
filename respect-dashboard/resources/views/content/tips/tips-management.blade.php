@@ -160,8 +160,9 @@
           <label class="form-label" for="add-description">Description <span class="text-danger" aria-hidden="true">*</span></label>
           <span class="ce-counter" data-ce-counter-for="add-description"></span>
         </div>
-        <textarea class="form-control" id="add-description" name="description" rows="5" maxlength="4000" data-ce-count data-ce-grow
+        <textarea class="form-control" id="add-description" name="description" rows="5" data-rich data-rich-max="4000"
           placeholder="The advice itself, in simple words. Short paragraphs read best on a phone."></textarea>
+        <div class="form-text">Use the toolbar for headings, bold, lists, colours and links. They show in the app exactly as you see them in the preview.</div>
       </div>
       <div class="ce-field">
         <span class="form-label d-block" id="add-cat-label">Category <span class="text-danger" aria-hidden="true">*</span></span>

@@ -68,9 +68,9 @@ enum ContentType: string
         $common = ['id', 'title', 'date', 'imageUrl', 'factory_id', 'departments'];
 
         return match ($this) {
-            self::Notice => [...$common, 'description', 'author'],
-            self::Tip => [...$common, 'description', 'author', 'categoryId', 'link'],
-            self::Training => [...$common, 'description', 'author', 'link'],
+            self::Notice => [...$common, 'description', 'description_html', 'author'],
+            self::Tip => [...$common, 'description', 'description_html', 'author', 'categoryId', 'link'],
+            self::Training => [...$common, 'description', 'description_html', 'author', 'link'],
             self::Survey => [...$common, 'author', 'endDate'],
             self::Happiness => [...$common, 'endDate'],
         };

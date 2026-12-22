@@ -660,8 +660,49 @@
 .ce-text {
   font-size: 14px;
   line-height: 1.65;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+
+  // Formatted text from the editor (the app shows the same set).
+  p {
+    margin: 0 0 0.5em;
+  }
+
+  h2,
+  h3 {
+    margin: 0.7em 0 0.35em;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  h2 {
+    font-size: 1.3em;
+  }
+
+  h3 {
+    font-size: 1.12em;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 0.5em;
+    padding-left: 1.3em;
+  }
+
+  blockquote {
+    margin: 0.5em 0;
+    padding-left: 0.8em;
+    border-left: 3px solid var(--app-primary, currentColor);
+    opacity: 0.85;
+  }
+
+  a {
+    color: var(--app-primary, inherit);
+    text-decoration: underline;
+  }
+
+  &.is-placeholder {
+    white-space: pre-wrap;
+  }
 
   &[hidden] {
     display: none;

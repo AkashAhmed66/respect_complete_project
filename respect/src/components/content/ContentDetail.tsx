@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import type { ImageRequireSource } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, ScreenBackground, StitchLine } from '../ui';
+import { AppText, RichText, ScreenBackground, StitchLine } from '../ui';
 import { CategoryChip } from './CategoryChip';
 import { ContentLink, isWebLink } from './ContentLink';
 import { DetailHero } from './DetailHero';
@@ -11,9 +11,14 @@ import { useRelativeDate } from '../../hooks/useRelativeDate';
 import { colors, radius, spacing } from '../../theme';
 import { getYouTubeVideoId } from '../../utils/youtube';
 
+// The one place larger reading text is wanted.
+const BODY = { fontSize: 17, lineHeight: 28 } as const;
+
 interface Props {
   title: string;
   description?: string | null;
+  /** The description with its formatting; shown instead of `description` when present. */
+  descriptionHtml?: string | null;
   author?: string | null;
   imageUri?: string | null;
   /** The content type's default picture, shown when the item has none or it fails to load. */
@@ -29,6 +34,7 @@ interface Props {
 export function ContentDetail({
   title,
   description,
+  descriptionHtml,
   author,
   imageUri,
   fallbackImage,
@@ -61,10 +67,14 @@ export function ContentDetail({
           </AppText>
           <DetailMeta when={when} author={author} />
           <StitchLine />
-          {description ? (
-            <AppText selectable style={styles.body}>
-              {description}
-            </AppText>
+          {description || descriptionHtml ? (
+            <RichText
+              selectable
+              html={descriptionHtml}
+              fallback={description}
+              size={BODY.fontSize}
+              lineHeight={BODY.lineHeight}
+            />
           ) : null}
         </View>
 
@@ -82,6 +92,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
   },
-  // The one place larger reading text is wanted.
-  body: { fontSize: 17, lineHeight: 28 },
 });

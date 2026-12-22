@@ -148,8 +148,9 @@
           <label class="form-label" for="training-description">Description <span class="text-danger" aria-hidden="true">*</span></label>
           <span class="ce-counter" data-ce-counter-for="training-description"></span>
         </div>
-        <textarea class="form-control" id="training-description" name="description" rows="5" maxlength="4000" data-ce-count data-ce-grow
+        <textarea class="form-control" id="training-description" name="description" rows="5" data-rich data-rich-max="4000"
           placeholder="What workers will learn, and anything they should do after watching."></textarea>
+        <div class="form-text">Use the toolbar for headings, bold, lists, colours and links. They show in the app exactly as you see them in the preview.</div>
       </div>
       <div class="ce-field">
         <label class="form-label" for="training-author">Published by <span class="text-danger" aria-hidden="true">*</span></label>

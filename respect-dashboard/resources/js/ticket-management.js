@@ -4,6 +4,7 @@
 
 'use strict';
 
+import { initRichEditor, plainToHtml } from './shared/rich-text-editor';
 import { selectable } from './shared/row-selection';
 import { exportAllRows } from './datatable-export-all';
 import {
@@ -330,6 +331,13 @@ $(function () {
   // Everything below is the edit form, only rendered for users who may respond to grievances.
   if (!form) return;
 
+  // The details are written with the rich text editor (the hidden textarea keeps holding its HTML).
+  const detailsEditor = initRichEditor(document.getElementById('add-details'), {
+    placeholder: 'Describe the incident: what happened, when, where, and who saw it.',
+    maxText: 4000,
+    minHeight: 160
+  });
+
   // Edit
   $(document).on('click', '.edit-record', function () {
     const id = $(this).data('id');
@@ -341,7 +349,8 @@ $(function () {
       .done(function (data) {
         $('#data_id').val(data.id);
         $('#add-title').val(data.title);
-        $('#add-details').val(data.details);
+        // A grievance a worker wrote in the app has no formatted copy: its paragraphs are the starting point.
+        detailsEditor.setHtml(data.details_html || plainToHtml(data.details));
         $('#add-topic').val(data.topic);
       })
       .fail(function (xhr) {
@@ -416,5 +425,6 @@ $(function () {
   // Clear the form when the offcanvas closes
   offCanvasForm.on('hidden.bs.offcanvas', function () {
     fv.resetForm(true);
+    detailsEditor.clear();
   });
 });

@@ -16,3 +16,4 @@ export { Banner } from './Banner';
 export { SuccessMark } from './SuccessMark';
 export { LanguageChip } from './LanguageChip';
 export { SectionTitle } from './SectionTitle';
+export { RichText } from './RichText';

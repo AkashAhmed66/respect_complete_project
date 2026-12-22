@@ -124,6 +124,7 @@ describe('mappers: content', () => {
       id: 364,
       title: 'T',
       description: 'D',
+      descriptionHtml: null,
       publishedAt: '2026-09-24T17:31:44+06:00',
       imageUrl: 'https://cdn/n.jpg',
       author: 'HR',
@@ -286,6 +287,7 @@ describe('mappers: tickets and badges', () => {
       topic: 'WorkingHours',
       title: 'T',
       details: 'D',
+      detailsHtml: null,
       status: 'open',
       anonymous: true,
       imageUrl: null,
@@ -357,6 +359,7 @@ describe('mapLegacyPushItem', () => {
       id: 7,
       title: 'Old',
       description: 'Body',
+      descriptionHtml: null,
       publishedAt: '2026-09-24 17:31:44',
       imageUrl: 'http://host/images/pic.jpg',
       author: 'HR',
@@ -449,6 +452,7 @@ describe('mapLegacyPushItem', () => {
       topic: 'Food',
       title: 'T',
       details: 'D',
+      detailsHtml: null,
       status: 'closed',
       anonymous: true,
       imageUrl: null,
@@ -465,5 +469,38 @@ describe('mapLegacyPushItem', () => {
     ).toBeNull();
     expect(mapLegacyPushItem('unknownScreen', legacy)).toBeNull();
     expect(mapLegacyPushItem(undefined, legacy)).toBeNull();
+  });
+});
+
+describe('mappers: formatted text', () => {
+  const ticket = {
+    id: 1,
+    number: 'RES-000001',
+    topic: 'Safety',
+    title: 'T',
+    details: 'D',
+    status: 'open',
+    anonymous: false,
+    image_url: null,
+    created_at: '2026-09-24T17:31:44+06:00',
+    last_message_at: null,
+  };
+
+  it('carries the formatted description and details when the API sends them', () => {
+    const notice = mapNotice({
+      ...noticeDto,
+      description_html: '<p><strong>Hi</strong></p>',
+    });
+    expect(notice.descriptionHtml).toBe('<p><strong>Hi</strong></p>');
+    expect(notice.description).toBe('D');
+
+    expect(
+      mapTicket({ ...ticket, details_html: '<p>Details</p>' }).detailsHtml,
+    ).toBe('<p>Details</p>');
+  });
+
+  it('keeps working with an API that does not send them', () => {
+    expect(mapNotice(noticeDto).descriptionHtml).toBeNull();
+    expect(mapTicket(ticket).detailsHtml).toBeNull();
   });
 });
