@@ -46,6 +46,8 @@ export interface FactoryContent extends FeedBase {
   author: string | null;
   departments: string[];
   factoryId: ID;
+  /** Posted by the Super Admin (the app labels it). */
+  fromSuperAdmin?: boolean;
   seen: boolean;
 }
 
@@ -86,6 +88,7 @@ export interface Survey extends FeedBase {
   endsAt: string | null;
   imageUrl: string | null;
   author: string | null;
+  fromSuperAdmin?: boolean;
   questionCount: number;
   answered: boolean;
   seen: boolean;
@@ -101,6 +104,7 @@ export interface Happiness extends FeedBase {
   publishedAt: string;
   endsAt: string | null;
   imageUrl: string | null;
+  fromSuperAdmin?: boolean;
   questionCount: number;
   answered: boolean;
   seen: boolean;
@@ -130,6 +134,8 @@ export interface Ticket extends FeedBase {
   details: string;
   /** The details with formatting, when the dashboard wrote them. */
   detailsHtml?: string | null;
+  /** A grievance the Super Admin opened for this worker. */
+  fromSuperAdmin?: boolean;
   status: 'open' | 'closed' | string;
   anonymous: boolean;
   imageUrl: string | null;

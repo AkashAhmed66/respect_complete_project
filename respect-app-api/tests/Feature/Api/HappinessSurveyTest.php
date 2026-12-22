@@ -39,7 +39,7 @@ class HappinessSurveyTest extends ContentTestCase
 
         $this->getJson('/api/v1/happiness-surveys', $this->bearer($user))->assertOk()->assertExactJson(['data' => [[
             'id' => $id, 'title' => 'Mood', 'published_at' => '2020-01-01T00:00:00+06:00', 'ends_at' => null,
-            'image_url' => url('/images').'/happinesss.jpg', 'question_count' => 2, 'answered' => false,
+            'image_url' => url('/images').'/happinesss.jpg', 'from_super_admin' => false, 'question_count' => 2, 'answered' => false,
         ]], 'meta' => ['per_page' => 20, 'has_more' => false, 'next_cursor' => null]]);
 
         $this->getJson("/api/v1/happiness-surveys/$id", $this->bearer($user))->assertOk()

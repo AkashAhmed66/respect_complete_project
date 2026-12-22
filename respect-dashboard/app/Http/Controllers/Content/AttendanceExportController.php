@@ -33,14 +33,24 @@ class AttendanceExportController extends Controller
         [$model, $permission] = self::TYPES[$type];
         abort_unless(request()->user()->can($permission), 403);
 
-        $item = $context->scope($model::query())->findOrFail($id);
+        $item = $context->scopeContent($model::query())->findOrFail($id);
+
+        // An item sent to several factories (or to everyone) has the people of all of them as attendees; inside one
+        // factory, only that factory's.
+        $audience = null;
+        if ($item->isTargeted() || (int) $item->factory_id === 0) {
+            $audience = $context->isPlatform()
+                ? $item->audience()
+                : collect($item->audience())->filter(fn ($entry) => $entry['factory_id'] === 0 || $entry['factory_id'] === $context->id())
+                    ->map(fn ($entry) => $entry['factory_id'] === 0 ? ['factory_id' => $context->id(), 'departments' => null, 'all' => true] : $entry)->values()->all();
+        }
 
         return $tasks->export(
             $request, 'attendees.export', $heading,
             (str($fileName)->slug('_')->limit(80, '')->value() ?: 'attendees').'.xlsx',
             TrainingExport::class,
-            ['factory_id' => (int) $item->factory_id, 'content_id' => $item->id, 'type' => $type, 'heading' => $heading],
-            TrainingExport::countFor((int) $item->factory_id),
+            ['factory_id' => (int) $item->factory_id, 'content_id' => $item->id, 'type' => $type, 'heading' => $heading, 'audience' => $audience],
+            TrainingExport::countFor((int) $item->factory_id, $audience),
         );
     }
 }

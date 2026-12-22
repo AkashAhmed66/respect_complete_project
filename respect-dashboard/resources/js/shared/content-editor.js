@@ -8,6 +8,7 @@
 
 import './content-editor.scss';
 import { initRichEditor, richEditorOf, plainToHtml, htmlForDisplay } from './rich-text-editor';
+import { initAudiencePicker } from './audience-picker';
 
 // Departments are stored joined with a comma and seven spaces; the mobile API splits on it.
 export const DEPARTMENT_SEPARATOR = ',       ';
@@ -150,6 +151,16 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
     deptChecks().forEach(c => (c.checked = chosen.includes(c.value.trim())));
     syncDepartments(false);
   }
+
+  /* ---------- Who receives it (a super admin in the platform view) ---------- */
+
+  const audience = initAudiencePicker(form.querySelector('[data-ce-audience]'));
+  const defaultAuthor = form.dataset.ceDefaultAuthor || '';
+  // A super admin's items go out as the Super Admin, unless they write something else.
+  const fillAuthor = () => {
+    const input = field('author');
+    if (defaultAuthor && input && !input.value.trim()) input.value = defaultAuthor;
+  };
 
   /* ---------- Formatted text ---------- */
 
@@ -453,6 +464,8 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
   function create() {
     isDraft = false;
     richOf(field('description'))?.clear();
+    audience?.reset();
+    setTimeout(fillAuthor, 0);
     setMode('create');
     currentImage = '';
     usingDefault = true;
@@ -474,7 +487,8 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
     const stored = record.imageUrl || '';
     usingDefault = !stored || stored === defaultName;
     currentImage = usingDefault ? '' : storedImageUrl(stored);
-    if ('departments' in record) checkDepartments(record.departments);
+    if ('departments' in record && !audience) checkDepartments(record.departments);
+    if (audience) audience.set(record.audience);
     // Text written before formatting existed has no formatted copy yet: its paragraphs become the starting point.
     richOf(field('description'))?.setHtml(record.description_html || plainToHtml(record.description));
     showView(defaultView);
@@ -498,5 +512,5 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
   setMode('create');
   refreshAll();
 
-  return { create, edit, clear, refresh: refreshAll, checkDepartments, syncDepartments };
+  return { create, edit, clear, refresh: refreshAll, checkDepartments, syncDepartments, audience };
 }

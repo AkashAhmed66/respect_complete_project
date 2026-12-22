@@ -56,6 +56,6 @@ class SurveyReportController extends Controller
 
     private function find(int $id): Happiness
     {
-        return $this->context->scope(Happiness::query())->findOrFail($id);
+        return $this->context->scopeContent(Happiness::query())->findOrFail($id);
     }
 }

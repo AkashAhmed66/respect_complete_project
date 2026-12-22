@@ -7,6 +7,7 @@ import { AppText, PressableScale, RichText } from '../ui';
 import { colors, radius, spacing } from '../../theme';
 import { formatWhen } from './formatDate';
 import StatusChip from './StatusChip';
+import { SuperAdminChip } from '../content/SuperAdminChip';
 
 /** A compact summary of the grievance above the conversation. */
 export default function TicketHeader({ ticket }: { ticket: Ticket }) {
@@ -22,6 +23,7 @@ export default function TicketHeader({ ticket }: { ticket: Ticket }) {
         <View style={styles.texts}>
           <View style={styles.meta}>
             <StatusChip status={ticket.status} />
+            {ticket.fromSuperAdmin ? <SuperAdminChip /> : null}
             <AppText variant="caption" color={colors.textMuted}>
               {[ticket.number, when].filter(Boolean).join('  ·  ')}
             </AppText>

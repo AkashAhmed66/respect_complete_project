@@ -5,6 +5,7 @@
 'use strict';
 
 import { initRichEditor, plainToHtml } from './shared/rich-text-editor';
+import { initGrievanceSend } from './grievance-send';
 import { selectable } from './shared/row-selection';
 import { exportAllRows } from './datatable-export-all';
 import {
@@ -107,6 +108,14 @@ $(function () {
   }
 
   let dt = null;
+
+  // Super admin: open a grievance with chosen workers.
+  const sender = initGrievanceSend({ onSent: () => dt && dt.draw(false) });
+  function sendButton() {
+    return sender
+      ? [{ text: '<i class="ri-send-plane-line ri-16px me-0 me-sm-2 align-baseline"></i><span class="d-none d-sm-inline-block">Send a grievance</span>', className: 'btn btn-primary waves-effect waves-light', action: () => sender.open() }]
+      : [];
+  }
 
   if (dtTable.length) {
     dt = selectable(dtTable, {
@@ -237,6 +246,7 @@ $(function () {
         info: 'Displaying _START_ to _END_ of _TOTAL_ entries'
       },
       buttons: [
+        ...sendButton(),
         {
           extend: 'collection',
           className: 'btn btn-outline-secondary dropdown-toggle waves-effect waves-light',

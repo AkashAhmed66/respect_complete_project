@@ -6,6 +6,7 @@ use App\Models\HappyResponses;
 use App\Models\NotificationQueue;
 use App\Models\SurveyResponse;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -20,22 +21,51 @@ class TrainingExport extends TitledSheetExport
         private readonly int $contentId,
         private readonly string $type,
         private readonly string $heading,
+        /** Who the item went to when that is not one whole factory (HasAudience::audience()). */
+        private readonly ?array $audience = null,
     ) {}
 
     public static function fromPayload(array $args): static
     {
-        return new static((int) $args['factory_id'], (int) $args['content_id'], (string) $args['type'], (string) $args['heading']);
+        return new static((int) $args['factory_id'], (int) $args['content_id'], (string) $args['type'], (string) $args['heading'], $args['audience'] ?? null);
     }
 
     /** How many people the file will hold. */
-    public static function countFor(int $factoryId): int
+    public static function countFor(int $factoryId, ?array $audience = null): int
     {
-        return User::query()->factoryMembers()->where('factory_id', $factoryId)->count();
+        return self::membersOf($factoryId, $audience)->count();
+    }
+
+    /** The people an item went to: a whole factory, or the listed factories and departments. */
+    private static function membersOf(int $factoryId, ?array $audience): Builder
+    {
+        $members = User::query()->factoryMembers();
+        if ($audience === null) {
+            return $members->where('factory_id', $factoryId);
+        }
+
+        return $members->where(function (Builder $any) use ($audience) {
+            $any->whereRaw('1 = 0');
+            foreach ($audience as $entry) {
+                $any->orWhere(function (Builder $one) use ($entry) {
+                    if ((int) $entry['factory_id'] === 0) {
+                        $one->where('factory_id', '>', 0);
+
+                        return;
+                    }
+                    $one->where('factory_id', $entry['factory_id']);
+                    if (! ($entry['all'] ?? false)) {
+                        $names = array_values(array_filter(array_map('trim', explode(',', (string) ($entry['departments'] ?? '')))));
+                        $names === [] ? $one->whereRaw('1 = 0') : $one->whereIn('department', $names);
+                    }
+                });
+            }
+        });
     }
 
     public function collection(): Collection
     {
-        $members = fn () => User::query()->factoryMembers()->where('factory_id', $this->factoryId);
+        $members = fn () => self::membersOf($this->factoryId, $this->audience);
 
         $users = $this->loadByIds(User::query(), $members()->orderBy('id')->pluck('id')->all());
 

@@ -27,6 +27,7 @@ use App\Http\Controllers\Content\TrainingController;
 use App\Http\Controllers\Dashboard\AnalyticsController;
 use App\Http\Controllers\Grievance\GrievanceChatController;
 use App\Http\Controllers\Grievance\GrievanceController;
+use App\Http\Controllers\Grievance\GrievanceSendController;
 use App\Http\Controllers\Organisation\DepartmentController;
 use App\Http\Controllers\Organisation\FactoryController;
 use App\Http\Controllers\Organisation\FactorySwitchController;
@@ -218,6 +219,11 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
     });
     Route::middleware(['grievances', 'can:grievances.respond'])->group(function () {
         Route::post('/ticket-list', [GrievanceController::class, 'store'])->name('ticket-list.store');
+        // A super admin opens a grievance with chosen workers.
+        Route::middleware('can:factories.access-all')->group(function () {
+            Route::get('/grievance-recipients', [GrievanceSendController::class, 'recipients'])->name('grievance-recipients');
+            Route::post('/ticket-list/send', [GrievanceSendController::class, 'send'])->name('ticket-list.send');
+        });
         Route::post('/app/chat/store-chat', [GrievanceChatController::class, 'store'])->name('store-chat');
         Route::post('/app/chat/update-chat', [GrievanceChatController::class, 'update'])->name('update-chat');
         Route::post('/app/chat/delete-chat', [GrievanceChatController::class, 'destroy'])->name('delete-chat');

@@ -769,3 +769,146 @@
     display: none;
   }
 }
+
+/* ---------- Who receives it: a super admin chooses factories and departments (audience-picker.js) ---------- */
+.ap {
+  .ap-modes {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0.5rem 0 0.75rem;
+  }
+
+  .ap-mode {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--app-border, rgba(128, 128, 128, 0.35));
+    border-radius: 0.625rem;
+    cursor: pointer;
+    font-weight: 500;
+
+    &:has(input:checked) {
+      border-color: var(--bs-primary, #666cff);
+      background: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.08);
+    }
+
+    i {
+      color: var(--bs-primary, #666cff);
+    }
+  }
+
+  .ap-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .ap-list {
+    display: grid;
+    gap: 0.375rem;
+    max-height: 22rem;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+  }
+
+  .ap-factory {
+    border: 1px solid var(--app-border, rgba(128, 128, 128, 0.35));
+    border-radius: 0.625rem;
+
+    &.is-picked {
+      border-color: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.55);
+      background: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.05);
+    }
+  }
+
+  .ap-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .ap-pick {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .ap-name {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ap-state,
+  .ap-nodept {
+    color: var(--app-muted, #7b7787);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  .ap-expand {
+    display: grid;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: inherit;
+    place-items: center;
+    transition: transform 0.15s ease;
+
+    &[aria-expanded='true'] {
+      transform: rotate(180deg);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(128, 128, 128, 0.15);
+    }
+  }
+
+  .ap-body {
+    padding: 0.25rem 0.75rem 0.75rem 2.5rem;
+  }
+
+  .ap-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .ap-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.1875rem 0.625rem;
+    border: 1px solid var(--app-border, rgba(128, 128, 128, 0.4));
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font-size: 0.8125rem;
+
+    i {
+      display: none;
+    }
+
+    &.is-on {
+      border-color: var(--bs-primary, #666cff);
+      background: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.14);
+      color: var(--bs-primary, #666cff);
+
+      i {
+        display: inline;
+      }
+    }
+  }
+}

@@ -29,6 +29,8 @@ class NoticeResource extends JsonResource
             'published_at' => Timezone::toIso($this->date, Viewer::zone($request->user())),
             'image_url' => ImageStorage::url($this->imageUrl),
             'author' => $this->author,
+            // Posted by a super admin (the app labels it).
+            'from_super_admin' => (bool) $this->by_platform,
             'departments' => $this->departmentList(),
             'factory_id' => (int) $this->factory_id,
             'seen' => false,

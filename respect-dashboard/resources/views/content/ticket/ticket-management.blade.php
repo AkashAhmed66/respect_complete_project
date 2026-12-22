@@ -208,5 +208,8 @@
     </div>
   </div>
   @endcan
+  @if ($sendFactories)
+    @include('content.ticket.partials.send-grievance', ['factories' => $sendFactories, 'currentFactory' => auth()->user()->factory_id > 0 ? auth()->user()->factory_id : null])
+  @endif
 </div>
 @endsection

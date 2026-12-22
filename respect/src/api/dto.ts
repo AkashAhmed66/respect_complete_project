@@ -49,6 +49,8 @@ export interface NoticeDto {
   author: string | null;
   departments: string[];
   factory_id: number;
+  /** Posted by the Super Admin. */
+  from_super_admin?: boolean;
   seen: boolean;
 }
 
@@ -81,6 +83,7 @@ export interface SurveySummaryDto {
   ends_at: string | null;
   image_url: string | null;
   author: string | null;
+  from_super_admin?: boolean;
   question_count: number;
   answered: boolean;
 }
@@ -95,6 +98,7 @@ export interface HappinessSummaryDto {
   published_at: string;
   ends_at: string | null;
   image_url: string | null;
+  from_super_admin?: boolean;
   question_count: number;
   answered: boolean;
 }
@@ -123,6 +127,8 @@ export interface TicketDto {
   details: string;
   /** The details with formatting, when the dashboard wrote them; null otherwise. */
   details_html?: string | null;
+  /** A grievance the Super Admin opened for this worker. */
+  from_super_admin?: boolean;
   status: string;
   anonymous: boolean;
   image_url: string | null;

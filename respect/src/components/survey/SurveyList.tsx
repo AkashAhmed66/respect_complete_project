@@ -11,6 +11,7 @@ import {
   ScreenBackground,
 } from '../ui';
 import { ListHeader } from './ListHeader';
+import { SuperAdminChip } from '../content/SuperAdminChip';
 import { colors, spacing } from '../../theme';
 import { formatApiDate } from '../../utils/date';
 import type { ImageRequireSource } from 'react-native';
@@ -21,6 +22,7 @@ interface Item {
   title: string;
   publishedAt: string;
   imageUrl: string | null;
+  fromSuperAdmin?: boolean;
   seen: boolean;
 }
 
@@ -120,6 +122,11 @@ export function SurveyList<T extends Item>({
               fallbackImage={fallbackImage}
               onPress={() => onOpen(item)}
             />
+            {item.fromSuperAdmin ? (
+              <View style={styles.sender}>
+                <SuperAdminChip />
+              </View>
+            ) : null}
             {item.seen ? (
               <View style={styles.done} pointerEvents="none">
                 <Icon
@@ -139,6 +146,7 @@ export function SurveyList<T extends Item>({
 
 const styles = StyleSheet.create({
   empty: { flexGrow: 1 },
+  sender: { marginHorizontal: spacing.xl, marginBottom: spacing.xs },
   done: {
     position: 'absolute',
     end: spacing.xl + spacing.sm,

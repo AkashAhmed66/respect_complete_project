@@ -129,7 +129,7 @@
   </div>
 
   @can('notices.manage')
-  <x-content-editor.panel form-id="addNewNoticeForm" module="notice" title="Add Notice" app-section="Notice"
+  <x-content-editor.panel :default-author="$authorName ?? null" form-id="addNewNoticeForm" module="notice" title="Add Notice" app-section="Notice"
     default-image="notice.jpg" accent="#E0522D" icon="ri-notification-3-line" publish-label="Publish notice">
     <input type="hidden" name="id" id="data_id">
 
@@ -167,7 +167,7 @@
     </x-content-editor.section>
 
     <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments receive the notice.">
-      <x-content-editor.departments :departments="$departments" required />
+      <x-content-editor.departments :departments="$departments" required :picker="$audiencePicker ?? null" />
     </x-content-editor.section>
   </x-content-editor.panel>
   @endcan

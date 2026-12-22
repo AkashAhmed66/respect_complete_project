@@ -4,6 +4,7 @@ import type { ImageRequireSource } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, RichText, ScreenBackground, StitchLine } from '../ui';
 import { CategoryChip } from './CategoryChip';
+import { SuperAdminChip } from './SuperAdminChip';
 import { ContentLink, isWebLink } from './ContentLink';
 import { DetailHero } from './DetailHero';
 import { DetailMeta } from './DetailMeta';
@@ -28,6 +29,8 @@ interface Props {
   category?: string;
   /** When it was published (any date string the app holds). */
   date?: string;
+  /** Posted by the Super Admin. */
+  fromSuperAdmin?: boolean;
 }
 
 /** The layout shared by notice, tip and training details. */
@@ -41,6 +44,7 @@ export function ContentDetail({
   link,
   category,
   date,
+  fromSuperAdmin,
 }: Props) {
   const insets = useSafeAreaInsets();
   const when = useRelativeDate(date);
@@ -61,6 +65,7 @@ export function ContentDetail({
         />
 
         <View style={styles.sheet}>
+          {fromSuperAdmin ? <SuperAdminChip /> : null}
           {category ? <CategoryChip label={category} /> : null}
           <AppText variant="title" accessibilityRole="header">
             {title}

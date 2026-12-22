@@ -48,6 +48,9 @@ class FirebaseService
 
     public const CHAT_DELETED = 'deleted';
 
+    /** A grievance the Super Admin opened for the worker. */
+    public const CHAT_SENT = 'sent';
+
     /** Conversation changes that must not show a notification: the open app just reloads the chat. */
     private const SILENT_CHAT_EVENTS = [self::CHAT_EDITED, self::CHAT_DELETED];
 
@@ -60,10 +63,10 @@ class FirebaseService
      * api/mappers.ts). The lists of quizzes and surveys ignore the item, so a short one is enough.
      */
     private const ITEM_FIELDS = [
-        'ViewNoticeScreen' => ['id', 'title', 'description', 'description_html', 'date', 'imageUrl', 'author', 'departments', 'factory_id'],
-        'ViewTipScreen' => ['id', 'title', 'description', 'description_html', 'date', 'imageUrl', 'author', 'departments', 'factory_id', 'categoryId', 'link', 'surveyId'],
-        'ViewTrainingScreen' => ['id', 'title', 'description', 'description_html', 'date', 'imageUrl', 'author', 'departments', 'factory_id', 'link', 'surveyId'],
-        'ViewTicketScreen' => ['id', 'ticket_number', 'topic', 'title', 'details', 'details_html', 'status', 'anonymus', 'imageUrl', 'created_at'],
+        'ViewNoticeScreen' => ['id', 'title', 'description', 'description_html', 'date', 'imageUrl', 'author', 'departments', 'factory_id', 'by_platform'],
+        'ViewTipScreen' => ['id', 'title', 'description', 'description_html', 'date', 'imageUrl', 'author', 'departments', 'factory_id', 'by_platform', 'categoryId', 'link', 'surveyId'],
+        'ViewTrainingScreen' => ['id', 'title', 'description', 'description_html', 'date', 'imageUrl', 'author', 'departments', 'factory_id', 'by_platform', 'link', 'surveyId'],
+        'ViewTicketScreen' => ['id', 'ticket_number', 'topic', 'title', 'details', 'details_html', 'status', 'anonymus', 'imageUrl', 'created_at', 'by_platform'],
         'survey' => ['id', 'title'],
         'happySurvey' => ['id', 'title'],
     ];
@@ -117,7 +120,8 @@ class FirebaseService
             'screen' => $screen,
             'status' => 'sending',
             'item_id' => $item->id ?? null,
-            'factory_id' => isset($item->factory_id) ? (int) $item->factory_id : null,
+            // -1 marks an item sent to several factories: the column only holds real factories (0 = everyone).
+            'factory_id' => isset($item->factory_id) && (int) $item->factory_id >= 0 ? (int) $item->factory_id : null,
             'shortened' => $shortened,
         ]);
 
@@ -191,8 +195,12 @@ class FirebaseService
             return PushResult::none();
         }
 
-        $text = $event === self::CHAT_CLOSED ? 'Your grievance has been closed' : 'You got a reply from admin for your ticket';
-        [$message, $shortened] = $this->message($screen, $ticket, 'Admin', $text, $event, in_array($event, self::SILENT_CHAT_EVENTS, true));
+        $text = match ($event) {
+            self::CHAT_CLOSED => 'Your grievance has been closed',
+            self::CHAT_SENT => 'The Super Admin sent you a grievance',
+            default => 'You got a reply from admin for your ticket',
+        };
+        [$message, $shortened] = $this->message($screen, $ticket, $event === self::CHAT_SENT ? 'Super Admin' : 'Admin', $text, $event, in_array($event, self::SILENT_CHAT_EVENTS, true));
         $audience = $this->withToken(User::query()->whereKey($ticket->user_id));
 
         return $this->deliver($messaging, $audience, $message, $shortened);
@@ -207,8 +215,12 @@ class FirebaseService
     private function snapshot(string $screen, object $item): array
     {
         $all = $item instanceof Arrayable ? $item->toArray() : (array) $item;
+        // Posted to several factories by a super admin: who it goes to travels with it (the queue worker has no models).
+        if (method_exists($item, 'isTargeted') && $item->isTargeted()) {
+            $all['audience'] = $item->audience();
+        }
 
-        return Arr::only($all, array_unique([...(self::ITEM_FIELDS[$screen] ?? ['id', 'title']), 'title', 'description', 'description_html', 'details_html', 'factory_id', 'departments', 'user_id']));
+        return Arr::only($all, array_unique([...(self::ITEM_FIELDS[$screen] ?? ['id', 'title']), 'title', 'description', 'description_html', 'details_html', 'factory_id', 'departments', 'user_id', 'audience', 'by_platform']));
     }
 
     /** Users who have a device token. Only the id and the token are read. */
@@ -223,6 +235,27 @@ class FirebaseService
 
         if ((string) $item->factory_id === '0') {
             return $query;
+        }
+
+        // Several factories, each with its own departments (or all of them).
+        if (! empty($item->audience) && is_array($item->audience)) {
+            return $query->where(function (Builder $any) use ($item) {
+                $none = true;
+                foreach ($item->audience as $target) {
+                    $target = (array) $target;
+                    $names = collect(explode(',', (string) ($target['departments'] ?? '')))->map(fn ($name) => trim($name))->filter()->unique()->values();
+                    $any->orWhere(function (Builder $one) use ($target, $names) {
+                        $one->where('factory_id', $target['factory_id']);
+                        if (! ($target['all'] ?? false)) {
+                            $names->isEmpty() ? $one->whereRaw('1 = 0') : $one->whereIn(DB::raw('TRIM(department)'), $names->all());
+                        }
+                    });
+                    $none = false;
+                }
+                if ($none) {
+                    $any->whereRaw('1 = 0');
+                }
+            });
         }
 
         $departments = collect(explode(',', (string) ($item->departments ?? '')))

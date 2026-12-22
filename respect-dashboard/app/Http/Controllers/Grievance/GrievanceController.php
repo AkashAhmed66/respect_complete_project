@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\TicketResponse;
 use App\Models\User;
+use App\Services\Content\Audience;
 use App\Services\Media\ImageStore;
 use App\Services\Tasks\TaskLauncher;
 use App\Support\DataTables\DataTable;
@@ -52,6 +53,8 @@ class GrievanceController extends Controller
             // Filters: the topics in use here, and (platform view only) the factories.
             'topics' => $this->context->scope(Ticket::query())->whereNotNull('topic')->distinct()->orderBy('topic')->pluck('topic'),
             'factories' => $this->filtersByFactory() ? $this->context->accessibleFactories() : collect(),
+            // A super admin can open a grievance with chosen workers.
+            'sendFactories' => $this->context->canAccessAll() ? Audience::factoryOptions() : null,
         ]);
     }
 
@@ -242,6 +245,7 @@ class GrievanceController extends Controller
             'grievanceDate' => $ticket->created_at?->setTimezone($timezone)->format('Y-m-d H:i:s'),
             'closedDate' => $ticket->status === 'open' ? null : $ticket->updated_at?->setTimezone($timezone)->format('Y-m-d H:i:s'),
             'last' => $ticket->needs_reply ? 1 : 0,
+            'by_platform' => (bool) $ticket->by_platform,
         ];
     }
 }

@@ -671,3 +671,50 @@ body.rx-has-selection .content-wrapper {
 .mb-5:has(textarea.is-invalid) .rx-editor {
   border-color: var(--bs-danger, #ff4c51);
 }
+
+/* "Send a grievance" (super admin): the list of workers to tick (resources/js/grievance-send.js). */
+.send-list {
+  display: grid;
+  max-height: 16rem;
+  overflow-y: auto;
+  border: 1px solid var(--bs-border-color, rgba(128, 128, 128, 0.35));
+  border-radius: 0.625rem;
+}
+
+.send-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--bs-border-color-translucent, rgba(128, 128, 128, 0.2));
+  cursor: pointer;
+}
+
+.send-row:last-child {
+  border-bottom: 0;
+}
+
+.send-row:hover,
+.send-row:has(input:checked) {
+  background: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.07);
+}
+
+.send-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.send-meta,
+.send-empty {
+  color: var(--bs-secondary-color, #7b7787);
+  font-size: 0.8125rem;
+}
+
+.send-empty {
+  padding: 1rem;
+  text-align: center;
+}

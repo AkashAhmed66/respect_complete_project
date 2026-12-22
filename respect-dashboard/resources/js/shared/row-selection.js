@@ -43,7 +43,7 @@ function shiftConfig(config) {
     defaultContent: '',
     render: (data, type, full) =>
       type === 'display' && full && full.id !== undefined && full.id !== null
-        ? `<input type="checkbox" class="form-check-input rx-select-row" value="${escapeHtml(full.id)}" aria-label="Select this row">`
+        ? `<input type="checkbox" class="form-check-input rx-select-row" value="${escapeHtml(full.id)}" aria-label="Select this row"${full.locked ? ' disabled title="Sent by the Super Admin"' : ''}>`
         : ''
   };
   next.columns = [selectColumn, ...(config.columns || [])];

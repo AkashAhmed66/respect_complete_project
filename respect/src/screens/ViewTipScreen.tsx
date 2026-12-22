@@ -22,6 +22,7 @@ const ViewTipScreen = ({ route }: Props) => {
       title={tip.title}
       description={tip.description}
       descriptionHtml={tip.descriptionHtml}
+      fromSuperAdmin={tip.fromSuperAdmin}
       author={tip.author}
       imageUri={tip.imageUrl}
       fallbackImage={DEFAULT_IMAGES.tip}

@@ -277,6 +277,40 @@ class PushNotificationTest extends TestCase
         $this->assertSame('You have a new Survey', $this->payload()['notification']['body']);
     }
 
+    public function test_an_item_sent_to_several_factories_reaches_only_the_chosen_departments_of_each(): void
+    {
+        $this->worker('tok-prod', 'Production');                       // chosen: Demo Garments / Production
+        $this->worker('tok-fin', 'Finishing');                        // same factory, other department: not chosen
+        $this->worker('tok-sew', 'Sewing', $this->otherFactory->id);  // whole other factory
+        $this->worker('tok-nobody', null, $this->otherFactory->id);   // a worker with no department still belongs to a whole factory
+        $third = $this->makeFactory('Third Mill');
+        $this->worker('tok-third', 'Production', $third->id);         // a factory that was not chosen
+
+        $item = $this->notice(['factory_id' => -1, 'departments' => null, 'by_platform' => 1]);
+        $item->audience = [
+            ['factory_id' => $this->factory->id, 'departments' => 'Production', 'all' => false],
+            ['factory_id' => $this->otherFactory->id, 'departments' => null, 'all' => true],
+        ];
+
+        $this->service()->fanOutNotification('ViewNoticeScreen', $item);
+
+        $this->assertSame(['tok-nobody', 'tok-prod', 'tok-sew'], $this->tokensSent());
+    }
+
+    public function test_the_super_admin_sending_a_grievance_notifies_the_worker_with_a_title_of_its_own(): void
+    {
+        $this->worker('tok-mine', 'Production');
+        $userId = DB::table('users')->where('remember_token', 'tok-mine')->value('id');
+
+        $this->service()->deliverChat('ViewTicketScreen', (object) ['id' => 5, 'user_id' => $userId, 'title' => 'Shoes', 'by_platform' => 1], FirebaseService::CHAT_SENT);
+
+        $message = $this->payload();
+        $this->assertSame('Super Admin', $message['notification']['title']);
+        $this->assertSame('The Super Admin sent you a grievance', $message['notification']['body']);
+        $this->assertSame('sent', $message['data']['event']);
+        $this->assertSame(1, json_decode($message['data']['item'], true)['by_platform']);
+    }
+
     public function test_a_chat_reply_goes_to_the_worker_who_raised_the_grievance(): void
     {
         $this->worker('tok-mine', 'Production');

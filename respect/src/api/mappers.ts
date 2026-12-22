@@ -107,6 +107,7 @@ export function mapNotice(dto: NoticeDto): Notice {
     author: dto.author ?? null,
     departments: dto.departments ?? [],
     factoryId: dto.factory_id,
+    fromSuperAdmin: dto.from_super_admin === true,
     seen: dto.seen === true,
   };
 }
@@ -150,6 +151,7 @@ export function mapSurvey(dto: SurveySummaryDto): Survey {
     endsAt: dto.ends_at ?? null,
     imageUrl: dto.image_url ?? null,
     author: dto.author ?? null,
+    fromSuperAdmin: dto.from_super_admin === true,
     questionCount: dto.question_count,
     answered: dto.answered === true,
     seen: dto.answered === true,
@@ -170,6 +172,7 @@ export function mapHappiness(dto: HappinessSummaryDto): Happiness {
     publishedAt: dto.published_at,
     endsAt: dto.ends_at ?? null,
     imageUrl: dto.image_url ?? null,
+    fromSuperAdmin: dto.from_super_admin === true,
     questionCount: dto.question_count,
     answered: dto.answered === true,
     seen: dto.answered === true,
@@ -210,6 +213,7 @@ export function mapTicket(dto: TicketDto): Ticket {
     title: dto.title,
     details: dto.details,
     detailsHtml: dto.details_html ?? null,
+    fromSuperAdmin: dto.from_super_admin === true,
     status: dto.status,
     anonymous: dto.anonymous === true,
     imageUrl: dto.image_url ?? null,
@@ -315,6 +319,7 @@ function legacyBase(raw: Raw): Notice | null {
     author: str(raw.author),
     departments: splitLegacyDepartments(raw.departments),
     factoryId: num(raw.factory_id) ?? 0,
+    fromSuperAdmin: truthy(raw.by_platform),
     seen: false,
   };
 }
@@ -413,6 +418,7 @@ export function mapLegacyPushItem(
         title: str(raw.title) ?? '',
         details: str(raw.details) ?? '',
         detailsHtml: str(raw.details_html),
+        fromSuperAdmin: truthy(raw.by_platform),
         status: str(raw.status) ?? 'open',
         anonymous: truthy(raw.anonymus),
         imageUrl: legacyImage(raw.imageUrl),

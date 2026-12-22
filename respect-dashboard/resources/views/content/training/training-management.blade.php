@@ -130,7 +130,7 @@
   </div>
 
   @can('trainings.manage')
-  <x-content-editor.panel form-id="addNewTrainingForm" module="training" title="Add Training" app-section="Training"
+  <x-content-editor.panel :default-author="$authorName ?? null" form-id="addNewTrainingForm" module="training" title="Add Training" app-section="Training"
     default-image="training.jpg" accent="#1F4FB8" icon="ri-graduation-cap-line" publish-label="Publish training">
     <input type="hidden" name="id" id="data_id">
 
@@ -176,7 +176,7 @@
     </x-content-editor.section>
 
     <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments receive the training.">
-      <x-content-editor.departments :departments="$departments" />
+      <x-content-editor.departments :departments="$departments" :picker="$audiencePicker ?? null" />
     </x-content-editor.section>
   </x-content-editor.panel>
   @endcan

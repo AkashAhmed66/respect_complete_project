@@ -28,6 +28,8 @@ class TicketResource extends JsonResource
             // Formatted details (a grievance written in the dashboard); null for plain text. See NoticeResource.
             'details_html' => RichTextOutput::withImageUrls($this->getAttributes()['details_html'] ?? null),
             'status' => $this->status,
+            // A grievance the Super Admin opened for this worker.
+            'from_super_admin' => (bool) ($this->getAttributes()['by_platform'] ?? false),
             'anonymous' => $this->isAnonymous(),
             'image_url' => ImageStorage::url($image),
             'created_at' => TicketTime::iso($this->created_at, $zone),

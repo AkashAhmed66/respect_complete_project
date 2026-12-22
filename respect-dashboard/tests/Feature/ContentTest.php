@@ -115,8 +115,10 @@ class ContentTest extends TestCase
             ->assertJsonPath('recordsTotal', 3);
 
         $this->actingAs($this->factoryAdmin)->getJson('/notice-list?'.http_build_query($this->dataTable()))
-            ->assertJsonPath('recordsTotal', 1)
-            ->assertJsonPath('data.0.title', 'N'.$this->factory->id);
+            // Its own, and the one posted for everyone; never another factory's.
+            ->assertJsonPath('recordsTotal', 2)
+            ->assertJsonPath('data.0.title', 'N0')
+            ->assertJsonPath('data.1.title', 'N'.$this->factory->id);
     }
 
     public function test_the_list_sorts_and_searches_by_column_name(): void
@@ -155,9 +157,12 @@ class ContentTest extends TestCase
 
     public function test_a_super_admin_in_the_platform_view_publishes_to_every_factory(): void
     {
-        $this->actingAs($this->superAdmin)->postJson('/notice-list', $this->notice())->assertOk();
+        $this->actingAs($this->superAdmin)->postJson('/notice-list', $this->notice(['audience' => json_encode(['mode' => 'all'])]))->assertOk();
 
-        $this->assertSame(0, (int) DB::table('notices')->value('factory_id'));
+        $row = DB::table('notices')->first();
+        $this->assertSame(0, (int) $row->factory_id);
+        $this->assertSame(1, (int) $row->by_platform);
+        $this->assertSame($this->superAdmin->id, (int) $row->posted_by);
     }
 
     public function test_every_content_module_saves_and_deletes(): void

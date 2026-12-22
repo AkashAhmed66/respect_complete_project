@@ -35,8 +35,10 @@ class FactoryStats
         $inScope = fn (Builder $query, string $column = 'factory_id') => $platform ? $query : $query->where($column, $factoryId);
 
         $members = fn () => $inScope($this->workers());
-        // The latest item of each kind: the factory's own, or in the platform view the platform-wide ones (factory 0).
-        $latest = fn (string $model) => $model::query()->where('factory_id', $platform ? 0 : $factoryId)
+        // The latest item of each kind: what reaches the factory (its own, everyone's, and what a super admin sent to
+        // it), or in the platform view the ones a super admin posted for everyone or for chosen factories.
+        $latest = fn (string $model) => $model::query()
+            ->when($platform, fn (Builder $query) => $query->whereIn('factory_id', [0, -1]), fn (Builder $query) => $query->visibleInFactory((int) $factoryId))
             ->when(in_array($model, [Survey::class, Happiness::class], true), fn (Builder $query) => $query->where('draft', false))
             ->latest()->first();
         $responses = fn (Builder $query) => $platform ? $query : $query->where('factory_id', $factoryId);

@@ -6,6 +6,7 @@ import type { Ticket } from '../types/models';
 import { colors, radius, spacing } from '../theme';
 import { AppText, IconBadge, PressableScale } from './ui';
 import StatusChip, { statusLook } from './ticket/StatusChip';
+import { SuperAdminChip } from './content/SuperAdminChip';
 import { formatWhen } from './ticket/formatDate';
 
 interface Props {
@@ -31,6 +32,7 @@ function AllTickets({ ticket, onPress }: Props) {
           {ticket.title}
         </AppText>
         <StatusChip status={ticket.status} />
+        {ticket.fromSuperAdmin ? <SuperAdminChip /> : null}
         <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
           {[ticket.number, when].filter(Boolean).join('  ·  ')}
         </AppText>

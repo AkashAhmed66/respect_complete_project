@@ -220,7 +220,7 @@ class TicketTest extends TestCase
 
         $this->assertSame([
             'id' => $ticket->id, 'number' => 'RES-000001', 'topic' => 'Harassment / Abuse', 'title' => 'Title',
-            'details' => 'Details', 'details_html' => null, 'status' => 'open', 'anonymous' => true, 'image_url' => null,
+            'details' => 'Details', 'details_html' => null, 'status' => 'open', 'from_super_admin' => false, 'anonymous' => true, 'image_url' => null,
             'created_at' => '2026-09-24T17:31:44+06:00', 'last_message_at' => '2026-09-24T18:00:00+06:00',
         ], $rows[$ticket->id]);
         $this->assertNull($rows[$quiet->id]['last_message_at']);
