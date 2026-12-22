@@ -274,7 +274,7 @@ export function initRichEditor(textarea, { placeholder = '', maxText = 4000, min
     const selected = range.length ? quill.getText(range.index, range.length).trim() : '';
     const values = await ask({
       title: 'Insert button link',
-      text: 'Shown as a button in the app when it is on a line of its own.',
+      text: 'It gets a line of its own and shows as a button in the app.',
       fields: [
         { name: 'label', label: 'Button text', value: selected, placeholder: 'e.g. Open the form', required: true },
         { name: 'url', label: 'Address', type: 'url', placeholder: 'https://…', required: true, validate: value => (/^(https?:\/\/|mailto:|tel:)/i.test(value) ? '' : 'Start the address with https://, mailto: or tel:') },
@@ -283,10 +283,25 @@ export function initRichEditor(textarea, { placeholder = '', maxText = 4000, min
     });
     if (!values) return;
     quill.focus();
-    if (range.length) quill.deleteText(range.index, range.length, 'user');
-    quill.insertText(range.index, values.label, { linkbutton: values.url }, 'user');
-    quill.setSelection(range.index + values.label.length, 0, 'silent');
-    quill.format('linkbutton', false, 'user');
+
+    // The app draws a link as a button only when it is alone on its line, so the button always gets its own line:
+    // text before it stays above, text after it moves below, and a new empty line follows to carry on writing.
+    let index = range.index;
+    if (range.length) quill.deleteText(index, range.length, 'user');
+    const [line, offset] = quill.getLine(index);
+    if (offset > 0) {
+      quill.insertText(index, '\n', 'user');
+      index += 1;
+    }
+    quill.insertText(index, values.label, { linkbutton: values.url }, 'user');
+    index += values.label.length;
+    const atEnd = line && offset >= line.length() - 1;
+    quill.insertText(index, '\n', 'user');
+    // A call-out, heading, list... must not carry over onto the button's line or the one after it.
+    const plain = { header: false, list: false, blockquote: false, callout: false, indent: false, align: false };
+    quill.formatLine(index - values.label.length, 1, plain, 'user');
+    if (atEnd) quill.formatLine(index + 1, 1, plain, 'user');
+    quill.setSelection(index + 1, 0, 'silent');
   }
 
   function insertEmoji(emoji) {
