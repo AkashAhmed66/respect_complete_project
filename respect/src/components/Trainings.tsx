@@ -18,6 +18,7 @@ const Trainings = () => {
   const feed = useFeed<Training>({
     fetchPage: contentApi.fetchTrainings,
     pushScreens: ['ViewTrainingScreen'],
+    cacheKey: contentApi.PAGE_KEYS.trainings,
   });
   const { markSeen } = feed;
 

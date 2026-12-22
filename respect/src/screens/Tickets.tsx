@@ -17,6 +17,7 @@ import {
   ErrorState,
   FeedSkeleton,
   ScreenBackground,
+  SavedNote,
 } from '../components/ui';
 import { useClearBadgeWhileFocused } from '../hooks/useClearBadgeWhileFocused';
 import { useFeed } from '../hooks/useFeed';
@@ -57,6 +58,7 @@ export default function Tickets() {
     fetchPage: ticketsApi.fetchTickets,
     pushScreens: PUSH_SCREENS,
     isSynced: ticketIsUpToDate,
+    cacheKey: ticketsApi.TICKETS_PAGE_KEY,
   });
   const {
     status,
@@ -120,6 +122,7 @@ export default function Tickets() {
         }
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
+        ListHeaderComponent={<SavedNote visible={feed.offline} />}
         ListEmptyComponent={
           <EmptyState
             icon="shield-account"

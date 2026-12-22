@@ -86,6 +86,7 @@
   "themeSystemHint": "Follows your phone's setting",
   "themeLight": "Light",
   "themeDark": "Dark",
+  "savedContentNote": "Showing saved content. Pull down to refresh.",
   "contactSoon": "We are in the process of addressing your grievance, thank you.",
   "retry": "Try again",
   "errorLoading": "Something went wrong. Please try again.",

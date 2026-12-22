@@ -17,7 +17,7 @@ const CHOICES: readonly {
 }[] = [
   {
     value: 'system',
-    icon: 'theme-light-dark',
+    icon: 'cellphone-cog',
     labelKey: 'themeSystem',
     hintKey: 'themeSystemHint',
   },

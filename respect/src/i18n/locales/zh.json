@@ -86,6 +86,7 @@
   "themeSystemHint": "跟随手机设置",
   "themeLight": "浅色",
   "themeDark": "深色",
+  "savedContentNote": "正在显示已保存的内容。下拉即可刷新。",
   "contactSoon": "我们正在处理您的申诉",
   "retry": "重试",
   "errorLoading": "出了点问题，请重试。",

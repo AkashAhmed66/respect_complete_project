@@ -18,6 +18,7 @@ export default function HappySurveys() {
   const feed = useFeed<Happiness>({
     fetchPage: contentApi.fetchHappiness,
     pushScreens: ['happySurvey'],
+    cacheKey: contentApi.PAGE_KEYS.happiness,
   });
 
   return (

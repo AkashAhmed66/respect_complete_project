@@ -1,4 +1,5 @@
 import { http } from './client';
+import { pageKey, save, shared } from '../cache/contentCache';
 import {
   mapHappiness,
   mapNotice,
@@ -27,7 +28,12 @@ import type {
 /** `null`/`undefined` requests the first page. */
 export type Cursor = string | null | undefined;
 
-/** `perPage` asks for a short page (Home only needs the newest few). */
+/**
+ * `perPage` asks for a short page (Home only needs the newest few).
+ *
+ * A first page (no cursor) is saved as the latest copy of that list, whoever asked for it (a screen, Home, or a
+ * push), and asking for it twice at once costs one request.
+ */
 async function fetchList<D, T>(
   path: string,
   cursor: Cursor,
@@ -41,12 +47,32 @@ async function fetchList<D, T>(
   if (perPage) {
     params.per_page = perPage;
   }
-  const { data } = await http.get<PageDto<D>>(
-    path,
-    Object.keys(params).length > 0 ? { params } : undefined,
-  );
-  return mapPage(data, map);
+  const request = async () => {
+    const { data } = await http.get<PageDto<D>>(
+      path,
+      Object.keys(params).length > 0 ? { params } : undefined,
+    );
+    return mapPage(data, map);
+  };
+  if (cursor) {
+    return request();
+  }
+  const key = pageKey(path, perPage);
+  return shared(key, async () => {
+    const page = await request();
+    save(key, page);
+    return page;
+  });
 }
+
+/** Where each list's first page is saved: screens read these to open at once. */
+export const PAGE_KEYS = {
+  notices: pageKey('/notices'),
+  tips: pageKey('/tips'),
+  trainings: pageKey('/trainings'),
+  surveys: pageKey('/surveys'),
+  happiness: pageKey('/happiness-surveys'),
+} as const;
 
 // The server filters (publish date, factory, department), sorts newest first and flags `seen`.
 export const fetchNotices = (cursor?: Cursor, perPage?: number) =>

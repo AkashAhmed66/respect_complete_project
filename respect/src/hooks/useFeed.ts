@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { load as loadSaved, patch, peek } from '../cache/contentCache';
 import { usePushRefresh } from './usePushRefresh';
 import { pushedItemId, type PushEvent } from '../services/pushEvents';
 import { retryUntil } from '../utils/retryUntil';
@@ -20,6 +21,11 @@ interface Options<T extends FeedBase> {
    * times, see `retryUntil`). The default: the pushed item's id is in the first page.
    */
   isSynced?: (items: T[], event: PushEvent) => boolean;
+  /**
+   * Where this list's first page is saved (see `cache/contentCache`). With it the list opens at once from the
+   * saved copy, fetches a fresh one behind it, and keeps showing the saved one when the phone is offline.
+   */
+  cacheKey?: string;
 }
 
 /** The default: the item the push is about is in the list (a push without an item only needs one reload). */
@@ -41,14 +47,26 @@ export function useFeed<T extends FeedBase>({
   fetchPage,
   pushScreens,
   isSynced,
+  cacheKey,
 }: Options<T>) {
   const { user } = useAuth();
-  const [items, setItems] = useState<T[]>([]);
-  const [status, setStatus] = useState<FeedStatus>('loading');
+  // The saved copy, if it is already in memory: the first render shows it, with no loading state.
+  const [saved] = useState(() =>
+    cacheKey ? peek<Page<T>>(cacheKey)?.value : undefined,
+  );
+  const [items, setItems] = useState<T[]>(saved?.items ?? []);
+  const [status, setStatus] = useState<FeedStatus>(saved ? 'ready' : 'loading');
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const cursorRef = useRef<string | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(
+    saved?.nextCursor ?? null,
+  );
+  /** The last fetch failed, so what is on screen is the saved copy. */
+  const [offline, setOffline] = useState(false);
+  const hasData = useRef(saved !== undefined);
+  /** The latest fetch failed (so a copy that turns up afterwards is the only thing there is to show). */
+  const fetchFailed = useRef(false);
+  const cursorRef = useRef<string | null>(saved?.nextCursor ?? null);
   const requestId = useRef(0);
   const signedIn = user != null;
 
@@ -95,12 +113,20 @@ export function useFeed<T extends FeedBase>({
         cursorRef.current = page.nextCursor;
         setNextCursor(page.nextCursor);
         setStatus('ready');
+        setOffline(false);
+        fetchFailed.current = false;
+        hasData.current = true;
       } catch {
         if (id === requestId.current) {
-          // Keep stale data on a failed refresh; only show the error state when we have none.
-          setStatus(current =>
-            current === 'ready' && mode !== 'initial' ? 'ready' : 'error',
-          );
+          fetchFailed.current = true;
+          // A failed fetch never replaces what is already on screen (a refresh, or the saved copy): it only
+          // says so. The error state is for when there is nothing to show.
+          if (hasData.current) {
+            setStatus('ready');
+            setOffline(true);
+          } else {
+            setStatus('error');
+          }
         }
       } finally {
         if (id === requestId.current) {
@@ -113,8 +139,27 @@ export function useFeed<T extends FeedBase>({
   );
 
   useEffect(() => {
-    load('initial');
+    // A saved copy is already on screen: refresh it quietly instead of showing a spinner.
+    load(hasData.current ? 'silent' : 'initial');
   }, [load, user?.id]);
+
+  // Not in memory yet (the app was just opened): read the copy saved on the device. If the server answers first,
+  // its answer wins.
+  useEffect(() => {
+    if (!cacheKey || hasData.current) {
+      return;
+    }
+    loadSaved<Page<T>>(cacheKey).then(entry => {
+      if (entry && mounted.current && !hasData.current) {
+        hasData.current = true;
+        cursorRef.current = entry.value.nextCursor;
+        setItems(entry.value.items);
+        setNextCursor(entry.value.nextCursor);
+        setStatus('ready');
+        setOffline(fetchFailed.current);
+      }
+    });
+  }, [cacheKey]);
 
   /**
    * A push (or a return to the app) says the server has news: fetch the first page until it holds it. A newer
@@ -140,6 +185,8 @@ export function useFeed<T extends FeedBase>({
           cursorRef.current = page.nextCursor;
           setNextCursor(page.nextCursor);
           setStatus('ready');
+          setOffline(false);
+          hasData.current = true;
           return (syncedRef.current ?? containsPushedItem)(page.items, event);
         },
         { cancelled: () => run !== syncRun.current || !mounted.current },
@@ -172,11 +219,20 @@ export function useFeed<T extends FeedBase>({
   }, [loadingMore, status, load]);
 
   /** Mark one item as seen locally (e.g. after opening it) without refetching. */
-  const markSeen = useCallback((itemId: ID) => {
-    setItems(prev =>
-      prev.map(item => (item.id === itemId ? { ...item, seen: true } : item)),
-    );
-  }, []);
+  const markSeen = useCallback(
+    (itemId: ID) => {
+      const mark = (list: T[]) =>
+        list.map(item => (item.id === itemId ? { ...item, seen: true } : item));
+      setItems(mark);
+      if (cacheKey) {
+        patch<Page<T>>(cacheKey, page => ({
+          ...page,
+          items: mark(page.items),
+        }));
+      }
+    },
+    [cacheKey],
+  );
 
   return {
     items,
@@ -189,5 +245,6 @@ export function useFeed<T extends FeedBase>({
     reload,
     loadMore,
     markSeen,
+    offline,
   };
 }

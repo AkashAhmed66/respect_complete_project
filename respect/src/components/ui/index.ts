@@ -13,6 +13,7 @@ export { StitchLine } from './StitchLine';
 export { StitchProgress } from './StitchProgress';
 export { TextField } from './TextField';
 export { Banner } from './Banner';
+export { SavedNote } from './SavedNote';
 export { SuccessMark } from './SuccessMark';
 export { LanguageChip } from './LanguageChip';
 export { SectionTitle } from './SectionTitle';

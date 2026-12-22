@@ -8,6 +8,7 @@ import {
   requestPushPermission,
   startPushListeners,
 } from './push';
+import { syncContent } from './contentSync';
 import { emitPush, subscribePush } from './pushEvents';
 
 /**
@@ -28,6 +29,8 @@ export function PushProvider({ children }: { children: React.ReactNode }) {
       meApi.updateDeviceToken(token).catch(() => undefined);
     });
     const stopNavigation = subscribePush(event => {
+      // Keep the saved copies of the lists current, whether or not the list is open.
+      syncContent(event).catch(() => undefined);
       if (event.reason === 'opened') {
         openFromPush(event.screen, event.item);
       }

@@ -8,10 +8,13 @@ import React, {
   useState,
 } from 'react';
 import { badgesApi } from '../api';
+import { load as loadSaved, save } from '../cache/contentCache';
 import { subscribePush } from '../services/pushEvents';
 import { retryUntil } from '../utils/retryUntil';
 import { useAuth } from './AuthContext';
 import type { CounterName, NotificationCounts } from '../types/models';
+
+const BADGES_KEY = 'badges';
 
 const EMPTY: NotificationCounts = {
   notice: 0,
@@ -69,8 +72,17 @@ export function NotificationCountsProvider({
       setCounts(EMPTY);
       return;
     }
+    // Show the last known numbers while the new ones load (nothing yet means nothing was saved).
+    loadSaved<NotificationCounts>(BADGES_KEY).then(saved => {
+      if (saved && mounted.current) {
+        setCounts(current =>
+          Object.values(current).some(n => n > 0) ? current : saved.value,
+        );
+      }
+    });
     try {
       const next = await badgesApi.fetchBadges();
+      save(BADGES_KEY, next);
       setCounts({ ...EMPTY, ...next });
     } catch {
       // Badges are cosmetic; keep the last known values on failure.
@@ -119,6 +131,7 @@ export function NotificationCountsProvider({
             if (!mounted.current) {
               return true;
             }
+            save(BADGES_KEY, next);
             setCounts({ ...EMPTY, ...next });
             return !raises || counter === undefined || next[counter] > before;
           },

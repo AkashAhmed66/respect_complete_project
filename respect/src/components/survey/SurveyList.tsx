@@ -8,6 +8,7 @@ import {
   FeedCard,
   FeedList,
   FeedSkeleton,
+  SavedNote,
   ScreenBackground,
 } from '../ui';
 import { ListHeader } from './ListHeader';
@@ -34,6 +35,7 @@ interface Feed<T extends Item> {
   refresh: () => void;
   retry: () => void;
   loadMore: () => void;
+  offline: boolean;
 }
 
 interface Props<T extends Item> {
@@ -62,11 +64,15 @@ export function SurveyList<T extends Item>({
   const { t } = useTranslation();
   const todoCount = feed.items.filter(item => !item.seen).length;
   const header = useMemo(
-    () =>
-      todoCount > 0 ? (
-        <ListHeader todoCount={todoCount} accent={accent} />
-      ) : null,
-    [todoCount, accent],
+    () => (
+      <>
+        <SavedNote visible={feed.offline} />
+        {todoCount > 0 ? (
+          <ListHeader todoCount={todoCount} accent={accent} />
+        ) : null}
+      </>
+    ),
+    [todoCount, accent, feed.offline],
   );
 
   if (feed.status === 'loading') {

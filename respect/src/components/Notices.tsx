@@ -18,6 +18,7 @@ const Notices = () => {
   const feed = useFeed<Notice>({
     fetchPage: contentApi.fetchNotices,
     pushScreens: ['ViewNoticeScreen'],
+    cacheKey: contentApi.PAGE_KEYS.notices,
   });
   const { markSeen } = feed;
 

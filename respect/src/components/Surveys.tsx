@@ -18,6 +18,7 @@ export default function Surveys() {
   const feed = useFeed<Survey>({
     fetchPage: contentApi.fetchSurveys,
     pushScreens: ['survey'],
+    cacheKey: contentApi.PAGE_KEYS.surveys,
   });
 
   return (
