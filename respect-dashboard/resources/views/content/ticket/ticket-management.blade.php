@@ -194,7 +194,7 @@
         </div>
         <div class="mb-5">
           <label class="form-label" for="add-details">Details</label>
-          <textarea id="add-details" name="details" class="form-control" rows="6" data-rich data-rich-max="4000" placeholder="Describe the incident: what happened, when, where, and who saw it."></textarea>
+          <textarea id="add-details" name="details" class="form-control" rows="6" data-rich data-rich-max="4000" data-rich-kind="grievance" data-rich-saves="ticket-list" placeholder="Describe the incident: what happened, when, where, and who saw it."></textarea>
           <div class="form-text text-end" data-ce-counter-for="add-details"></div>
         </div>
         <div class="form-floating form-floating-outline mb-5">

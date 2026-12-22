@@ -100,4 +100,40 @@ class RichTextContentTest extends TestCase
         $this->actingAs($this->factoryAdmin)->get('/app/chat/'.Crypt::encryptString((string) $plain))
             ->assertOk()->assertSee('Worker &lt;b&gt;wrote&lt;/b&gt; this', false);
     }
+
+    public function test_pictures_for_the_text_are_uploaded_and_named_by_the_server(): void
+    {
+        $file = \Illuminate\Http\UploadedFile::fake()->image('photo.png', 600, 400);
+
+        $response = $this->actingAs($this->factoryAdmin)->postJson('/rich-text/images', ['image' => $file])->assertOk();
+
+        $name = $response->json('file');
+        $this->assertMatchesRegularExpression('/^\d+_[a-z0-9]{10}\.png$/', $name);
+        $this->assertFileExists(public_path('images/'.$name));
+        $this->assertStringEndsWith('/images/'.$name, $response->json('url'));
+        @unlink(public_path('images/'.$name));
+    }
+
+    public function test_only_pictures_are_accepted_and_only_by_people_who_write_texts(): void
+    {
+        $this->actingAs($this->factoryAdmin)
+            ->post('/rich-text/images', ['image' => \Illuminate\Http\UploadedFile::fake()->create('shell.php', 1, 'application/x-php')], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('image');
+        $this->actingAs($this->factoryAdmin)->postJson('/rich-text/images', [])->assertJsonValidationErrors('image');
+
+        $this->actingAs($this->employee)
+            ->post('/rich-text/images', ['image' => \Illuminate\Http\UploadedFile::fake()->image('p.png')], ['Accept' => 'application/json'])
+            ->assertForbidden();
+    }
+
+    public function test_a_notice_keeps_its_picture_divider_and_table(): void
+    {
+        $html = '<p>Look</p><img data-file="1766999999_abcdefghij.jpg" alt="Exit"><hr><table><tr><td>A</td><td>B</td></tr></table>';
+
+        $this->actingAs($this->factoryAdmin)->postJson('/notice-list', $this->body($html))->assertOk();
+
+        $row = DB::table('notices')->first();
+        $this->assertSame($html, $row->description_html);
+        $this->assertSame("Look\n\n[Picture: Exit]\n\n— — —\n\nA | B", $row->description);
+    }
 }

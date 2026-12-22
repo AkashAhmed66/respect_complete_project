@@ -37,6 +37,7 @@ use App\Http\Controllers\People\FactoryAdminController;
 use App\Http\Controllers\People\UserController;
 use App\Http\Controllers\Tools\BackgroundTaskController;
 use App\Http\Controllers\Tools\QrCodeController;
+use App\Http\Controllers\Tools\RichTextImageController;
 use App\Http\Controllers\Tools\TutorialController;
 use App\Http\Controllers\Tools\TutorialVideoController;
 use Illuminate\Support\Facades\Route;
@@ -231,6 +232,9 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
         Route::patch('/', [TutorialVideoController::class, 'rename'])->name('rename');
         Route::delete('/', [TutorialVideoController::class, 'destroy'])->name('destroy');
     });
+    // Pictures placed inside formatted text (notices, tips, trainings, grievance details).
+    Route::post('/rich-text/images', [RichTextImageController::class, 'store'])
+        ->middleware('permission:notices.manage,tips.manage,trainings.manage,grievances.respond')->name('rich-text.images');
     Route::get('/qr-code', QrCodeController::class)->middleware('can:qr-code.view')->name('qr-code');
 
     // The progress panel: this person's Excel downloads and uploads that run in the background.

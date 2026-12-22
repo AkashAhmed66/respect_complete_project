@@ -7,7 +7,7 @@
  */
 
 import './content-editor.scss';
-import { initRichEditor, richEditorOf, plainToHtml } from './rich-text-editor';
+import { initRichEditor, richEditorOf, plainToHtml, htmlForDisplay } from './rich-text-editor';
 
 // Departments are stored joined with a comma and seven spaces; the mobile API splits on it.
 export const DEPARTMENT_SEPARATOR = ',       ';
@@ -350,7 +350,7 @@ export function initContentEditor({ form, fields = {}, noun = 'item', action = n
 
     preview('description').forEach(el => {
       if (rich && description) {
-        el.innerHTML = rich.html();
+        el.innerHTML = htmlForDisplay(rich.html());
       } else {
         el.textContent = description || PLACEHOLDER.description;
       }

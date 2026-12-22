@@ -1,3 +1,4 @@
+@use './rich-content' as rich;
 // Content editor side panel: form + live phone preview (see content-editor.js).
 
 .offcanvas.content-editor {
@@ -703,6 +704,8 @@
   &.is-placeholder {
     white-space: pre-wrap;
   }
+
+  @include rich.rich-content(var(--app-primary, #1a5fd0));
 
   &[hidden] {
     display: none;

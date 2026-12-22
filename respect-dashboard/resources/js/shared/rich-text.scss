@@ -250,3 +250,472 @@ html.dark-style .rx-editor {
     padding-right: 0.25rem;
   }
 }
+
+// =====================================================================================================================
+// Advanced controls: sizes, the Insert and Templates menus, pop-ups, call-outs, pictures, tables, video cards,
+// full screen, the draft banner, and the dialogs.
+// =====================================================================================================================
+
+.rx-editor {
+  position: relative;
+
+  .rx-editor-toolbar.ql-toolbar.ql-snow {
+    .ql-picker.ql-size {
+      width: 5.5rem;
+    }
+
+    .ql-picker.ql-size .ql-picker-label::before,
+    .ql-picker.ql-size .ql-picker-item::before {
+      content: 'Normal';
+    }
+
+    .ql-picker.ql-size .ql-picker-label[data-value='small']::before,
+    .ql-picker.ql-size .ql-picker-item[data-value='small']::before {
+      content: 'Small';
+    }
+
+    .ql-picker.ql-size .ql-picker-label[data-value='large']::before,
+    .ql-picker.ql-size .ql-picker-item[data-value='large']::before {
+      content: 'Large';
+    }
+
+    .ql-picker.ql-size .ql-picker-label[data-value='huge']::before,
+    .ql-picker.ql-size .ql-picker-item[data-value='huge']::before {
+      content: 'Huge';
+    }
+
+    .ql-picker.ql-size .ql-picker-item[data-value='small'] { font-size: 0.8rem; }
+    .ql-picker.ql-size .ql-picker-item[data-value='large'] { font-size: 1.15rem; }
+    .ql-picker.ql-size .ql-picker-item[data-value='huge'] { font-size: 1.4rem; }
+
+    .ql-formats.rx-end {
+      margin-left: auto;
+      padding-right: 0;
+      border-right: 0;
+    }
+
+    .rx-tool {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      width: 1.75rem;
+      height: 1.75rem;
+      padding: 0.25rem;
+      border: 0;
+      border-radius: 0.375rem;
+      background: transparent;
+      color: var(--rx-editor-text);
+      font-size: 0.8125rem;
+      line-height: 1;
+
+      i {
+        font-size: 1.1rem;
+      }
+
+      &.rx-wide {
+        width: auto;
+        padding: 0.25rem 0.5rem;
+        font-weight: 500;
+      }
+
+      &:hover,
+      &:focus-visible,
+      &[aria-expanded='true'],
+      &[aria-pressed='true'] {
+        background: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.12);
+        color: var(--rx-editor-accent);
+      }
+    }
+  }
+
+  // ---- Pop-up menus ----------------------------------------------------------------------------------------
+  .rx-popover {
+    position: absolute;
+    z-index: 8;
+    min-width: 15rem;
+    max-height: 22rem;
+    padding: 0.375rem;
+    overflow-y: auto;
+    border: 1px solid var(--rx-editor-border);
+    border-radius: 0.625rem;
+    background: var(--bs-paper-bg, var(--bs-body-bg, #fff));
+    box-shadow: 0 0.5rem 1.5rem rgba(38, 43, 67, 0.22);
+    color: var(--rx-editor-text);
+  }
+
+  .rx-popover-heading {
+    padding: 0.5rem 0.625rem 0.25rem;
+    color: var(--bs-secondary-color, #7b7787);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .rx-popover-sep {
+    height: 1px;
+    margin: 0.375rem 0;
+    background: var(--rx-editor-border);
+  }
+
+  .rx-popover-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.4375rem 0.625rem;
+    border: 0;
+    border-radius: 0.4375rem;
+    background: transparent;
+    color: inherit;
+    font-size: 0.875rem;
+    text-align: left;
+
+    i {
+      width: 1.125rem;
+      font-size: 1.125rem;
+      color: var(--rx-editor-accent);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.1);
+      outline: 0;
+    }
+  }
+
+  .rx-popover-row {
+    display: flex;
+    align-items: center;
+
+    .rx-popover-item {
+      flex: 1;
+      min-width: 0;
+
+      span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+
+  .rx-popover-x {
+    padding: 0.375rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--bs-secondary-color, #7b7787);
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(255, 76, 81, 0.12);
+      color: #ff4c51;
+    }
+  }
+
+  .rx-emoji {
+    width: 19rem;
+  }
+
+  .rx-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0.125rem;
+
+    button {
+      padding: 0.25rem 0;
+      border: 0;
+      border-radius: 0.375rem;
+      background: transparent;
+      font-size: 1.25rem;
+      line-height: 1.4;
+
+      &:hover,
+      &:focus-visible {
+        background: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.12);
+      }
+    }
+  }
+
+  // ---- Draft banner and status line --------------------------------------------------------------------------
+  .rx-editor-draft {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--rx-editor-border);
+    background: rgba(255, 159, 67, 0.14);
+    font-size: 0.8125rem;
+
+    &[hidden] {
+      display: none;
+    }
+
+    span {
+      flex: 1;
+      min-width: 12rem;
+    }
+  }
+
+  .rx-editor-status {
+    padding: 0.375rem 0.75rem;
+    border-top: 1px solid var(--rx-editor-border);
+    color: var(--bs-secondary-color, #7b7787);
+    font-size: 0.8125rem;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &.is-error {
+      color: #ff4c51;
+    }
+  }
+
+  // ---- Inside the writing area -----------------------------------------------------------------------------
+  .ql-editor {
+    .ql-size-small { font-size: 0.8em; }
+    .ql-size-large { font-size: 1.3em; }
+    .ql-size-huge { font-size: 1.7em; }
+
+    hr {
+      margin: 1rem 0;
+      border: 0;
+      border-top: 2px solid var(--rx-editor-border);
+    }
+
+    a.rx-linkbutton {
+      display: inline-block;
+      padding: 0.25rem 0.875rem;
+      border-radius: 0.5rem;
+      background: var(--rx-editor-accent);
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .rx-callout {
+      margin: 0.375rem 0;
+      padding: 0.5rem 0.875rem;
+      border-left: 4px solid;
+      border-radius: 0.5rem;
+
+      &[data-kind='info'] { border-color: #00bad1; background: rgba(0, 186, 209, 0.12); }
+      &[data-kind='tip'] { border-color: #28c76f; background: rgba(40, 199, 111, 0.12); }
+      &[data-kind='warning'] { border-color: #ff9f43; background: rgba(255, 159, 67, 0.16); }
+      &[data-kind='danger'] { border-color: #ff4c51; background: rgba(255, 76, 81, 0.12); }
+
+      // Neighbouring lines of the same kind are one box.
+      & + .rx-callout[data-kind] {
+        margin-top: -0.375rem;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+      }
+    }
+
+    .rx-ytcard,
+    .rx-figure,
+    .rx-tableblock {
+      position: relative;
+      margin: 0.625rem 0;
+      border-radius: 0.625rem;
+      cursor: default;
+      user-select: none;
+
+      &.ql-selected,
+      &:hover {
+        outline: 2px solid rgba(var(--bs-primary-rgb, 102, 108, 255), 0.45);
+      }
+    }
+
+    .rx-ytcard {
+      overflow: hidden;
+      max-width: 26rem;
+      background: #000;
+
+      img {
+        display: block;
+        width: 100%;
+        opacity: 0.85;
+      }
+
+      .rx-ytplay {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        display: grid;
+        width: 3rem;
+        height: 3rem;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        place-items: center;
+        transform: translate(-50%, -50%);
+      }
+
+      .rx-ytlabel {
+        position: absolute;
+        right: 0.5rem;
+        bottom: 0.375rem;
+        padding: 0.0625rem 0.375rem;
+        border-radius: 0.25rem;
+        background: rgba(0, 0, 0, 0.6);
+        color: #fff;
+        font-size: 0.6875rem;
+      }
+    }
+
+    .rx-figure {
+      max-width: 30rem;
+
+      img {
+        display: block;
+        max-width: 100%;
+        border-radius: 0.625rem;
+      }
+
+      figcaption {
+        margin-top: 0.25rem;
+        color: var(--bs-secondary-color, #7b7787);
+        font-size: 0.8125rem;
+        font-style: italic;
+
+        &:empty {
+          display: none;
+        }
+      }
+    }
+
+    .rx-tableblock {
+      padding: 0.25rem;
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+
+        th,
+        td {
+          padding: 0.375rem 0.5rem;
+          border: 1px solid var(--rx-editor-border);
+        }
+
+        th {
+          background: var(--rx-editor-bar);
+        }
+      }
+
+      .rx-tablehint {
+        display: block;
+        margin-top: 0.25rem;
+        color: var(--bs-secondary-color, #7b7787);
+        font-size: 0.6875rem;
+      }
+    }
+  }
+
+  // ---- Full screen ---------------------------------------------------------------------------------------------
+  // Fixed inside the side panel, which is not transformed while it is open, so it covers the whole window.
+  &.is-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    border-radius: 0;
+    background: var(--bs-paper-bg, var(--bs-body-bg, #fff));
+
+    .rx-editor-body.ql-container.ql-snow {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .ql-editor {
+      max-height: none;
+      min-height: 100%;
+      width: min(100%, 52rem);
+      margin: 0 auto;
+      padding: 1.5rem;
+      font-size: 1.0625rem;
+    }
+  }
+}
+
+// Question and confirmation dialogs of the editor.
+.rx-ask {
+  display: grid;
+  gap: 0.875rem;
+  text-align: left;
+}
+
+.rx-ask-text {
+  margin-bottom: 0.75rem;
+  color: var(--bs-secondary-color, #7b7787);
+}
+
+.rx-ask-field {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 500;
+
+  small {
+    color: var(--bs-secondary-color, #7b7787);
+    font-weight: 400;
+  }
+}
+
+.rx-tableeditor {
+  text-align: left;
+
+  .rx-tableeditor-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr)) 1.75rem;
+    gap: 0.375rem;
+    align-items: center;
+    max-height: 18rem;
+    overflow-y: auto;
+
+    .is-header {
+      font-weight: 700;
+      background: rgba(128, 128, 128, 0.12);
+    }
+  }
+
+  .rx-tableeditor-x {
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--bs-secondary-color, #7b7787);
+    font-size: 1.1rem;
+    line-height: 1;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 76, 81, 0.12);
+      color: #ff4c51;
+    }
+
+    &:disabled {
+      opacity: 0.3;
+    }
+  }
+
+  .rx-tableeditor-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .rx-tableeditor-note {
+    display: block;
+    margin-top: 0.5rem;
+    color: var(--bs-secondary-color, #7b7787);
+  }
+}

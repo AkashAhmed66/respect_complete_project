@@ -109,6 +109,10 @@ Invisible content is `404`. All images are absolute URLs.
 // Notice
 { "id": 364, "title": "…", "description": "…", "description_html": "<p>…</p>|null", "published_at": "…", "image_url": "https://…|null",
   "author": "…|null", "departments": ["HR","Production"], "factory_id": 33, "seen": false }
+// description_html / details_html use a small fixed set of tags: p, h2, h3, blockquote (data-indent, style="text-align"), ul/ol/li
+//   (ul[data-check] with li[data-done] is a checklist), div[data-callout=info|tip|warning|danger], hr, div[data-youtube=<11 chars>],
+//   img[src,data-file,alt] (src is absolute), table/tr/th/td, and inline strong, em, u, s, sub, sup, a[href][data-button],
+//   span[style=color|background-color|font-size:small|large|huge]. Only these are ever sent.
 // Tip      = Notice + { "category": { "id": 1, "name": "Financial Literacy" }|null, "link": "…|null", "survey_id": null }
 // Training = Notice + { "link": "…|null", "survey_id": null }
 // SurveySummary

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Services\Content\Viewer;
 use App\Support\ImageStorage;
+use App\Support\RichTextOutput;
 use App\Support\Timezone;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -24,7 +25,7 @@ class NoticeResource extends JsonResource
             'description' => $this->description,
             // The same text with its formatting (headings, bold, lists, colours, links), in a small fixed set of tags; null
             // for text written without formatting. `description` stays the plain text older app versions read.
-            'description_html' => $this->description_html,
+            'description_html' => RichTextOutput::withImageUrls($this->description_html),
             'published_at' => Timezone::toIso($this->date, Viewer::zone($request->user())),
             'image_url' => ImageStorage::url($this->imageUrl),
             'author' => $this->author,

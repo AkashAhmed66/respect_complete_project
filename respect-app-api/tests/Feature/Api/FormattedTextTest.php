@@ -57,4 +57,19 @@ class FormattedTextTest extends ContentTestCase
         $this->assertNull($rows[$other->id]['details_html']);
         $this->assertSame(1, DB::table('tickets')->where('id', $ticket->id)->count());
     }
+
+    public function test_pictures_in_the_formatted_text_get_their_address(): void
+    {
+        $factory = $this->makeFactory();
+        $user = $this->makeUser([], $factory);
+        $this->makeContent('notices', [
+            'factory_id' => $factory->id, 'departments' => 'HR,  Production',
+            'description_html' => '<p>Look</p><img data-file="1766999999_abcdefghij.jpg" alt="Exit door"><div data-youtube="dQw4w9WgXcQ"></div>',
+        ]);
+
+        $html = $this->getJson('/api/v1/notices', $this->bearer($user))->assertOk()->json('data.0.description_html');
+
+        $this->assertStringContainsString('<img src="'.url('/images').'/1766999999_abcdefghij.jpg" data-file="1766999999_abcdefghij.jpg" alt="Exit door">', $html);
+        $this->assertStringContainsString('<div data-youtube="dQw4w9WgXcQ"></div>', $html);
+    }
 }

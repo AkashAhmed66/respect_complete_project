@@ -1,3 +1,4 @@
+@use '../../../../js/shared/rich-content' as rich;
 // Grievance conversation (content/apps/app-chat.blade.php): ticket details on the left, the chat on the right.
 // Self-contained on purpose (the theme's app-chat.scss is built for a contact list this page does not have).
 // Colours come from the dashboard theme's variables, so it follows light/dark mode. Prefix: gc-.
@@ -821,6 +822,8 @@
 /* Formatted grievance details (written with the rich text editor). */
 .gc-info-details.gc-rich {
   white-space: normal;
+
+  @include rich.rich-content(var(--gc-accent, #666cff));
 
   p,
   ul,

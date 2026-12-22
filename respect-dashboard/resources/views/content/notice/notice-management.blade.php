@@ -147,7 +147,7 @@
           <label class="form-label" for="notice-description">Message <span class="text-danger" aria-hidden="true">*</span></label>
           <span class="ce-counter" data-ce-counter-for="notice-description"></span>
         </div>
-        <textarea class="form-control" id="notice-description" name="description" rows="5" data-rich data-rich-max="4000"
+        <textarea class="form-control" id="notice-description" name="description" rows="5" data-rich data-rich-max="4000" data-rich-kind="notice" data-rich-saves="notice-list"
           placeholder="Explain what is happening, when, and what workers need to do."></textarea>
         <div class="form-text">Use the toolbar for headings, bold, lists, colours and links. They show in the app exactly as you see them in the preview.</div>
       </div>

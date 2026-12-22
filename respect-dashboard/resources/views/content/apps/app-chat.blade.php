@@ -53,7 +53,7 @@
       <h6 class="gc-info-title">{{ $ticket->title }}</h6>
       @if (filled($ticket->details_html))
         {{-- Cleaned by App\Support\Text\RichText when it was saved: a small fixed set of tags, safe to print as it is. --}}
-        <div class="gc-info-details gc-rich">{!! $ticket->details_html !!}</div>
+        <div class="gc-info-details gc-rich">{!! \App\Support\Text\RichText::forDisplay($ticket->details_html, fn ($file) => \App\Helpers\Helpers::imageUrl($file)) !!}</div>
       @else
         <p class="gc-info-details">{{ $ticket->details }}</p>
       @endif
