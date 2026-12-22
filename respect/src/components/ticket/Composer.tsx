@@ -59,12 +59,12 @@ export default function Composer({
 }
 
 const styles = StyleSheet.create({
+  // No background and no border: the field and the send button float on the page, so the floating tab bar below
+  // (whose notch is cut in the page colour) sits on the same surface.
   wrap: {
     gap: spacing.sm,
     padding: spacing.sm,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
+    backgroundColor: 'transparent',
   },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   input: {
