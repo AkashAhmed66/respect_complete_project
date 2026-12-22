@@ -8,7 +8,13 @@ import { LANGUAGES, normaliseLanguage } from '../../i18n/languages';
 import { colors, radius, spacing } from '../../theme';
 
 /** Shows the current language in its own script, so anyone can find how to change it. */
-export function LanguageChip({ onPress }: { onPress: () => void }) {
+export function LanguageChip({
+  onPress,
+  onDark = false,
+}: {
+  onPress: () => void;
+  onDark?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const code = normaliseLanguage(i18n.language);
   const current = LANGUAGES.find(language => language.code === code);
@@ -18,10 +24,18 @@ export function LanguageChip({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t('language')}
-      style={styles.chip}
+      style={[styles.chip, onDark && styles.chipDark]}
     >
-      <Icon name="translate" size={20} color={colors.primary} />
-      <AppText variant="label" color={colors.primary} style={styles.text}>
+      <Icon
+        name="translate"
+        size={20}
+        color={onDark ? colors.surface : colors.primary}
+      />
+      <AppText
+        variant="label"
+        color={onDark ? colors.surface : colors.primary}
+        style={styles.text}
+      >
         {current?.nativeName ?? 'English'}
       </AppText>
     </PressableScale>
@@ -38,6 +52,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1.5,
     borderColor: colors.primarySoft,
+  },
+  chipDark: {
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderColor: 'rgba(255,255,255,0.35)',
   },
   text: { marginStart: spacing.xs, fontWeight: '700' },
 });
