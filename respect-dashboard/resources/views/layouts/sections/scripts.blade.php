@@ -15,6 +15,8 @@
 <!-- END: Page Vendor JS-->
 <!-- BEGIN: Theme JS-->
 @vite(['resources/assets/js/main.js'])
+<!-- Phones and tablets: prepares lists and filters before the page script creates them -->
+@vite(['resources/js/mobile.js'])
 
 <!-- END: Theme JS-->
 <!-- Pricing Modal JS-->

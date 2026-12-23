@@ -40,8 +40,8 @@
           <span class="fw-medium">Workers <span class="text-danger" aria-hidden="true">*</span></span>
           <span class="text-body-secondary small ms-auto" data-send-count>Choose a factory first.</span>
         </div>
-        <div class="d-flex gap-2 mb-2">
-          <div class="input-group input-group-sm input-group-merge">
+        <div class="d-flex flex-wrap flex-sm-nowrap gap-2 mb-2">
+          <div class="input-group input-group-sm input-group-merge flex-grow-1" style="flex-basis: 14rem;">
             <span class="input-group-text"><i class="ri-search-line"></i></span>
             <input type="search" class="form-control" id="send-search" placeholder="Find by name, ID or email" aria-label="Find a worker" disabled>
           </div>

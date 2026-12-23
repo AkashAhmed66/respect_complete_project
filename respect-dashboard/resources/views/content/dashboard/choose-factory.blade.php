@@ -32,12 +32,12 @@
 @endsection
 
 @section('content')
-  <div class="d-flex flex-wrap justify-content-between align-items-end gap-4 mb-6">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-4 mb-6 rx-page-head">
     <div class="rx-head-text">
       <h4 class="mb-1">Choose a factory</h4>
       <p class="mb-0 text-body-secondary">Open a factory to manage its content and see its reports. You can switch again from the top bar.</p>
     </div>
-    <div class="d-flex flex-nowrap align-items-center gap-3 flex-shrink-0">
+    <div class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-3 flex-shrink-0 rx-page-actions">
       @if ($factories->count() > 1)
         <div class="rx-search-box">
           <label for="factory-search" class="visually-hidden">Search factories</label>

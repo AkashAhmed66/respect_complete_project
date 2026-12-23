@@ -334,8 +334,8 @@
         fill: { type: 'gradient', gradient: { shade: 'light', type: 'horizontal', gradientToColors: [color.info], stops: [0, 100] } },
         dataLabels: { enabled: true, style: { fontWeight: 600 }, offsetX: 4 },
         xaxis: { categories: topics.map(([name]) => esc(name)), labels: { show: false }, axisBorder: { show: false }, axisTicks: { show: false } },
-        yaxis: { labels: { style: { colors: color.heading, fontSize: '13px' }, maxWidth: 220 } },
-        grid: { show: false, padding: { left: 0, right: 16 } },
+        yaxis: { labels: { style: { colors: color.heading, fontSize: '13px' }, maxWidth: window.innerWidth < 576 ? 120 : 220 } },
+        grid: { show: false, padding: { left: 16, right: 16 } },
         legend: { show: false }
       }),
       topics.length > 0,

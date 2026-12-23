@@ -60,42 +60,42 @@
   <div class="col-12">
     <div class="row g-6">
       @if ($platform)
-        <div class="col-sm-6 col-xl">
+        <div class="col-6 col-xl">
           @include('content.dashboard._kpi', ['icon' => 'ri-building-2-line', 'tone' => 'primary', 'label' => 'Factories', 'value' => number_format($stats['factory_count']), 'hint' => 'On the platform', 'href' => route('factory-management')])
         </div>
-        <div class="col-sm-6 col-xl">
+        <div class="col-6 col-xl">
           @include('content.dashboard._kpi', ['icon' => 'ri-group-line', 'tone' => 'info', 'label' => 'Workers', 'value' => number_format($workers), 'hint' => $peopleHint])
         </div>
         @if ($showGrievances)
-          <div class="col-sm-6 col-xl">
+          <div class="col-6 col-xl">
             @include('content.dashboard._kpi', ['icon' => 'ri-ticket-line', 'tone' => 'warning', 'label' => 'Open grievances', 'value' => number_format($stats['open_ticket']), 'hint' => $stats['ticket_count'].' raised in total', 'href' => route('ticket-management')])
           </div>
-          <div class="col-sm-6 col-xl">
+          <div class="col-6 col-xl">
             @include('content.dashboard._kpi', ['icon' => 'ri-checkbox-circle-line', 'tone' => 'success', 'label' => 'Resolution rate', 'value' => $resolvedRate.'%', 'hint' => $stats['resolved_ticket'].' of '.$stats['ticket_count'].' resolved', 'progress' => $resolvedRate])
           </div>
         @endif
-        <div class="col-sm-6 col-xl">
+        <div class="col-6 col-xl">
           @include('content.dashboard._kpi', ['icon' => 'ri-article-line', 'tone' => 'secondary', 'label' => 'Content published', 'value' => number_format($contentTotal), 'hint' => 'Notices, tips, training, quizzes, surveys'])
         </div>
       @else
-        <div class="col-sm-6 col-xl">
+        <div class="col-6 col-xl">
           @include('content.dashboard._kpi', ['icon' => 'ri-group-line', 'tone' => 'primary', 'label' => 'Workers', 'value' => number_format($workers), 'hint' => $peopleHint])
         </div>
-        <div class="col-sm-6 col-xl">
+        <div class="col-6 col-xl">
           @include('content.dashboard._kpi', [
             'icon' => 'ri-megaphone-line', 'tone' => 'info', 'label' => 'Notice reach', 'value' => $pct($stats['notice_seen'], $workers).'%',
             'hint' => $stats['latest']['notice'] ? $stats['notice_seen'].' of '.$workers.' read “'.Str::limit($stats['latest']['notice'], 28).'”' : 'No notice published yet',
             'progress' => $pct($stats['notice_seen'], $workers),
           ])
         </div>
-        <div class="col-sm-6 col-xl">
+        <div class="col-6 col-xl">
           @include('content.dashboard._kpi', [
             'icon' => 'ri-medal-line', 'tone' => 'warning', 'label' => 'Quiz participation', 'value' => $pct($stats['survey_seen'], $workers).'%',
             'hint' => $stats['latest']['quiz'] ? $stats['survey_seen'].' of '.$workers.' took “'.Str::limit($stats['latest']['quiz'], 26).'”' : 'No quiz published yet',
             'progress' => $pct($stats['survey_seen'], $workers),
           ])
         </div>
-        <div class="col-sm-6 col-xl">
+        <div class="col-6 col-xl">
           @include('content.dashboard._kpi', [
             'icon' => 'ri-emotion-happy-line', 'tone' => 'success', 'label' => 'Survey participation', 'value' => $pct($stats['happy_seen'], $workers).'%',
             'hint' => $stats['latest']['survey'] ? $stats['happy_seen'].' of '.$workers.' answered “'.Str::limit($stats['latest']['survey'], 22).'”' : 'No survey published yet',
@@ -103,7 +103,7 @@
           ])
         </div>
         @if ($showGrievances)
-          <div class="col-sm-6 col-xl">
+          <div class="col-6 col-xl">
             @include('content.dashboard._kpi', ['icon' => 'ri-ticket-line', 'tone' => 'danger', 'label' => 'Open grievances', 'value' => number_format($stats['open_ticket']), 'hint' => $stats['resolved_ticket'].' of '.$stats['ticket_count'].' resolved ('.$resolvedRate.'%)', 'progress' => $resolvedRate, 'href' => route('ticket-management')])
           </div>
         @endif
@@ -165,7 +165,7 @@
           <a href="{{ route('choose-factory') }}" class="btn btn-sm btn-label-primary">Open a factory</a>
         </div>
         <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0 rx-factory-table">
+          <table class="table table-hover align-middle mb-0 rx-factory-table" data-rx-cards>
             <thead>
               <tr>
                 <th style="min-width: 200px;">Factory</th>
@@ -175,7 +175,7 @@
                 <th>Survey answered</th>
                 @if ($showGrievances)<th class="text-end">Open grievances</th>@endif
                 <th class="text-end">Own content</th>
-                <th class="text-end"><span class="visually-hidden">Open</span></th>
+                <th class="text-end position-relative" data-rx-actions><span class="visually-hidden">Open</span></th>
               </tr>
             </thead>
             <tbody>
@@ -194,7 +194,7 @@
                       @elseif ($row['workers'] === 0)
                         <small class="text-body-secondary text-nowrap">No workers</small>
                       @else
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2 rx-meter">
                           <div class="progress flex-grow-1" style="height: 6px;" role="progressbar" aria-valuenow="{{ $row[$kind] }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ ucfirst($kind) }} reach">
                             <div class="progress-bar bg-{{ $tone }}" style="width: {{ $row[$kind] }}%"></div>
                           </div>

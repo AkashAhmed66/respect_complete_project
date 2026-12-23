@@ -1,0 +1,532 @@
+/*
+ * Phones and tablets. Every selector starts with html: the template customizer adds the core and theme stylesheets
+ * after this one at runtime, so the extra element in each selector is what lets these rules win over the
+ * template's equally specific ones. resources/js/mobile.js adds the
+ * classes used here (rx-cards, rx-cell-*, rx-filter-*).
+ *
+ * Breakpoints: below 992px lists are cards; below 768px (phones) the toolbars, filters and counters are compacted.
+ */
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Lists: every row a card below 992px (table.rx-cards is set on every DataTable and on tables marked data-rx-cards)
+ * ------------------------------------------------------------------------------------------------------------ */
+@media (max-width: 991.98px) {
+  html table.rx-cards,
+  html table.rx-cards > tbody {
+    display: block;
+    width: 100% !important;
+    border: 0;
+  }
+
+  html table.rx-cards > thead {
+    display: none;
+  }
+
+  html table.rx-cards > tbody > tr {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    margin: 0.75rem 1rem;
+    padding: 0.875rem 1rem 0.5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg, 0.5rem);
+    background: var(--rx-surface, var(--bs-body-bg));
+  }
+
+  html table.rx-cards > tbody > tr > td {
+    display: flex !important;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0.3125rem 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: end;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+
+  /* The column heading in front of the value. */
+  html table.rx-cards > tbody > tr > td::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 42%;
+    color: var(--bs-secondary-color);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: start;
+    overflow-wrap: normal;
+  }
+
+  html table.rx-cards > tbody > tr > td[data-label='']::before {
+    display: none;
+  }
+
+  /* Nothing inside a cell may be wider than the card (long chat histories, fixed-width boxes). */
+  html table.rx-cards > tbody > tr > td > * {
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+
+  /* Values made of several parts (badges, a bar and a number) stay together on the right. */
+  html table.rx-cards > tbody > tr > td > .d-flex {
+    justify-content: flex-end;
+  }
+
+  /* The card's title: the first real column, shown large and on its own. */
+  html table.rx-cards > tbody > tr > td.rx-cell-primary {
+    display: block !important;
+    order: -1;
+    padding: 0 2.25rem 0.375rem 0 !important;
+    color: var(--bs-heading-color);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: start;
+  }
+
+  html table.rx-cards > tbody > tr > td.rx-cell-primary small {
+    font-weight: 400;
+  }
+
+  html table.rx-cards > tbody > tr > td.rx-cell-primary::before {
+    display: none;
+  }
+
+  html table.rx-cards > tbody > tr > td.rx-cell-primary > .d-flex {
+    justify-content: flex-start;
+  }
+
+  /* Serial numbers mean nothing on a card. */
+  html table.rx-cards > tbody > tr > td.rx-cell-serial {
+    display: none !important;
+  }
+
+  /* The tick box sits in the card's top corner. */
+  html table.rx-cards > tbody > tr > td.rx-select-col {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.875rem;
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  html table.rx-cards > tbody > tr > td.rx-select-col .form-check-input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+  }
+
+  /* Edit, delete and more: the card's foot, right-aligned, with room for a thumb. */
+  html table.rx-cards > tbody > tr > td.rx-cell-actions {
+    order: 99;
+    justify-content: flex-end;
+    margin-top: 0.375rem;
+    padding: 0.5rem 0 0.25rem !important;
+    border-top: 1px solid var(--bs-border-color) !important;
+  }
+
+  html table.rx-cards > tbody > tr > td.rx-cell-actions::before {
+    display: none;
+  }
+
+  html table.rx-cards > tbody > tr > td.rx-cell-actions .btn-icon {
+    width: 2.375rem;
+    height: 2.375rem;
+  }
+
+  /* "No matching records" */
+  html table.rx-cards > tbody > tr > td.dataTables_empty {
+    justify-content: center;
+    padding: 1rem 0 !important;
+    text-align: center;
+  }
+
+  html table.rx-cards > tbody > tr:has(> td.dataTables_empty) {
+    border-style: dashed;
+  }
+
+  /* Ticked rows are marked on the card itself. */
+  html table.rx-cards > tbody > tr.rx-row-selected,
+  html table.rx-cards > tbody > tr:has(.rx-select-row:checked) {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 1px var(--bs-primary);
+  }
+
+  /* The list wrapper no longer needs to scroll sideways. */
+  html .card-datatable.table-responsive {
+    overflow-x: visible;
+  }
+
+  /* Toolbar above the list: search on its own line, the rest on the next. */
+  html .card-datatable > .dataTables_wrapper > .card-header {
+    flex-wrap: wrap;
+    gap: 0.75rem !important;
+  }
+
+  html .card-datatable > .dataTables_wrapper > .card-header > .dt-search {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  html .card-datatable .dataTables_filter,
+  html .card-datatable .dataTables_filter label {
+    width: 100%;
+  }
+
+  html .card-datatable .dataTables_filter input {
+    width: 100% !important;
+    min-width: 0;
+    margin: 0 !important;
+  }
+
+  html .card-datatable > .dataTables_wrapper > .card-header > .dt-action-buttons {
+    flex: 1 1 100%;
+    width: 100%;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+  }
+
+  html .card-datatable .dt-action-buttons > .dataTables_length {
+    flex: none;
+    width: auto;
+    margin: 0 !important;
+  }
+
+  html .card-datatable .dt-action-buttons > .dt-buttons {
+    margin: 0 !important;
+  }
+
+  html .card-datatable .dt-action-buttons > .dt-buttons {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    width: auto;
+  }
+
+  /* Count and pages under the list, centred. */
+  html .card-datatable .dataTables_wrapper > .row {
+    row-gap: 0.5rem;
+    padding-bottom: 0.75rem;
+  }
+
+  html .card-datatable .dataTables_info,
+  html .card-datatable .dataTables_paginate {
+    text-align: center !important;
+  }
+
+  html .card-datatable .dataTables_paginate .pagination {
+    justify-content: center !important;
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Phones (below 768px)
+ * ------------------------------------------------------------------------------------------------------------ */
+@media (max-width: 767.98px) {
+  /* Lists: cards run edge to edge of the list's card. */
+  html table.rx-cards > tbody > tr {
+    margin: 0.625rem 0.75rem;
+  }
+
+  /* Toolbar: the page-size menu and the buttons share one row; the main button says what it does. */
+  html .card-datatable > .dataTables_wrapper > .card-header {
+    padding: 0.875rem 0.75rem !important;
+  }
+
+  html .card-datatable > .dataTables_wrapper > .card-header > * {
+    width: auto;
+  }
+
+  html .card-datatable .dt-action-buttons > .dt-buttons {
+    flex-wrap: wrap;
+  }
+
+  html .card-datatable .dt-buttons .btn {
+    flex: 1 1 auto;
+    padding-inline: 0.875rem;
+  }
+
+  html .card-datatable .dt-buttons .btn > i:first-child {
+    margin-inline: 0 0.375rem !important;
+  }
+
+  /* Buttons keep their words on a phone: an icon alone does not say "deactivate" or "import". */
+  html .card-datatable .dt-buttons .btn .d-none.d-sm-inline-block {
+    display: inline !important;
+  }
+
+  /* The page's main button gets a full-width row of its own under the others. */
+  html .card-datatable .dt-buttons .add-new {
+    flex: 1 1 100%;
+    order: 9;
+  }
+
+  /* Counters at the top of a list page: small tiles (three in a row from 768px up, see below). */
+  html .rx-stats {
+    gap: 0.5rem;
+  }
+
+  html .rx-stats:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html .rx-stats .card-body {
+    padding: 0.75rem;
+  }
+
+  html .rx-stats .avatar,
+  html .rx-stats small {
+    display: none;
+  }
+
+  html .rx-stats .card-body > .d-flex > div {
+    margin: 0 !important;
+  }
+
+  html .rx-stats .text-heading {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  html .rx-stats h4 {
+    margin: 0.25rem 0.25rem 0 0 !important;
+    font-size: 1.25rem;
+  }
+
+  html .rx-stats .card-body .d-flex.align-items-center {
+    flex-wrap: wrap;
+  }
+
+  html .rx-stats .card-body .d-flex.align-items-center > p {
+    margin: 0.25rem 0 0;
+    font-size: 0.75rem;
+  }
+
+  /* Filters fold behind a button (resources/js/mobile.js). */
+  html .rx-filter-header > .card-title {
+    display: none;
+  }
+
+  html .rx-filter-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background: transparent;
+    color: var(--bs-heading-color);
+    font-weight: 500;
+  }
+
+  html .rx-filter-toggle:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+  }
+
+  html .rx-filter-toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  html .rx-filter-chevron {
+    font-size: 1.25rem;
+    transition: transform 0.2s ease;
+  }
+
+  html .rx-filter-header.is-open .rx-filter-chevron {
+    transform: rotate(180deg);
+  }
+
+  html .rx-filter-header:not(.is-open) > form.rx-filter-bar {
+    display: none;
+  }
+
+  html .rx-filter-bar .rx-filter-actions .btn {
+    flex: 1 1 0;
+  }
+
+  html .rx-filter-empty {
+    display: none;
+  }
+
+  /* Cards and page padding a little tighter, so more fits. */
+  html .container-xxl.container-p-y,
+  html .container-fluid.container-p-y {
+    padding-top: 1rem !important;
+    padding-bottom: 1rem !important;
+  }
+
+  html .card-header,
+  html .card-body {
+    --bs-card-spacer-x: 1rem;
+    --bs-card-spacer-y: 1rem;
+  }
+
+  /* Page titles with buttons beside them: the buttons go under the title, full width. */
+  html .rx-page-head {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  html .rx-page-head > * {
+    flex: none;
+  }
+
+  html .rx-page-head > .rx-page-actions {
+    width: 100%;
+  }
+
+  html .rx-page-head > .rx-page-actions > .btn,
+  html .rx-page-head > .rx-page-actions > .btn-group {
+    flex: 1 1 auto;
+  }
+
+  /* Dialogs: full width with a small margin, never wider than the screen. */
+  html .modal-dialog:not(.modal-fullscreen) {
+    margin: 0.75rem;
+  }
+
+  html .swal2-popup {
+    width: calc(100vw - 2rem) !important;
+  }
+
+  /* Side panels (add / edit forms) take the whole screen on a phone. */
+  html .offcanvas.offcanvas-end,
+  html .offcanvas.offcanvas-start {
+    width: 100% !important;
+    max-width: 100%;
+  }
+}
+
+/* Page-specific touches on phones. */
+@media (max-width: 767.98px) {
+  /* Factory chooser: the search box takes the whole row, and the pictures are banners rather than posters. */
+  html .rx-factory-image {
+    aspect-ratio: 5 / 2;
+  }
+
+  /* Factory chooser: the search box takes the whole row. */
+  html .rx-page-actions .rx-search-box {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  /* Dashboard headline figures, two to a row. */
+  html .rx-kpi .card-body {
+    padding: 0.875rem;
+  }
+
+  html .rx-kpi .avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  html .rx-kpi .avatar .ri-22px {
+    font-size: 1.125rem;
+  }
+
+  html .rx-kpi .card-body > .d-flex {
+    margin-bottom: 0.625rem !important;
+  }
+
+  html .rx-kpi-value {
+    font-size: 1.5rem;
+  }
+
+  html .rx-kpi .fw-medium {
+    font-size: 0.875rem;
+  }
+
+  html .rx-kpi .small {
+    font-size: 0.75rem;
+  }
+
+  /* Survey report figures, two to a row. */
+  html .sr-kpi .card-body {
+    padding: 0.875rem;
+  }
+
+  html .sr-kpi .card-body h4 {
+    font-size: 1.25rem;
+  }
+
+  html .sr-kpi .avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+/* Counters at the top of a list page: three in a row below the desktop layout. */
+@media (max-width: 1199.98px) {
+  html .rx-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0 0 1.5rem;
+  }
+
+  html .rx-stats > * {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  html .rx-stats .card {
+    height: 100%;
+  }
+}
+
+/* Tablets: a card's fields in two columns, so labels and values stay close together. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  html table.rx-cards > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+
+  html table.rx-cards > tbody > tr > td.rx-cell-primary,
+  html table.rx-cards > tbody > tr > td.rx-cell-actions,
+  html table.rx-cards > tbody > tr > td.dataTables_empty {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A bar and a number in a card cell keep a useful width. */
+@media (max-width: 991.98px) {
+  html table.rx-cards > tbody > tr > td > .rx-meter {
+    flex: 0 1 60%;
+  }
+}
+
+/* Desktop: a list wider than the screen scrolls sideways, with its actions column pinned to the right edge. */
+@media (min-width: 992px) {
+  html table.rx-cards > thead > tr > th.rx-cell-actions,
+  html table.rx-cards > tbody > tr > td.rx-cell-actions {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: var(--rx-surface, var(--bs-body-bg));
+    box-shadow: inset 1px 0 0 var(--bs-border-color);
+  }
+
+  html table.rx-cards > thead > tr > th.rx-cell-actions {
+    background-color: var(--bs-table-bg, var(--rx-surface));
+  }
+}
+
+/* The Filters button only exists on phones. */
+@media (min-width: 768px) {
+  html .rx-filter-toggle {
+    display: none;
+  }
+}

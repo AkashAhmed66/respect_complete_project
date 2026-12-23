@@ -57,6 +57,8 @@ export default defineConfig({
       input: [
         'resources/css/app.css',
         'resources/assets/css/demo.css',
+        'resources/css/mobile.css',
+        'resources/js/mobile.js',
         'resources/js/app.js',
         'resources/js/background-tasks.js',
         ...pageJsFiles,

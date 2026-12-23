@@ -34,7 +34,7 @@
 <div class="row">
   <div class="col-md-12">
     <div class="nav-align-top">
-      <ul class="nav nav-pills flex-column flex-md-row mb-6 gap-2 gap-lg-0">
+      <ul class="nav nav-pills flex-row mb-6 gap-2 gap-lg-0">
         <li class="nav-item"><a class="nav-link active" href="javascript:void(0);"><i class="ri-group-line me-2"></i>Account</a></li>
         <li class="nav-item"><a class="nav-link" href="{{url('pages/account-settings-security')}}"><i class="ri-lock-line me-2"></i>Security</a></li>
       </ul>
@@ -48,8 +48,7 @@
           <img src="{{ \App\Helpers\Helpers::avatarUrl($user) }}" alt="Your profile photo" class="d-block w-px-100 h-px-100 rounded-4" id="uploadedAvatar" />
           <div class="button-wrapper">
             <label for="upload" class="btn btn-primary me-3 mb-4" tabindex="0">
-              <span class="d-none d-sm-block">Upload new photo</span>
-              <i class="ri-upload-2-line d-block d-sm-none"></i>
+              <i class="ri-upload-2-line me-2" aria-hidden="true"></i><span>Upload new photo</span>
               <input type="file" id="upload" name='upload' class="account-file-input" hidden accept="image/png, image/jpeg, image/gif, image/webp">
             </label>
             <div>JPG, PNG, GIF or WebP, up to 5 MB.</div>

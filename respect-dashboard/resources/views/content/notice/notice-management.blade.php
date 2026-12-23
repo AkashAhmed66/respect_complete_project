@@ -34,7 +34,7 @@
 
 @section('content')
 
-<div class="row g-6 mb-6">
+<div class="row g-6 mb-6 rx-stats">
   <div class="col-sm-6 col-xl-4">
     <div class="card">
       <div class="card-body">

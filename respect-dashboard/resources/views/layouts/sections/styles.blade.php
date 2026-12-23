@@ -24,3 +24,6 @@
 
 <!-- Page Styles -->
 @yield('page-style')
+
+<!-- Phones and tablets (its selectors outrank the template's, which the customizer may load after it) -->
+@vite(['resources/css/mobile.css'])

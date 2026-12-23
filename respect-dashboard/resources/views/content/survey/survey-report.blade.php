@@ -92,7 +92,7 @@
     ];
   @endphp
   @foreach ($kpis as $index => $kpi)
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-6 col-xl-3">
       <div class="card h-100">
         <div class="card-body">
           <div class="d-flex align-items-center gap-3 mb-3">
