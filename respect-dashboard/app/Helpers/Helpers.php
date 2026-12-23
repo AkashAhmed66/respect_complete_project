@@ -29,6 +29,42 @@ class Helpers
         return asset('images/'.rawurlencode($name));
     }
 
+    /** Background colours for initials avatars: deep, calm brand tones that keep white text readable. */
+    private const AVATAR_COLOURS = [
+        ['#4F55E3', '#7C81FF'], ['#1A5FD0', '#4C8DF6'], ['#0E7C86', '#2BB3BF'], ['#2E7D4F', '#4CAF7A'],
+        ['#9A3BC2', '#C36BE6'], ['#C2410C', '#F07B3F'], ['#B42363', '#E0578F'], ['#475569', '#7D8BA1'],
+    ];
+
+    /**
+     * A person's picture: their uploaded photo, or else their initials on a coloured circle (the same colour every
+     * time for the same name), as an SVG image so it fits anywhere an <img> does.
+     */
+    public static function avatarUrl(?object $user): string
+    {
+        $photo = trim((string) ($user->imageUrl ?? ''));
+        // user.jpg and default.png are the placeholders new accounts get, not a photo anyone chose.
+        if ($photo !== '' && ! in_array(strtolower(basename($photo)), ['user.jpg', 'default.png'], true)) {
+            return self::imageUrl($photo);
+        }
+
+        $name = trim(preg_replace('/\s+/u', ' ', (string) ($user->name ?? '')));
+        $words = array_values(array_filter(explode(' ', $name), fn (string $word) => preg_match('/^\p{L}/u', $word)));
+        $initials = match (count($words)) {
+            0 => '?',
+            1 => mb_strtoupper(mb_substr($words[0], 0, 1)),
+            default => mb_strtoupper(mb_substr($words[0], 0, 1).mb_substr($words[count($words) - 1], 0, 1)),
+        };
+        [$from, $to] = self::AVATAR_COLOURS[crc32(mb_strtolower($name)) % count(self::AVATAR_COLOURS)];
+
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">'
+            .'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'.$from.'"/><stop offset="1" stop-color="'.$to.'"/></linearGradient></defs>'
+            .'<rect width="96" height="96" fill="url(#g)"/>'
+            .'<text x="50%" y="50%" dy=".35em" text-anchor="middle" fill="#fff" font-family="Inter, \'Segoe UI\', Roboto, \'Noto Sans Bengali\', Arial, sans-serif" font-size="38" font-weight="600" letter-spacing="1">'
+            .htmlspecialchars($initials, ENT_QUOTES | ENT_XML1, 'UTF-8').'</text></svg>';
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
+    }
+
     public static function appClasses()
     {
 

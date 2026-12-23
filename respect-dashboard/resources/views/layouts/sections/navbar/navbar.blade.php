@@ -42,7 +42,7 @@ $navbarDetached = ($navbarDetached ?? '');
         @php
           $navUser = auth()->user();
           $navContext = app(\App\Support\Tenancy\FactoryContext::class);
-          $navAvatar = $navUser?->imageUrl ? asset('images/'.$navUser->imageUrl) : asset('images/user.jpg');
+          $navAvatar = \App\Helpers\Helpers::avatarUrl($navUser);
         @endphp
 
         @if ($navUser)
