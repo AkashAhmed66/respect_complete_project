@@ -7,6 +7,8 @@ use App\Jobs\SendContentPush;
 use App\Jobs\SendPushChunk;
 use App\Models\User;
 use App\Services\Push\PushResult;
+use App\Services\Push\PushTopics;
+use App\Services\Push\TopicSubscriptions;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
@@ -27,7 +29,10 @@ use Throwable;
  * - Nothing is sent inside the web request. pushNotification()/pushChat() only queue a small job; a queue worker
  *   (queue "push", see docs/QUEUE-WORKERS.md) reads the audience in chunks, queues one job per 500 devices
  *   (SendPushChunk) so any number of workers send them in parallel, and a `push_deliveries` row follows the whole.
- * - The audience is read from the database in chunks (never all at once) and filtered by department in SQL.
+ * - People whose phone is subscribed to the audience's Firebase topics (`push_subscriptions`, kept by `push:sync-topics`)
+ *   are notified with ONE call per topic, however many they are: Firebase does the fan-out. Everyone else (a new login,
+ *   an older install the subscriptions have not reached yet) still gets the per-device push below, so nobody is missed.
+ * - That audience is read from the database in chunks (never all at once) and filtered by department in SQL.
  * - The message carries only what the app reads, and is cut down to fit Firebase's size limit.
  * - Firebase's answer for each device is read: tokens it says are dead are cleared, and what was sent and what
  *   was not is counted and recorded (`push_deliveries`).
@@ -128,7 +133,10 @@ class FirebaseService
         $recipients = $chunks = 0;
         $seen = [];
 
-        $this->audience($item)->chunkById(self::BATCH, function ($users) use ($delivery, $message, &$recipients, &$chunks, &$seen) {
+        $recipients += $this->sendToTopics($delivery, $message, $item);
+
+        // Only the people the topics do not cover yet, one job per 500 devices.
+        $this->audience($item)->whereNotExists(TopicSubscriptions::inSync())->chunkById(self::BATCH, function ($users) use ($delivery, $message, &$recipients, &$chunks, &$seen) {
             // A device that several accounts share is notified once.
             $tokens = $users->pluck('remember_token')->filter()->reject(fn ($token) => isset($seen[$token]))->unique()->values();
             foreach ($tokens as $token) {
@@ -229,6 +237,48 @@ class FirebaseService
         return $query->whereNotNull('remember_token')->where('remember_token', '!=', '')->select(['id', 'remember_token']);
     }
 
+    /**
+     * One Firebase call per topic of the audience, for the people who are subscribed to them. Returns how many people that
+     * covers. A topic nobody is subscribed to is not sent at all.
+     *
+     * @param  array<string, mixed>  $message
+     */
+    private function sendToTopics(int $delivery, array $message, object $item): int
+    {
+        $topics = PushTopics::forAudience($item);
+        $covered = $topics === [] ? 0 : $this->audience($item)->whereExists(TopicSubscriptions::inSync())->count();
+        if ($covered === 0) {
+            return 0;
+        }
+
+        $failed = 0;
+        foreach ($topics as $topic) {
+            try {
+                $this->messaging()?->send(CloudMessage::fromArray($message + ['topic' => $topic]));
+            } catch (Throwable $e) {
+                $failed++;
+                Log::warning('Push notification to a topic failed', ['topic' => $topic, 'error' => $e->getMessage()]);
+            }
+        }
+
+        DB::table('push_deliveries')->where('id', $delivery)->update([
+            'topics' => json_encode($topics),
+            'topic_recipients' => $covered,
+            'sent' => DB::raw('sent + '.($failed === 0 ? $covered : 0)),
+            'failed' => DB::raw('failed + '.($failed === 0 ? 0 : $covered)),
+        ]);
+
+        return $covered;
+    }
+
+    /** The topic subscriptions of the phones, kept in step with the database (see TopicSubscriptions). */
+    public function topicSubscriptions(): ?TopicSubscriptions
+    {
+        $messaging = $this->messaging();
+
+        return $messaging ? new TopicSubscriptions($messaging) : null;
+    }
+
     private function audience(object $item): Builder
     {
         $query = $this->withToken(User::query());
@@ -327,7 +377,9 @@ class FirebaseService
                 ->withAndroidConfig(['priority' => 'high'])
                 ->withApnsConfig(['headers' => ['apns-priority' => '5', 'apns-push-type' => 'background'], 'payload' => ['aps' => ['content-available' => 1]]]);
         } else {
-            $message = $message->withNotification(['title' => $title, 'body' => $body])->withData($data($slim, $cut));
+            // High priority, so a phone in power saving shows it at once instead of batching it.
+            $message = $message->withNotification(['title' => $title, 'body' => $body])->withData($data($slim, $cut))
+                ->withAndroidConfig(['priority' => 'high']);
         }
 
         return [$message, $cut];

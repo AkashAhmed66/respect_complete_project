@@ -12,3 +12,7 @@ Artisan::command('permissions:sync', function (PermissionSynchronizer $synchroni
 // Finished downloads/uploads and their files are kept for a day (config/tasks.php); this needs the cron entry that
 // runs `php artisan schedule:run` every minute (docs/QUEUE-WORKERS.md).
 Schedule::command('tasks:prune')->hourly()->withoutOverlapping();
+
+// Phones are subscribed to their Firebase topics (and signed-out ones unsubscribed) within a minute of logging in, changing
+// department or logging out. Until then they still get the per-device push, so no notification is missed.
+Schedule::command('push:sync-topics')->everyMinute()->withoutOverlapping();
