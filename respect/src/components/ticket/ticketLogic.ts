@@ -1,3 +1,4 @@
+import { pushedItemId, type PushEvent } from '../../services/pushEvents';
 import type { TicketMessage } from '../../types/models';
 import { parseTimestamp } from './formatDate';
 
@@ -67,4 +68,23 @@ export function jpegName(name: string | null | undefined): string {
     .replace(/[^A-Za-z0-9._-]+/g, '_')
     .replace(/^[._]+|_+$/g, '');
   return `${base || 'ticket'}.jpg`;
+}
+
+/**
+ * Has the grievance list caught up with a push? The pushed ticket must be there, and for "closed" it must show as
+ * closed (the push can arrive before the API serves the new status).
+ */
+export function ticketIsUpToDate(
+  tickets: { id: number | string; status?: string }[],
+  event: PushEvent,
+): boolean {
+  const id = pushedItemId(event);
+  if (id === undefined) {
+    return true;
+  }
+  const ticket = tickets.find(item => String(item.id) === id);
+  if (!ticket) {
+    return false;
+  }
+  return event.event === 'closed' ? ticket.status === 'closed' : true;
 }

@@ -6,7 +6,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { colors } from '../../theme';
+import { colors, lazyStyles, getColorScheme } from '../../theme';
 
 const brandImage = require('../../assets/images/background-image.jpg');
 
@@ -30,6 +30,10 @@ export function ScreenBackground({
         style={[styles.fill, style]}
         resizeMode="cover"
       >
+        {/* The landscape is light; at night it sits under a dark veil so text on it stays readable. */}
+        {getColorScheme() === 'dark' ? (
+          <View style={styles.veil} pointerEvents="none" />
+        ) : null}
         {children}
       </ImageBackground>
     );
@@ -37,7 +41,14 @@ export function ScreenBackground({
   return <View style={[styles.fill, styles.plain, style]}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, width: '100%' },
-  plain: { backgroundColor: colors.canvas },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    fill: { flex: 1, width: '100%' },
+    plain: { backgroundColor: colors.canvas },
+    veil: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: colors.canvas,
+      opacity: 0.88,
+    },
+  }),
+);

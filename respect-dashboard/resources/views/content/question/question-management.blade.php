@@ -39,11 +39,11 @@
     <strong>This quiz is a draft.</strong>
     Workers cannot see it and nobody has been notified. Add its questions, then publish it.
   </div>
-  @can('quizzes.manage')
+  @if (auth()->user()->can('quizzes.manage') && ! ($locked ?? false))
   <button type="button" class="btn btn-warning btn-sm" id="publish-draft" data-url="{{ route('survey-list.publish', $SurveyId) }}" data-noun="quiz">
     <i class="ri-send-plane-line me-1"></i>Publish quiz
   </button>
-  @endcan
+  @endif
 </div>
 @endif
 
@@ -120,7 +120,7 @@
     <h5 class="card-title mb-0">Search Filter</h5>
   </div>
   <div class="card-datatable table-responsive">
-    <table class="datatables-users table" data-survey-id="{{ $SurveyId }}" data-can-manage="{{ auth()->user()->can('quizzes.manage') ? 1 : 0 }}">
+    <table class="datatables-users table" data-survey-id="{{ $SurveyId }}" data-can-manage="{{ auth()->user()->can('quizzes.manage') && ! ($locked ?? false) ? 1 : 0 }}">
       <thead>
         <tr>
           <th>SL</th>
@@ -137,10 +137,10 @@
     </table>
   </div>
 
-  @can('quizzes.manage')
+  @if (auth()->user()->can('quizzes.manage') && ! ($locked ?? false))
   <x-question-editor.panel kind="quiz" title="Add questions" app-section="Quiz & Learn" parent-field="survey_id"
     :parent-id="$SurveyId" :single-url="route('question-list.store')" :many-url="route('question-list.store-many')"
     accent="#B86E00" icon="ri-questionnaire-line" :max-options="4" :default-options="4" />
-  @endcan
+  @endif
 </div>
 @endsection

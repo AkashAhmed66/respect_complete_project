@@ -15,6 +15,7 @@ import {
   saveSession,
   updateStoredUser,
 } from '../storage/session';
+import { clearCache, setCacheScope } from '../cache/contentCache';
 import { sessionAction } from '../storage/sessionExpiry';
 import { saveAccount } from '../storage/preferences';
 import { getPushToken } from '../services/push';
@@ -65,6 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         return;
       }
+      setCacheScope(stored.user.id);
       setUser(stored.user);
       setStatus('signedIn');
 
@@ -90,6 +92,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const dropSession = useCallback(async () => {
     sessionVersion.current += 1;
     await clearSession();
+    // What was saved for this person is not kept after they sign out.
+    setCacheScope(null);
+    clearCache().catch(() => undefined);
     setUser(null);
     setStatus('signedOut');
   }, []);
@@ -125,6 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           imageUrl: session.user.imageUrl,
         });
       }
+      setCacheScope(session.user.id);
       setUser(session.user);
       setStatus('signedIn');
     },

@@ -38,12 +38,16 @@ export interface FeedBase {
 export interface FactoryContent extends FeedBase {
   title: string;
   description: string;
+  /** The description with its formatting (headings, bold, lists, links…), when it was written with any. */
+  descriptionHtml?: string | null;
   /** ISO-8601 with UTC offset (legacy push payloads: `YYYY-MM-DD HH:mm:ss`). */
   publishedAt: string;
   imageUrl: string | null;
   author: string | null;
   departments: string[];
   factoryId: ID;
+  /** Posted by the Super Admin (the app labels it). */
+  fromSuperAdmin?: boolean;
   seen: boolean;
 }
 
@@ -84,6 +88,7 @@ export interface Survey extends FeedBase {
   endsAt: string | null;
   imageUrl: string | null;
   author: string | null;
+  fromSuperAdmin?: boolean;
   questionCount: number;
   answered: boolean;
   seen: boolean;
@@ -99,6 +104,7 @@ export interface Happiness extends FeedBase {
   publishedAt: string;
   endsAt: string | null;
   imageUrl: string | null;
+  fromSuperAdmin?: boolean;
   questionCount: number;
   answered: boolean;
   seen: boolean;
@@ -126,6 +132,10 @@ export interface Ticket extends FeedBase {
   topic: string;
   title: string;
   details: string;
+  /** The details with formatting, when the dashboard wrote them. */
+  detailsHtml?: string | null;
+  /** A grievance the Super Admin opened for this worker. */
+  fromSuperAdmin?: boolean;
   status: 'open' | 'closed' | string;
   anonymous: boolean;
   imageUrl: string | null;

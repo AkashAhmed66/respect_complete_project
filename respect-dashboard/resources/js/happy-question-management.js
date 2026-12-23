@@ -4,6 +4,7 @@
 
 'use strict';
 
+import { selectable } from './shared/row-selection';
 import { exportAllRows } from './datatable-export-all';
 import { initQuestionEditor } from './shared/question-editor';
 import {
@@ -75,7 +76,12 @@ $(function () {
   // Questions datatable
   if (dt_user_table.length) {
     const surveyId = dt_user_table.attr('data-happy-id') || $('#happy_id').val();
-    dt_user = dt_user_table.DataTable({
+    dt_user = selectable(dt_user_table, {
+      enabled: manage,
+      noun: 'question',
+      plural: 'questions',
+      url: baseUrl + 'happy-question-list/bulk-delete'
+    }).DataTable({
       processing: true,
       serverSide: true,
       ajax: {

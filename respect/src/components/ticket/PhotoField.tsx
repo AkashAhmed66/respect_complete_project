@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText, PressableScale } from '../ui';
 import type { PickedImage } from './useTicketImage';
-import { colors, radius, spacing, touch } from '../../theme';
+import { colors, radius, spacing, touch, lazyStyles } from '../../theme';
 
 interface Props {
   image: PickedImage | null;
@@ -59,34 +59,36 @@ export default function PhotoField({
   );
 }
 
-const styles = StyleSheet.create({
-  box: {
-    minHeight: 120,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: colors.accent,
-  },
-  preview: {
-    width: '100%',
-    height: 200,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSunken,
-  },
-  remove: {
-    position: 'absolute',
-    top: spacing.sm,
-    end: spacing.sm,
-    width: touch.min,
-    height: touch.min,
-    borderRadius: touch.min / 2,
-    backgroundColor: colors.danger,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    box: {
+      minHeight: 120,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      padding: spacing.lg,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 2,
+      borderStyle: 'dashed',
+      borderColor: colors.accent,
+    },
+    preview: {
+      width: '100%',
+      height: 200,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surfaceSunken,
+    },
+    remove: {
+      position: 'absolute',
+      top: spacing.sm,
+      end: spacing.sm,
+      width: touch.min,
+      height: touch.min,
+      borderRadius: touch.min / 2,
+      backgroundColor: colors.danger,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  }),
+);

@@ -42,11 +42,15 @@ export interface NoticeDto {
   id: number;
   title: string;
   description: string;
+  /** The same text with formatting; null for text written without. Older API versions omit it. */
+  description_html?: string | null;
   published_at: string;
   image_url: string | null;
   author: string | null;
   departments: string[];
   factory_id: number;
+  /** Posted by the Super Admin. */
+  from_super_admin?: boolean;
   seen: boolean;
 }
 
@@ -79,6 +83,7 @@ export interface SurveySummaryDto {
   ends_at: string | null;
   image_url: string | null;
   author: string | null;
+  from_super_admin?: boolean;
   question_count: number;
   answered: boolean;
 }
@@ -93,6 +98,7 @@ export interface HappinessSummaryDto {
   published_at: string;
   ends_at: string | null;
   image_url: string | null;
+  from_super_admin?: boolean;
   question_count: number;
   answered: boolean;
 }
@@ -119,6 +125,10 @@ export interface TicketDto {
   topic: string;
   title: string;
   details: string;
+  /** The details with formatting, when the dashboard wrote them; null otherwise. */
+  details_html?: string | null;
+  /** A grievance the Super Admin opened for this worker. */
+  from_super_admin?: boolean;
   status: string;
   anonymous: boolean;
   image_url: string | null;

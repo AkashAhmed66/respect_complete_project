@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { TicketMessage } from '../../types/models';
 import { AppText } from '../ui';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 import { formatTime } from './formatDate';
 
 interface Props {
@@ -73,48 +73,50 @@ function MessageBubble({ message, replyTo, showAutoReply }: Props) {
 
 export default React.memo(MessageBubble);
 
-const styles = StyleSheet.create({
-  bubble: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    marginVertical: spacing.xs,
-    borderRadius: radius.lg,
-    maxWidth: '82%',
-  },
-  mine: {
-    alignSelf: 'flex-end',
-    backgroundColor: colors.primary,
-    borderEndEndRadius: spacing.xs,
-  },
-  team: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderStartStartRadius: spacing.xs,
-  },
-  sender: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginBottom: spacing.xs,
-  },
-  bold: { fontWeight: '700' },
-  deleted: { fontStyle: 'italic' },
-  meta: { alignSelf: 'flex-end', marginTop: spacing.xs },
-  quote: {
-    borderStartWidth: 3,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    marginBottom: spacing.sm,
-    borderRadius: radius.sm,
-  },
-  quoteMine: {
-    borderStartColor: colors.onPrimary,
-    backgroundColor: colors.primaryDark,
-  },
-  quoteTeam: {
-    borderStartColor: colors.primary,
-    backgroundColor: colors.surfaceSunken,
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    bubble: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      marginVertical: spacing.xs,
+      borderRadius: radius.lg,
+      maxWidth: '82%',
+    },
+    mine: {
+      alignSelf: 'flex-end',
+      backgroundColor: colors.primary,
+      borderEndEndRadius: spacing.xs,
+    },
+    team: {
+      alignSelf: 'flex-start',
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderStartStartRadius: spacing.xs,
+    },
+    sender: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      marginBottom: spacing.xs,
+    },
+    bold: { fontWeight: '700' },
+    deleted: { fontStyle: 'italic' },
+    meta: { alignSelf: 'flex-end', marginTop: spacing.xs },
+    quote: {
+      borderStartWidth: 3,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+      marginBottom: spacing.sm,
+      borderRadius: radius.sm,
+    },
+    quoteMine: {
+      borderStartColor: colors.onPrimary,
+      backgroundColor: colors.primaryDark,
+    },
+    quoteTeam: {
+      borderStartColor: colors.primary,
+      backgroundColor: colors.surfaceSunken,
+    },
+  }),
+);

@@ -12,6 +12,7 @@ import zh from './locales/zh.json';
 import si from './locales/si.json';
 import vi from './locales/vi.json';
 import km from './locales/km.json';
+import my from './locales/my.json';
 
 i18n.use(initReactI18next).init({
   fallbackLng: DEFAULT_LANGUAGE,
@@ -25,6 +26,7 @@ i18n.use(initReactI18next).init({
     si: { translation: si },
     vi: { translation: vi },
     km: { translation: km },
+    my: { translation: my },
   },
   // React already escapes output.
   interpolation: { escapeValue: false },

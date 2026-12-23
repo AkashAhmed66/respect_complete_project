@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui';
-import { colors, spacing } from '../../theme';
+import { colors, spacing, lazyStyles } from '../../theme';
 
 interface Props {
   showBack: boolean;
@@ -48,16 +48,18 @@ export function StepBar({
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-  },
-  back: { paddingHorizontal: spacing.lg },
-  next: { flex: 1 },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    bar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      padding: spacing.lg,
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    back: { paddingHorizontal: spacing.lg },
+    next: { flex: 1 },
+  }),
+);

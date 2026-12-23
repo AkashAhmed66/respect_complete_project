@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Grievance;
 
 use App\Exports\GrievanceExport;
+use App\Http\Controllers\Concerns\DeletesInBulk;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\TicketResponse;
 use App\Models\User;
+use App\Services\Content\Audience;
 use App\Services\Media\ImageStore;
 use App\Services\Tasks\TaskLauncher;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
+use App\Support\Text\RichText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +31,8 @@ use Illuminate\View\View;
  */
 class GrievanceController extends Controller
 {
+    use DeletesInBulk;
+
     public const AUTO_REPLY = 'The Admin will contact you soon!';
 
     public function __construct(
@@ -48,6 +53,8 @@ class GrievanceController extends Controller
             // Filters: the topics in use here, and (platform view only) the factories.
             'topics' => $this->context->scope(Ticket::query())->whereNotNull('topic')->distinct()->orderBy('topic')->pluck('topic'),
             'factories' => $this->filtersByFactory() ? $this->context->accessibleFactories() : collect(),
+            // A super admin can open a grievance with chosen workers.
+            'sendFactories' => $this->context->canAccessAll() ? Audience::factoryOptions() : null,
         ]);
     }
 
@@ -71,6 +78,10 @@ class GrievanceController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $html = RichText::clean($request->input('details'));
+        abort_if(strlen($html) > RichText::MAX_HTML, 422, 'The text is too long.');
+        $request->merge(['details' => RichText::toPlain($html)]);
+
         $input = $request->validate([
             'id' => ['required', 'integer'],
             'title' => ['required', 'string', 'max:1000'],
@@ -84,6 +95,7 @@ class GrievanceController extends Controller
         $ticket->title = $input['title'];
         $ticket->topic = $input['topic'];
         $ticket->details = $input['details'];
+        $ticket->details_html = $html;
         $ticket->imageUrl = $this->images->storeOr($request->file('image'), $ticket->imageUrl ?: Ticket::NO_IMAGE);
 
         DB::transaction(function () use ($ticket, $isNew) {
@@ -233,6 +245,7 @@ class GrievanceController extends Controller
             'grievanceDate' => $ticket->created_at?->setTimezone($timezone)->format('Y-m-d H:i:s'),
             'closedDate' => $ticket->status === 'open' ? null : $ticket->updated_at?->setTimezone($timezone)->format('Y-m-d H:i:s'),
             'last' => $ticket->needs_reply ? 1 : 0,
+            'by_platform' => (bool) $ticket->by_platform,
         ];
     }
 }

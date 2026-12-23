@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppText, IconBadge } from '../ui';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 
 interface Props {
   value: boolean;
@@ -26,7 +26,7 @@ export default function AnonymityCard({ value, disabled, onChange }: Props) {
           disabled={disabled}
           accessibilityLabel={t('ticketHideName')}
           trackColor={{ false: colors.border, true: colors.accent }}
-          thumbColor={colors.surface}
+          thumbColor={colors.white}
         />
       </View>
       <AppText color={colors.textMuted}>{t('ticketHideNameHint')}</AppText>
@@ -34,16 +34,18 @@ export default function AnonymityCard({ value, disabled, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-  },
-  cardOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  title: { flex: 1 },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    card: {
+      gap: spacing.md,
+      padding: spacing.lg,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+    },
+    cardOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+    top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    title: { flex: 1 },
+  }),
+);

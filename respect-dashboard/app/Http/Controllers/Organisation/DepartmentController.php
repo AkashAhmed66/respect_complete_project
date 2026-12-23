@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Organisation;
 
+use App\Http\Controllers\Concerns\DeletesInBulk;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Section;
@@ -17,6 +18,8 @@ use Illuminate\View\View;
 /** Departments of a factory (employees, notices etc. are targeted by department name). */
 class DepartmentController extends Controller
 {
+    use DeletesInBulk;
+
     public function __construct(private readonly FactoryContext $context) {}
 
     /** Departments of the current factory. */

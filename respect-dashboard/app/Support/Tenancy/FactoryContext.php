@@ -175,6 +175,19 @@ class FactoryContext
         return $query->where($query->getModel()->qualifyColumn($column), $this->id());
     }
 
+    /**
+     * Limit a query on notices, tips, trainings, quizzes or surveys to the current context: the platform view sees
+     * everything; inside a factory, its own items, everyone's, and the ones a super admin sent to it.
+     */
+    public function scopeContent(Builder $query): Builder
+    {
+        if ($this->isPlatform() && $this->canAccessAll()) {
+            return $query;
+        }
+
+        return $query->visibleInFactory((int) $this->id());
+    }
+
     public function enter(int $factoryId): void
     {
         abort_unless($this->canAccess($factoryId), 403);

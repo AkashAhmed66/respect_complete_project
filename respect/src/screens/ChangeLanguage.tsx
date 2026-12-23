@@ -6,7 +6,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText, PressableScale, ScreenBackground } from '../components/ui';
 import { changeLanguage } from '../i18n';
 import { LANGUAGES, type Language } from '../i18n/languages';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, lazyStyles } from '../theme';
 
 const MIN_ROW_HEIGHT = 64;
 
@@ -88,23 +88,25 @@ export default function ChangeLanguage() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: spacing.lg },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: MIN_ROW_HEIGHT,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-    marginBottom: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-  },
-  itemSelected: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
-  },
-  names: { flex: 1 },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    container: { padding: spacing.lg },
+    item: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: MIN_ROW_HEIGHT,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      backgroundColor: colors.surface,
+      marginBottom: spacing.md,
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+    },
+    itemSelected: {
+      backgroundColor: colors.primarySoft,
+      borderColor: colors.primary,
+    },
+    names: { flex: 1 },
+  }),
+);

@@ -6,7 +6,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText } from './AppText';
 import { NewChip } from './Badge';
 import { PressableScale } from './PressableScale';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 import { useRelativeDate } from '../../hooks/useRelativeDate';
 
 interface Props {
@@ -101,41 +101,43 @@ export const FeedCard = React.memo(function FeedCardRow({
   );
 });
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: spacing.lg,
-    marginVertical: spacing.xs + 2,
-    paddingVertical: spacing.md,
-    paddingEnd: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.divider,
-    overflow: 'hidden',
-  },
-  bar: {
-    width: 5,
-    alignSelf: 'stretch',
-    marginEnd: spacing.md,
-    marginVertical: -spacing.md,
-  },
-  image: {
-    width: 76,
-    height: 76,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceSunken,
-  },
-  imageFallback: { alignItems: 'center', justifyContent: 'center' },
-  texts: { flex: 1, marginStart: spacing.md, gap: 2 },
-  titleUnread: { fontWeight: '700' },
-  titleRead: { fontWeight: '500' },
-  meta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: 2,
-  },
-  chevron: { marginStart: spacing.xs },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginHorizontal: spacing.lg,
+      marginVertical: spacing.xs + 2,
+      paddingVertical: spacing.md,
+      paddingEnd: spacing.sm,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      borderColor: colors.divider,
+      overflow: 'hidden',
+    },
+    bar: {
+      width: 5,
+      alignSelf: 'stretch',
+      marginEnd: spacing.md,
+      marginVertical: -spacing.md,
+    },
+    image: {
+      width: 76,
+      height: 76,
+      borderRadius: radius.md,
+      backgroundColor: colors.surfaceSunken,
+    },
+    imageFallback: { alignItems: 'center', justifyContent: 'center' },
+    texts: { flex: 1, marginStart: spacing.md, gap: 2 },
+    titleUnread: { fontWeight: '700' },
+    titleRead: { fontWeight: '500' },
+    meta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginTop: 2,
+    },
+    chevron: { marginStart: spacing.xs },
+  }),
+);

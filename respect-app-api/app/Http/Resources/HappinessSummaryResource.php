@@ -25,6 +25,7 @@ class HappinessSummaryResource extends JsonResource
             'published_at' => Timezone::toIso($this->date, $zone),
             'ends_at' => Timezone::toIso($this->endDate, $zone),
             'image_url' => ImageStorage::url($this->imageUrl),
+            'from_super_admin' => (bool) $this->by_platform,
             'question_count' => (int) $this->questions_count,
             'answered' => false,
         ];

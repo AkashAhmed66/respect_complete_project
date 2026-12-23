@@ -10,12 +10,14 @@ type Props = NativeStackScreenProps<SharedContentParamList, 'ViewNoticeScreen'>;
 
 const ViewNoticeScreen = ({ route }: Props) => {
   const notice = route.params;
-  useMarkSeenOnOpen('notices', notice.id);
+  useMarkSeenOnOpen('notices', notice.id, notice.seen);
 
   return (
     <ContentDetail
       title={notice.title}
       description={notice.description}
+      descriptionHtml={notice.descriptionHtml}
+      fromSuperAdmin={notice.fromSuperAdmin}
       author={notice.author}
       imageUri={notice.imageUrl}
       fallbackImage={DEFAULT_IMAGES.notice}

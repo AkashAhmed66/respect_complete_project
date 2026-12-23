@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { colors } from '../../theme';
 
 interface Props {
   name: string;
@@ -27,7 +28,11 @@ export function IconBadge({ name, color, size = 48, solid = true }: Props) {
         },
       ]}
     >
-      <Icon name={name} size={size * 0.54} color={solid ? '#FFFFFF' : color} />
+      <Icon
+        name={name}
+        size={size * 0.54}
+        color={solid ? colors.white : color}
+      />
     </View>
   );
 }

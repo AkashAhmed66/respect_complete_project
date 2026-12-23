@@ -119,7 +119,7 @@ class ContentFeed
     {
         try {
             $row = $type->model()::query()->toBase()
-                ->whereIn('factory_id', [(int) $user->factory_id, 0])
+                ->whereIn('factory_id', [(int) $user->factory_id, 0, -1])
                 ->selectRaw('COUNT(*) AS total, MAX(id) AS newest, MAX(updated_at) AS changed, SUM(UNIX_TIMESTAMP(updated_at)) AS stamps')
                 ->first();
         } catch (Throwable) {

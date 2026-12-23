@@ -7,7 +7,7 @@ import AnonymityCard from './AnonymityCard';
 import PhotoField from './PhotoField';
 import { DETAILS_MAX, TITLE_MAX, type DetailsErrors } from './ticketLogic';
 import type { PickedImage } from './useTicketImage';
-import { colors, radius, spacing, touch } from '../../theme';
+import { colors, radius, spacing, touch, lazyStyles } from '../../theme';
 
 interface Props {
   topic: string;
@@ -93,16 +93,18 @@ export default function DetailsStep(props: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  column: { gap: spacing.lg },
-  topic: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: touch.min,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.pill,
-  },
-  topicText: { flex: 1 },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    column: { gap: spacing.lg },
+    topic: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: touch.min,
+      paddingHorizontal: spacing.lg,
+      backgroundColor: colors.accentSoft,
+      borderRadius: radius.pill,
+    },
+    topicText: { flex: 1 },
+  }),
+);

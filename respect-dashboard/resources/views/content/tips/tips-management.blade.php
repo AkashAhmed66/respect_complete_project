@@ -142,7 +142,7 @@
       };
     };
   @endphp
-  <x-content-editor.panel form-id="addNewTipsForm" module="tip" title="Add Tip" app-section="Tips"
+  <x-content-editor.panel :default-author="$authorName ?? null" form-id="addNewTipsForm" module="tip" title="Add Tip" app-section="Tips"
     default-image="tips.jpg" accent="#12904A" icon="ri-lightbulb-flash-line" publish-label="Publish tip">
     <input type="hidden" name="id" id="data_id">
 
@@ -160,8 +160,9 @@
           <label class="form-label" for="add-description">Description <span class="text-danger" aria-hidden="true">*</span></label>
           <span class="ce-counter" data-ce-counter-for="add-description"></span>
         </div>
-        <textarea class="form-control" id="add-description" name="description" rows="5" maxlength="4000" data-ce-count data-ce-grow
+        <textarea class="form-control" id="add-description" name="description" rows="5" data-rich data-rich-max="4000" data-rich-kind="tip" data-rich-saves="tips-list"
           placeholder="The advice itself, in simple words. Short paragraphs read best on a phone."></textarea>
+        <div class="form-text">Use the toolbar for headings, bold, lists, colours and links. They show in the app exactly as you see them in the preview.</div>
       </div>
       <div class="ce-field">
         <span class="form-label d-block" id="add-cat-label">Category <span class="text-danger" aria-hidden="true">*</span></span>
@@ -196,7 +197,7 @@
     </x-content-editor.section>
 
     <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments receive the tip.">
-      <x-content-editor.departments :departments="$departments" required />
+      <x-content-editor.departments :departments="$departments" required :picker="$audiencePicker ?? null" />
     </x-content-editor.section>
   </x-content-editor.panel>
   @endcan

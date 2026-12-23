@@ -7,6 +7,7 @@ import ChangeProfile from '../screens/ChangeProfile';
 import ChangePassword from '../screens/ChangePassword';
 import SettingsScreen from '../screens/SettingsScreen';
 import ChangeLanguage from '../screens/ChangeLanguage';
+import ChangeTheme from '../screens/ChangeTheme';
 import { stackScreenOptions } from './screenOptions';
 import { sharedContentScreens } from './sharedScreens';
 import type { MoreStackParamList } from './types';
@@ -16,7 +17,7 @@ const Stack = createNativeStackNavigator<MoreStackParamList>();
 export default function MoreStack() {
   const { t } = useTranslation();
   return (
-    <Stack.Navigator screenOptions={stackScreenOptions}>
+    <Stack.Navigator screenOptions={stackScreenOptions()}>
       <Stack.Screen
         name="myprofile"
         component={MyProfile}
@@ -46,6 +47,11 @@ export default function MoreStack() {
         name="changeLanguage"
         component={ChangeLanguage}
         options={{ headerTitle: t('Language') }}
+      />
+      <Stack.Screen
+        name="changeTheme"
+        component={ChangeTheme}
+        options={{ headerTitle: t('themeTitle') }}
       />
       {sharedContentScreens(Stack, t)}
     </Stack.Navigator>

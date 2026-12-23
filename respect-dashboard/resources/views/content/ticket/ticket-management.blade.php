@@ -192,9 +192,10 @@
           <input type="text" id="add-title" class="form-control" placeholder="Inappropriate behavior from supervisor in Production Department" aria-label="Title" name="title" />
           <label for="add-title">Title</label>
         </div>
-        <div class="form-floating form-floating-outline mb-5">
-          <input type="text" id="add-details" class="form-control" placeholder="Detailed description of the incident including date, time, and witnesses" aria-label="Details" name="details" />
-          <label for="add-details">Details</label>
+        <div class="mb-5">
+          <label class="form-label" for="add-details">Details</label>
+          <textarea id="add-details" name="details" class="form-control" rows="6" data-rich data-rich-max="4000" data-rich-kind="grievance" data-rich-saves="ticket-list" placeholder="Describe the incident: what happened, when, where, and who saw it."></textarea>
+          <div class="form-text text-end" data-ce-counter-for="add-details"></div>
         </div>
         <div class="form-floating form-floating-outline mb-5">
           <input type="file" id="add-imageUrl" name="imageUrl" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" aria-label="Image" />
@@ -207,5 +208,8 @@
     </div>
   </div>
   @endcan
+  @if ($sendFactories)
+    @include('content.ticket.partials.send-grievance', ['factories' => $sendFactories, 'currentFactory' => auth()->user()->factory_id > 0 ? auth()->user()->factory_id : null])
+  @endif
 </div>
 @endsection

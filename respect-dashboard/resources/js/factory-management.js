@@ -4,6 +4,7 @@
 
 'use strict';
 
+import { selectable } from './shared/row-selection';
 import { exportAllRows } from './datatable-export-all';
 import {
   escapeHtml,
@@ -84,7 +85,14 @@ $(function () {
       });
     }
 
-    dt = dtTable.DataTable({
+    dt = selectable(dtTable, {
+      enabled: mayManage,
+      noun: 'factory',
+      plural: 'factories',
+      url: baseUrl + 'factory-list/bulk-delete',
+      warning: 'This cannot be undone. A verification code will be emailed to you.',
+      code: 'factory'
+    }).DataTable({
       processing: true,
       serverSide: true,
       ajax: {

@@ -124,6 +124,8 @@ describe('mappers: content', () => {
       id: 364,
       title: 'T',
       description: 'D',
+      descriptionHtml: null,
+      fromSuperAdmin: false,
       publishedAt: '2026-09-24T17:31:44+06:00',
       imageUrl: 'https://cdn/n.jpg',
       author: 'HR',
@@ -191,6 +193,7 @@ describe('mappers: surveys', () => {
       endsAt: '2026-02-01T00:00:00+00:00',
       imageUrl: null,
       author: 'QA',
+      fromSuperAdmin: false,
       questionCount: 5,
       answered: true,
       seen: true,
@@ -286,6 +289,8 @@ describe('mappers: tickets and badges', () => {
       topic: 'WorkingHours',
       title: 'T',
       details: 'D',
+      detailsHtml: null,
+      fromSuperAdmin: false,
       status: 'open',
       anonymous: true,
       imageUrl: null,
@@ -357,6 +362,8 @@ describe('mapLegacyPushItem', () => {
       id: 7,
       title: 'Old',
       description: 'Body',
+      descriptionHtml: null,
+      fromSuperAdmin: false,
       publishedAt: '2026-09-24 17:31:44',
       imageUrl: 'http://host/images/pic.jpg',
       author: 'HR',
@@ -449,6 +456,8 @@ describe('mapLegacyPushItem', () => {
       topic: 'Food',
       title: 'T',
       details: 'D',
+      detailsHtml: null,
+      fromSuperAdmin: false,
       status: 'closed',
       anonymous: true,
       imageUrl: null,
@@ -465,5 +474,111 @@ describe('mapLegacyPushItem', () => {
     ).toBeNull();
     expect(mapLegacyPushItem('unknownScreen', legacy)).toBeNull();
     expect(mapLegacyPushItem(undefined, legacy)).toBeNull();
+  });
+});
+
+describe('mappers: what the Super Admin posted', () => {
+  it('flags notices, quizzes, surveys and grievances from the Super Admin', () => {
+    expect(
+      mapNotice({ ...noticeDto, from_super_admin: true }).fromSuperAdmin,
+    ).toBe(true);
+    expect(mapNotice(noticeDto).fromSuperAdmin).toBe(false);
+    expect(
+      mapSurvey({
+        id: 12,
+        title: 'Quiz',
+        published_at: '2026-01-01T00:00:00+00:00',
+        ends_at: null,
+        image_url: null,
+        author: 'QA',
+        from_super_admin: true,
+        question_count: 5,
+        answered: false,
+      }).fromSuperAdmin,
+    ).toBe(true);
+    expect(
+      mapHappiness({
+        id: 1,
+        title: 'H',
+        published_at: '2026-01-01T00:00:00+00:00',
+        ends_at: null,
+        image_url: null,
+        from_super_admin: true,
+        question_count: 1,
+        answered: false,
+      }).fromSuperAdmin,
+    ).toBe(true);
+    expect(
+      mapTicket({
+        id: 1,
+        number: 'RES-000001',
+        topic: 'Food',
+        title: 'T',
+        details: 'D',
+        status: 'open',
+        from_super_admin: true,
+        anonymous: false,
+        image_url: null,
+        created_at: '2026-01-01T00:00:00+00:00',
+        last_message_at: null,
+      }).fromSuperAdmin,
+    ).toBe(true);
+  });
+
+  it('reads the flag from a legacy push payload too', () => {
+    expect(
+      (
+        mapLegacyPushItem('ViewNoticeScreen', {
+          id: 3,
+          title: 'N',
+          description: 'D',
+          date: '2026-01-01 10:00:00',
+          by_platform: 1,
+        }) as { fromSuperAdmin?: boolean }
+      ).fromSuperAdmin,
+    ).toBe(true);
+    expect(
+      (
+        mapLegacyPushItem('ViewTicketScreen', {
+          id: 3,
+          ticket_number: 'RES-3',
+          title: 'T',
+          by_platform: '1',
+        }) as { fromSuperAdmin?: boolean }
+      ).fromSuperAdmin,
+    ).toBe(true);
+  });
+});
+
+describe('mappers: formatted text', () => {
+  const ticket = {
+    id: 1,
+    number: 'RES-000001',
+    topic: 'Safety',
+    title: 'T',
+    details: 'D',
+    status: 'open',
+    anonymous: false,
+    image_url: null,
+    created_at: '2026-09-24T17:31:44+06:00',
+    last_message_at: null,
+  };
+
+  it('carries the formatted description and details when the API sends them', () => {
+    const notice = mapNotice({
+      ...noticeDto,
+      description_html: '<p><strong>Hi</strong></p>',
+    });
+    expect(notice.descriptionHtml).toBe('<p><strong>Hi</strong></p>');
+    expect(notice.description).toBe('D');
+
+    expect(
+      mapTicket({ ...ticket, details_html: '<p>Details</p>' }).detailsHtml,
+    ).toBe('<p>Details</p>');
+  });
+
+  it('keeps working with an API that does not send them', () => {
+    expect(mapNotice(noticeDto).descriptionHtml).toBeNull();
+    expect(mapTicket(ticket).detailsHtml).toBeNull();
   });
 });

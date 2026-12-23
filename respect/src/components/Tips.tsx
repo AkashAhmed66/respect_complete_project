@@ -19,6 +19,7 @@ const Tips = () => {
   const feed = useFeed<Tip>({
     fetchPage: contentApi.fetchTips,
     pushScreens: ['ViewTipScreen'],
+    cacheKey: contentApi.PAGE_KEYS.tips,
   });
   const { markSeen } = feed;
 

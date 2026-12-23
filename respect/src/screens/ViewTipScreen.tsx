@@ -13,7 +13,7 @@ type Props = NativeStackScreenProps<SharedContentParamList, 'ViewTipScreen'>;
 const ViewTipScreen = ({ route }: Props) => {
   const { t } = useTranslation();
   const tip = route.params;
-  useMarkSeenOnOpen('tips', tip.id);
+  useMarkSeenOnOpen('tips', tip.id, tip.seen);
 
   const categoryKey = tipCategoryKey(tip.category);
 
@@ -21,6 +21,8 @@ const ViewTipScreen = ({ route }: Props) => {
     <ContentDetail
       title={tip.title}
       description={tip.description}
+      descriptionHtml={tip.descriptionHtml}
+      fromSuperAdmin={tip.fromSuperAdmin}
       author={tip.author}
       imageUri={tip.imageUrl}
       fallbackImage={DEFAULT_IMAGES.tip}

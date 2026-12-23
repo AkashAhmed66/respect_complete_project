@@ -1,0 +1,144 @@
+// How the stored formatting looks when it is shown (the live phone preview, the grievance conversation). The same
+// vocabulary the mobile app draws; see App\Support\Text\RichText.
+
+@mixin rich-content($accent: var(--bs-primary, #666cff)) {
+  p,
+  ul,
+  ol,
+  blockquote,
+  table,
+  hr,
+  img,
+  [data-callout],
+  [data-youtube],
+  .rt-video {
+    margin-top: 0;
+    margin-bottom: 0.5em;
+  }
+
+  [data-indent='1'] { margin-left: 1.5em; }
+  [data-indent='2'] { margin-left: 3em; }
+  [data-indent='3'] { margin-left: 4.5em; }
+  [data-indent='4'] { margin-left: 6em; }
+
+  span[style*='font-size:small'] { font-size: 0.85em; }
+  span[style*='font-size:large'] { font-size: 1.3em; }
+  span[style*='font-size:huge'] { font-size: 1.7em; }
+
+  // Checklists: the boxes are read-only here (and in the app).
+  ul[data-check] {
+    padding-left: 0;
+    list-style: none;
+
+    li {
+      position: relative;
+      padding-left: 1.7em;
+
+      &::before {
+        position: absolute;
+        top: 0.1em;
+        left: 0;
+        width: 1.15em;
+        height: 1.15em;
+        border: 2px solid currentColor;
+        border-radius: 0.25em;
+        content: '';
+        opacity: 0.55;
+      }
+
+      &[data-done='1']::before {
+        border-color: #28c76f;
+        background: #28c76f;
+        opacity: 1;
+        content: '✓';
+        color: #fff;
+        font-size: 0.8em;
+        line-height: 1.15em;
+        text-align: center;
+      }
+    }
+  }
+
+  [data-callout] {
+    padding: 0.6em 0.85em;
+    border-left: 4px solid;
+    border-radius: 0.5em;
+
+    &[data-callout='info'] { border-color: #00bad1; background: rgba(0, 186, 209, 0.12); }
+    &[data-callout='tip'] { border-color: #28c76f; background: rgba(40, 199, 111, 0.12); }
+    &[data-callout='warning'] { border-color: #ff9f43; background: rgba(255, 159, 67, 0.16); }
+    &[data-callout='danger'] { border-color: #ff4c51; background: rgba(255, 76, 81, 0.12); }
+  }
+
+  hr {
+    border: 0;
+    border-top: 2px solid currentColor;
+    opacity: 0.2;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5em;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95em;
+
+    th,
+    td {
+      padding: 0.4em 0.6em;
+      border: 1px solid rgba(128, 128, 128, 0.35);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(128, 128, 128, 0.12);
+      font-weight: 600;
+    }
+  }
+
+  a[data-button] {
+    display: inline-block;
+    padding: 0.5em 1.1em;
+    border-radius: 0.5em;
+    background: $accent;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .rt-video {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: 0.6em;
+    background: #000;
+    text-decoration: none;
+
+    img {
+      width: 100%;
+      margin: 0;
+      border-radius: 0;
+      opacity: 0.85;
+    }
+
+    span {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      display: grid;
+      width: 3em;
+      height: 3em;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      place-items: center;
+      transform: translate(-50%, -50%);
+    }
+  }
+}

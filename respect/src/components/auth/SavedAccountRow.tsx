@@ -5,7 +5,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText, Avatar, PressableScale } from '../ui';
 import { chevronIcon } from '../profile/chevron';
 import type { SavedAccount } from '../../storage/preferences';
-import { colors, radius, spacing, touch } from '../../theme';
+import { colors, radius, spacing, touch, lazyStyles } from '../../theme';
 
 interface Props {
   account: SavedAccount;
@@ -52,28 +52,30 @@ export const SavedAccountRow = React.memo(function SavedAccountRowInner({
   );
 });
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.md,
-  },
-  main: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.md,
-  },
-  text: { flex: 1, marginHorizontal: spacing.md },
-  remove: {
-    width: touch.min,
-    height: touch.min,
-    marginEnd: spacing.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: spacing.md,
+    },
+    main: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: spacing.md,
+    },
+    text: { flex: 1, marginHorizontal: spacing.md },
+    remove: {
+      width: touch.min,
+      height: touch.min,
+      marginEnd: spacing.sm,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  }),
+);

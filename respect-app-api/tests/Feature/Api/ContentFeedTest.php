@@ -35,9 +35,9 @@ class ContentFeedTest extends ContentTestCase
         $this->getJson('/api/v1/notices', $this->bearer($user))
             ->assertOk()
             ->assertExactJson(['data' => [[
-                'id' => $id, 'title' => 'Holiday', 'description' => 'Body',
+                'id' => $id, 'title' => 'Holiday', 'description' => 'Body', 'description_html' => null,
                 'published_at' => '2026-09-24T17:31:44+06:00',
-                'image_url' => url('/images').'/notice.jpg', 'author' => 'HR',
+                'image_url' => url('/images').'/notice.jpg', 'author' => 'HR', 'from_super_admin' => false,
                 'departments' => ['HR', 'Production'], 'factory_id' => $factory->id, 'seen' => false,
             ]], 'meta' => ['per_page' => 20, 'has_more' => false, 'next_cursor' => null]]);
     }

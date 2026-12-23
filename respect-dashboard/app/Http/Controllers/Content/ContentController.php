@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Content;
 
 use App\Exports\ContentExport;
+use App\Http\Controllers\Concerns\DeletesInBulk;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Factory;
 use App\Models\User;
+use App\Services\Content\Audience;
 use App\Services\FirebaseService;
 use App\Services\Media\ImageStore;
 use App\Services\Notifications\NotificationBadges;
 use App\Services\Tasks\TaskLauncher;
 use App\Support\DataTables\DataTable;
 use App\Support\Tenancy\FactoryContext;
+use App\Support\Text\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -49,6 +53,8 @@ use Illuminate\View\View;
  */
 abstract class ContentController extends Controller
 {
+    use DeletesInBulk;
+
     public function __construct(
         protected readonly FactoryContext $context,
         protected readonly ImageStore $images,
@@ -130,25 +136,81 @@ abstract class ContentController extends Controller
 
     protected function deleting(Model $item): void {}
 
+    /** Is the signed-in super admin working in the platform view, where items are sent to chosen factories? */
+    protected function postsToFactories(): bool
+    {
+        return $this->context->isPlatform() && $this->context->canAccessAll();
+    }
+
+    /** Is the item one a super admin posted, which a factory's own admins may only read? */
+    protected function lockedForUser(Model $item): bool
+    {
+        return (bool) ($item->by_platform ?? false) && ! $this->context->canAccessAll();
+    }
+
+    protected function guardEditable(Model $item): void
+    {
+        abort_if($this->lockedForUser($item), 403, 'This was sent by the Super Admin. Only a super admin can change it.');
+    }
+
+    /** Every factory with its departments, for the super admin's "who receives this" picker. */
+    protected function audiencePicker(): ?Collection
+    {
+        if (! $this->postsToFactories()) {
+            return null;
+        }
+
+        return Audience::factoryOptions();
+    }
+
     public function page(): View
     {
         return view($this->view(), $this->pageData() + [
             'departments' => Department::query()->where('factoryId', $this->context->id())->get(),
             'total_user' => $this->factoryMemberCount(),
+            'audiencePicker' => $this->audiencePicker(),
+            'authorName' => $this->context->canAccessAll() ? 'Super Admin' : null,
         ]);
     }
 
     public function index(Request $request): JsonResponse
     {
-        return DataTable::of($this->filtered($request))
+        $factoryNames = Factory::query()->pluck('name', 'id')->all();
+
+        return DataTable::of($this->filtered($request)->with('targets'))
             ->sortable($this->sortable())
             ->searchable($this->searchable())
-            ->transform(fn (Model $item) => $this->row($item))
+            ->transform(fn (Model $item) => $this->withAudience($this->row($item), $item, $factoryNames))
             ->respond($request);
+    }
+
+    /** A table row plus who it was sent to, who sent it and whether this person may change it. */
+    protected function withAudience(array $row, Model $item, array $factoryNames): array
+    {
+        return $row + [
+            'by_platform' => (bool) ($item->by_platform ?? false),
+            'locked' => $this->lockedForUser($item),
+            'audience_text' => Audience::text($item, $factoryNames),
+        ];
     }
 
     public function store(Request $request): JsonResponse
     {
+        // A super admin in the platform view chooses factories and departments instead of one factory's departments.
+        $audience = null;
+        if ($this->postsToFactories()) {
+            $audience = Audience::parse($request->input('audience'), $this->context);
+            $request->merge(['departments' => null]);
+        }
+
+        // The description arrives from the editor as formatted text: keep the safe HTML, and check the readable text.
+        $html = null;
+        if (array_key_exists('description', $this->rules())) {
+            $html = RichText::clean($request->input('description'));
+            abort_if(strlen($html) > RichText::MAX_HTML, 422, 'The text is too long.');
+            $request->merge(['description' => RichText::toPlain($html)]);
+        }
+
         $rules = $this->rules() + ['id' => ['required', 'integer']];
         if ($this->defaultImage() !== null) {
             $rules['image'] = ImageStore::RULES;
@@ -157,9 +219,26 @@ abstract class ContentController extends Controller
 
         $isNew = (int) $input['id'] === -1;
         $item = $isNew ? $this->newItem() : $this->find($input['id']);
+        if (! $isNew) {
+            $this->guardEditable($item);
+        }
 
         $this->fill($item, $input);
-        $item->date = $this->context->now();
+        if ($html !== null) {
+            $item->description_html = $html;
+        }
+        if ($isNew && $this->context->canAccessAll()) {
+            // Whatever a super admin posts, in any view, is theirs: it carries their name and factory admins cannot change it.
+            $item->by_platform = true;
+            $item->posted_by = $this->context->user()->id;
+        }
+        if ($audience !== null) {
+            $item->factory_id = $audience['mode'] === 'all' ? 0 : -1;
+            $item->departments = null;
+        }
+        $item->date = $audience !== null && $isNew
+            ? Audience::publishTime($audience['mode'] === 'all' ? [['factory_id' => 0]] : $audience['targets'], $this->context->timezone())
+            : $this->context->now();
         if ($isNew && $this->startsAsDraft()) {
             $item->draft = true;
         }
@@ -170,12 +249,16 @@ abstract class ContentController extends Controller
         // A draft is neither announced (badge, push) nor visible to workers until it is published.
         $announce = $isNew && ! $this->isDraft($item);
 
-        DB::transaction(function () use ($item, $isNew, $announce) {
+        DB::transaction(function () use ($item, $isNew, $announce, $audience) {
             $item->save();
+            if ($audience !== null) {
+                $audience['mode'] === 'targets' ? Audience::sync($item, $audience['targets']) : $item->targets()->delete();
+                $item->touch(); // the app's lists notice a changed audience
+            }
             if ($isNew) {
                 $this->created($item);
                 if ($announce) {
-                    $this->badges->published($this->badgeCounter(), $item->factory_id, $item->departments);
+                    $this->badges->publishedTo($this->badgeCounter(), $item->audience());
                 }
             }
         });
@@ -227,7 +310,11 @@ abstract class ContentController extends Controller
         $columns = $this->exportColumns();
         if ($platform) {
             $factories = Factory::query()->pluck('name', 'id');
-            $columns = ['Factory' => fn (Model $item) => $factories[$item->factory_id] ?? 'All factories'] + $columns;
+            $columns = ['Factory' => fn (Model $item) => match ((int) $item->factory_id) {
+                0 => 'All factories',
+                -1 => $item->audience() === [] ? '-' : collect($item->audience())->map(fn ($entry) => $factories[$entry['factory_id']] ?? '')->filter()->implode(', '),
+                default => $factories[$item->factory_id] ?? '',
+            }] + $columns;
         }
 
         return new ContentExport(($this->model())::query(), $this->exportHeading(), $columns, $ids);
@@ -240,10 +327,10 @@ abstract class ContentController extends Controller
 
     abstract protected function exportFileName(): string;
 
-    /** "Production,       Finishing" as "Production, Finishing" (the stored separator is a comma and spaces). */
+    /** Who an item goes to, in words ("Production, Finishing"; for a super admin's item, the factories too). */
     protected function departmentList(Model $item): string
     {
-        return implode(', ', array_filter(array_map('trim', explode(',', (string) $item->departments)), fn ($name) => $name !== ''));
+        return Audience::text($item);
     }
 
     protected function published(Model $item): ?string
@@ -274,15 +361,9 @@ abstract class ContentController extends Controller
 
         $query = $this->query()
             ->when($this->hasAuthor() ? ($filters['author'] ?? null) : null, fn (Builder $q, string $author) => $q->where('author', 'like', '%'.addcslashes($author, '%_\\').'%'))
-            ->when($filters['department'] ?? null, function (Builder $q, string $department) {
-                // The stored list is comma separated with irregular spaces, so match whole names, not parts.
-                $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $department);
-
-                return $q->whereRaw(
-                    "CONCAT(',', REGEXP_REPLACE(TRIM(departments), '[[:space:]]*,[[:space:]]*', ','), ',') LIKE ?",
-                    ['%,'.$escaped.',%'],
-                );
-            })
+            // The stored list is comma separated with irregular spaces, so whole names are matched, not parts; items a
+            // super admin sent to the factory count too.
+            ->when($filters['department'] ?? null, fn (Builder $q, string $department) => $q->forDepartment($department, $this->postsToFactories() ? null : $this->context->id()))
             ->when($filters['date_from'] ?? null, fn (Builder $q, string $day) => $q->where('date', '>=', $day.' 00:00:00'))
             ->when($filters['date_to'] ?? null, fn (Builder $q, string $day) => $q->where('date', '<=', $day.' 23:59:59'));
 
@@ -311,7 +392,10 @@ abstract class ContentController extends Controller
 
     public function edit(int $id): JsonResponse
     {
-        return response()->json($this->find($id));
+        $item = $this->find($id);
+        $item->load('targets');
+
+        return response()->json($item->toArray() + ['audience' => Audience::describe($item), 'locked' => $this->lockedForUser($item)]);
     }
 
     /**
@@ -326,6 +410,7 @@ abstract class ContentController extends Controller
         $published = DB::transaction(function () use ($id, &$item) {
             // Locked, so two clicks (or two admins) cannot publish, and announce, the same draft twice.
             $item = $this->query()->lockForUpdate()->findOrFail($id);
+            $this->guardEditable($item);
             if (! $this->isDraft($item)) {
                 return false;
             }
@@ -334,9 +419,11 @@ abstract class ContentController extends Controller
             }
 
             $item->draft = false;
-            $item->date = $this->context->now();
+            $item->date = $item->isTargeted() || (int) $item->factory_id === 0
+                ? Audience::publishTime($item->audience(), $this->context->timezone())
+                : $this->context->now();
             $item->save();
-            $this->badges->published($this->badgeCounter(), $item->factory_id, $item->departments);
+            $this->badges->publishedTo($this->badgeCounter(), $item->audience());
 
             return true;
         });
@@ -351,13 +438,16 @@ abstract class ContentController extends Controller
     public function destroy(int $id): Response
     {
         $item = $this->find($id);
+        $this->guardEditable($item);
+        $audience = $item->audience();
 
-        DB::transaction(function () use ($item) {
+        DB::transaction(function () use ($item, $audience) {
             $this->deleting($item);
+            $item->targets()->delete();
             $item->delete();
             // A draft was never announced, so there is no badge to lower.
             if (! $this->isDraft($item)) {
-                $this->badges->withdrawn($this->badgeCounter(), $item->factory_id, $item->departments);
+                $this->badges->withdrawnFrom($this->badgeCounter(), $audience);
             }
         });
 
@@ -366,7 +456,7 @@ abstract class ContentController extends Controller
 
     protected function query(): Builder
     {
-        return $this->context->scope($this->model()::query());
+        return $this->context->scopeContent($this->model()::query());
     }
 
     protected function find(int|string $id): Model
@@ -391,13 +481,13 @@ abstract class ContentController extends Controller
     /** Latest item published in the current factory (for the "seen by" figures). */
     protected function latestInFactory(): ?Model
     {
-        return $this->model()::query()->where('factory_id', $this->context->id())
+        return $this->model()::query()->visibleInFactory((int) $this->context->id())
             ->when($this->startsAsDraft(), fn (Builder $query) => $query->where('draft', false))
             ->latest()->first();
     }
 
     protected function countInFactory(): int
     {
-        return $this->model()::query()->where('factory_id', $this->context->id())->count();
+        return $this->model()::query()->visibleInFactory((int) $this->context->id())->count();
     }
 }

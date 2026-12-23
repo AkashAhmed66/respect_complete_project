@@ -39,11 +39,11 @@
     <strong>This survey is a draft.</strong>
     Workers cannot see it and nobody has been notified. Add its questions, then publish it.
   </div>
-  @can('surveys.manage')
+  @if (auth()->user()->can('surveys.manage') && ! ($locked ?? false))
   <button type="button" class="btn btn-warning btn-sm" id="publish-draft" data-url="{{ route('happiness-list.publish', $happy_id) }}" data-noun="survey">
     <i class="ri-send-plane-line me-1"></i>Publish survey
   </button>
-  @endcan
+  @endif
 </div>
 @endif
 
@@ -120,7 +120,7 @@
     <h5 class="card-title mb-0">Search Filter</h5>
   </div>
   <div class="card-datatable table-responsive">
-    <table class="datatables-users table" data-happy-id="{{ $happy_id }}" data-can-manage="{{ auth()->user()->can('surveys.manage') ? 1 : 0 }}">
+    <table class="datatables-users table" data-happy-id="{{ $happy_id }}" data-can-manage="{{ auth()->user()->can('surveys.manage') && ! ($locked ?? false) ? 1 : 0 }}">
       <thead>
         <tr>
           <th>SL</th>
@@ -132,11 +132,11 @@
     </table>
   </div>
 
-  @can('surveys.manage')
+  @if (auth()->user()->can('surveys.manage') && ! ($locked ?? false))
   @php $maxOptions = \App\Http\Controllers\Content\SurveyQuestionController::MAX_OPTIONS; @endphp
   <x-question-editor.panel kind="survey" title="Add questions" app-section="Survey" parent-field="happy_id"
     :parent-id="$happy_id" :single-url="route('happy-question-list.store')" :many-url="route('happy-question-list.store-many')"
     accent="#0B8794" icon="ri-questionnaire-line" :max-options="$maxOptions" :default-options="5" />
-  @endcan
+  @endif
 </div>
 @endsection

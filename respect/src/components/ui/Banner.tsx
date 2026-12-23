@@ -2,16 +2,22 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText } from './AppText';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 
 type Kind = 'error' | 'success' | 'info' | 'warning';
 
-const LOOK: Record<Kind, { bg: string; fg: string; icon: string }> = {
-  error: { bg: colors.dangerSoft, fg: colors.danger, icon: 'alert-circle' },
-  success: { bg: colors.successSoft, fg: colors.success, icon: 'check-circle' },
-  info: { bg: colors.primarySoft, fg: colors.primary, icon: 'information' },
-  warning: { bg: colors.warningSoft, fg: colors.warning, icon: 'alert' },
-};
+const LOOK = lazyStyles(
+  (): Record<Kind, { bg: string; fg: string; icon: string }> => ({
+    error: { bg: colors.dangerSoft, fg: colors.danger, icon: 'alert-circle' },
+    success: {
+      bg: colors.successSoft,
+      fg: colors.success,
+      icon: 'check-circle',
+    },
+    info: { bg: colors.primarySoft, fg: colors.primary, icon: 'information' },
+    warning: { bg: colors.warningSoft, fg: colors.warning, icon: 'alert' },
+  }),
+);
 
 /** An inline message with an icon, so meaning never depends on colour alone. */
 export function Banner({

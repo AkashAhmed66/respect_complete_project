@@ -3,10 +3,10 @@
  * Merge pending translation files into src/i18n/locales/*.json.
  *
  * Each file in src/i18n/pending/*.json has the shape:
- *   { "someKey": { "en": "...", "bn": "...", "hi": "...", "ur": "...", "zh": "...", "si": "...", "vi": "...", "km": "..." } }
+ *   { "someKey": { "en": "...", "bn": "...", "hi": "...", "ur": "...", "zh": "...", "si": "...", "vi": "...", "km": "...", "my": "..." } }
  *
  * The language-first shape { "en": { "key": "..." }, "bn": { ... } } is accepted too and normalised.
- * Every key must have all eight languages. Merged files are deleted from `pending/`.
+ * Every key must have all nine languages. Merged files are deleted from `pending/`.
  */
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +14,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', 'src', 'i18n');
 const LOCALES = path.join(ROOT, 'locales');
 const PENDING = path.join(ROOT, 'pending');
-const CODES = ['en', 'bn', 'hi', 'ur', 'zh', 'si', 'vi', 'km'];
+const CODES = ['en', 'bn', 'hi', 'ur', 'zh', 'si', 'vi', 'km', 'my'];
 
 /** Accept { lang: { key: text } } as well as { key: { lang: text } }. */
 function normalise(pending) {

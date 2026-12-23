@@ -229,6 +229,27 @@ class PushNotificationTest extends TestCase
         $this->assertLessThanOrEqual(141, mb_strlen($message['notification']['body']));
     }
 
+    public function test_the_formatted_text_travels_with_the_item_and_is_the_first_thing_dropped_when_it_does_not_fit(): void
+    {
+        $this->worker('tok-a', 'Production');
+        $html = '<h2>Safety</h2><p>Wear <strong>helmets</strong>.</p>';
+
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['description' => "Safety\n\nWear helmets.", 'description_html' => $html]));
+        $item = json_decode($this->payload()['data']['item'], true);
+        $this->assertSame($html, $item['description_html']);
+        $this->assertSame("Safety\n\nWear helmets.", $item['description']);
+        $this->assertArrayNotHasKey('truncated', $this->payload()['data']);
+
+        // Too big with its formatting: the plain text is sent whole, never a half-cut tag.
+        $this->calls = [];
+        $plain = str_repeat('Safety first. ', 120);
+        $this->service()->pushNotification('ViewNoticeScreen', $this->notice(['description' => $plain, 'description_html' => '<p>'.str_repeat('<strong>Safety</strong> first. ', 120).'</p>']));
+        $item = json_decode($this->payload()['data']['item'], true);
+        $this->assertArrayNotHasKey('description_html', $item);
+        $this->assertSame($plain, $item['description']);
+        $this->assertSame('1', $this->payload()['data']['truncated']);
+    }
+
     public function test_multibyte_text_is_measured_in_bytes_and_stays_valid(): void
     {
         $this->worker('tok-a', 'Production');
@@ -254,6 +275,40 @@ class PushNotificationTest extends TestCase
         $item = json_decode($this->payload()['data']['item'], true);
         $this->assertSame(['id' => 3, 'title' => 'Safety quiz'], $item);
         $this->assertSame('You have a new Survey', $this->payload()['notification']['body']);
+    }
+
+    public function test_an_item_sent_to_several_factories_reaches_only_the_chosen_departments_of_each(): void
+    {
+        $this->worker('tok-prod', 'Production');                       // chosen: Demo Garments / Production
+        $this->worker('tok-fin', 'Finishing');                        // same factory, other department: not chosen
+        $this->worker('tok-sew', 'Sewing', $this->otherFactory->id);  // whole other factory
+        $this->worker('tok-nobody', null, $this->otherFactory->id);   // a worker with no department still belongs to a whole factory
+        $third = $this->makeFactory('Third Mill');
+        $this->worker('tok-third', 'Production', $third->id);         // a factory that was not chosen
+
+        $item = $this->notice(['factory_id' => -1, 'departments' => null, 'by_platform' => 1]);
+        $item->audience = [
+            ['factory_id' => $this->factory->id, 'departments' => 'Production', 'all' => false],
+            ['factory_id' => $this->otherFactory->id, 'departments' => null, 'all' => true],
+        ];
+
+        $this->service()->fanOutNotification('ViewNoticeScreen', $item);
+
+        $this->assertSame(['tok-nobody', 'tok-prod', 'tok-sew'], $this->tokensSent());
+    }
+
+    public function test_the_super_admin_sending_a_grievance_notifies_the_worker_with_a_title_of_its_own(): void
+    {
+        $this->worker('tok-mine', 'Production');
+        $userId = DB::table('users')->where('remember_token', 'tok-mine')->value('id');
+
+        $this->service()->deliverChat('ViewTicketScreen', (object) ['id' => 5, 'user_id' => $userId, 'title' => 'Shoes', 'by_platform' => 1], FirebaseService::CHAT_SENT);
+
+        $message = $this->payload();
+        $this->assertSame('Super Admin', $message['notification']['title']);
+        $this->assertSame('The Super Admin sent you a grievance', $message['notification']['body']);
+        $this->assertSame('sent', $message['data']['event']);
+        $this->assertSame(1, json_decode($message['data']['item'], true)['by_platform']);
     }
 
     public function test_a_chat_reply_goes_to_the_worker_who_raised_the_grievance(): void

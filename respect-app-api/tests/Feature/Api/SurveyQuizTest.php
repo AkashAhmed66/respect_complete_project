@@ -35,7 +35,7 @@ class SurveyQuizTest extends ContentTestCase
 
         $this->getJson('/api/v1/surveys', $this->bearer($user))->assertOk()->assertExactJson(['data' => [[
             'id' => $id, 'title' => 'Safety', 'published_at' => '2020-01-01T00:00:00+06:00', 'ends_at' => '2099-01-01T12:00:00+06:00',
-            'image_url' => url('/images').'/survey.jpg', 'author' => 'HR', 'question_count' => 2, 'answered' => false,
+            'image_url' => url('/images').'/survey.jpg', 'author' => 'HR', 'from_super_admin' => false, 'question_count' => 2, 'answered' => false,
         ]], 'meta' => ['per_page' => 20, 'has_more' => false, 'next_cursor' => null]]);
 
         $res = $this->getJson("/api/v1/surveys/$id", $this->bearer($user))->assertOk();

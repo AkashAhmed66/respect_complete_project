@@ -129,7 +129,7 @@
   </div>
 
   @can('notices.manage')
-  <x-content-editor.panel form-id="addNewNoticeForm" module="notice" title="Add Notice" app-section="Notice"
+  <x-content-editor.panel :default-author="$authorName ?? null" form-id="addNewNoticeForm" module="notice" title="Add Notice" app-section="Notice"
     default-image="notice.jpg" accent="#E0522D" icon="ri-notification-3-line" publish-label="Publish notice">
     <input type="hidden" name="id" id="data_id">
 
@@ -147,9 +147,9 @@
           <label class="form-label" for="notice-description">Message <span class="text-danger" aria-hidden="true">*</span></label>
           <span class="ce-counter" data-ce-counter-for="notice-description"></span>
         </div>
-        <textarea class="form-control" id="notice-description" name="description" rows="5" maxlength="4000" data-ce-count data-ce-grow
+        <textarea class="form-control" id="notice-description" name="description" rows="5" data-rich data-rich-max="4000" data-rich-kind="notice" data-rich-saves="notice-list"
           placeholder="Explain what is happening, when, and what workers need to do."></textarea>
-        <div class="form-text">Line breaks are kept, so short paragraphs are easy to read on a phone.</div>
+        <div class="form-text">Use the toolbar for headings, bold, lists, colours and links. They show in the app exactly as you see them in the preview.</div>
       </div>
       <div class="ce-field">
         <label class="form-label" for="notice-author">Published by <span class="text-danger" aria-hidden="true">*</span></label>
@@ -167,7 +167,7 @@
     </x-content-editor.section>
 
     <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments receive the notice.">
-      <x-content-editor.departments :departments="$departments" required />
+      <x-content-editor.departments :departments="$departments" required :picker="$audiencePicker ?? null" />
     </x-content-editor.section>
   </x-content-editor.panel>
   @endcan

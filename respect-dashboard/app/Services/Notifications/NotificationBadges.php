@@ -3,6 +3,7 @@
 namespace App\Services\Notifications;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -20,12 +21,29 @@ class NotificationBadges
 
     public function published(string $counter, ?int $factoryId, ?string $departments): void
     {
-        $this->adjust($counter, $factoryId, $departments, +1);
+        $this->adjust($counter, [['factory_id' => $factoryId, 'departments' => $departments, 'all' => false]], +1);
     }
 
     public function withdrawn(string $counter, ?int $factoryId, ?string $departments): void
     {
-        $this->adjust($counter, $factoryId, $departments, -1);
+        $this->adjust($counter, [['factory_id' => $factoryId, 'departments' => $departments, 'all' => false]], -1);
+    }
+
+    /**
+     * Raise the badge of everyone an item goes to. `$audience` is HasAudience::audience(): one entry per factory
+     * (0 = every factory), with its departments, or `all` for the whole factory.
+     *
+     * @param  array<int, array{factory_id: ?int, departments: ?string, all?: bool}>  $audience
+     */
+    public function publishedTo(string $counter, array $audience): void
+    {
+        $this->adjust($counter, $audience, +1);
+    }
+
+    /** @param  array<int, array{factory_id: ?int, departments: ?string, all?: bool}>  $audience */
+    public function withdrawnFrom(string $counter, array $audience): void
+    {
+        $this->adjust($counter, $audience, -1);
     }
 
     /** One more unread item for a single user (for example an admin's reply to their grievance). */
@@ -49,15 +67,31 @@ class NotificationBadges
         ]);
     }
 
-    private function adjust(string $counter, ?int $factoryId, ?string $departments, int $step): void
+    /** The people one audience entry stands for, or null when it stands for nobody. */
+    private function recipients(array $entry): ?Builder
+    {
+        $factory = $entry['factory_id'] ?? null;
+        if ($factory === null) {
+            return null;
+        }
+        if ((int) $factory === 0) {
+            return User::query()->where('factory_id', '>', 0);
+        }
+
+        $query = User::query()->where('factory_id', $factory);
+        if ($entry['all'] ?? false) {
+            return $query;
+        }
+        $names = array_values(array_filter(array_map('trim', explode(',', (string) ($entry['departments'] ?? '')))));
+
+        return $names === [] ? null : $query->whereIn('department', $names);
+    }
+
+    /** @param  array<int, array{factory_id: ?int, departments: ?string, all?: bool}>  $audience */
+    private function adjust(string $counter, array $audience, int $step): void
     {
         if (! in_array($counter, self::COUNTERS, true)) {
             throw new InvalidArgumentException("Unknown badge counter [{$counter}].");
-        }
-
-        $names = array_values(array_filter(array_map('trim', explode(',', (string) $departments))));
-        if ($factoryId === null || $names === []) {
-            return;
         }
 
         $more = in_array($counter, self::MORE_TAB, true) ? 1 : 0;
@@ -67,25 +101,31 @@ class NotificationBadges
             : "GREATEST(IFNULL({$column}, 0) - {$amount}, 0)";
         $initial = $step > 0 ? 1 : 0;
 
-        User::query()->where('factory_id', $factoryId)->whereIn('department', $names)
-            ->select('id')
-            ->chunkById(500, function ($users) use ($counter, $factoryId, $more, $now, $change, $initial) {
-                $rows = $users->map(fn ($user) => [
-                    'user_id' => $user->id,
-                    'factory_id' => $factoryId,
-                    $counter => $initial,
-                    'more_count' => $initial * $more,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ])->all();
+        foreach ($audience as $entry) {
+            $recipients = $this->recipients($entry);
+            if ($recipients === null) {
+                continue;
+            }
 
-                // `$counter` is whitelisted above, so it is safe in raw SQL.
-                DB::table('notification_counts')->upsert($rows, ['user_id'], [
-                    $counter => DB::raw($change($counter, 1)),
-                    'more_count' => DB::raw($change('more_count', $more)),
-                    'factory_id' => DB::raw('VALUES(factory_id)'),
-                    'updated_at' => DB::raw('VALUES(updated_at)'),
-                ]);
-            });
+            $recipients->select(['id', 'factory_id'])
+                ->chunkById(500, function ($users) use ($counter, $more, $now, $change, $initial) {
+                    $rows = $users->map(fn ($user) => [
+                        'user_id' => $user->id,
+                        'factory_id' => $user->factory_id,
+                        $counter => $initial,
+                        'more_count' => $initial * $more,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ])->all();
+
+                    // `$counter` is whitelisted above, so it is safe in raw SQL.
+                    DB::table('notification_counts')->upsert($rows, ['user_id'], [
+                        $counter => DB::raw($change($counter, 1)),
+                        'more_count' => DB::raw($change('more_count', $more)),
+                        'factory_id' => DB::raw('VALUES(factory_id)'),
+                        'updated_at' => DB::raw('VALUES(updated_at)'),
+                    ]);
+                });
+        }
     }
 }

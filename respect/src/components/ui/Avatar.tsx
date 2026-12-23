@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
-import { colors } from '../../theme';
+import { colors, lazyStyles } from '../../theme';
 
 interface Props {
   uri?: string | null;
@@ -46,11 +46,13 @@ export function Avatar({ uri, name, size = 56 }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  circle: {
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    circle: {
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+    },
+  }),
+);

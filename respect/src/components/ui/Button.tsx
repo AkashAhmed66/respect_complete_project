@@ -9,7 +9,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
-import { colors, radius, spacing, touch } from '../../theme';
+import { colors, radius, spacing, touch, lazyStyles } from '../../theme';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
@@ -26,31 +26,33 @@ interface Props {
   accessibilityLabel?: string;
 }
 
-const PALETTE: Record<
-  Variant,
-  { background: string; border: string; text: string }
-> = {
-  primary: {
-    background: colors.primary,
-    border: colors.primary,
-    text: colors.onPrimary,
-  },
-  danger: {
-    background: colors.accent,
-    border: colors.accent,
-    text: colors.onPrimary,
-  },
-  secondary: {
-    background: colors.surface,
-    border: colors.primary,
-    text: colors.primary,
-  },
-  ghost: {
-    background: 'transparent',
-    border: 'transparent',
-    text: colors.primary,
-  },
-};
+const PALETTE = lazyStyles(
+  (): Record<
+    Variant,
+    { background: string; border: string; text: string }
+  > => ({
+    primary: {
+      background: colors.primary,
+      border: colors.primary,
+      text: colors.onPrimary,
+    },
+    danger: {
+      background: colors.accent,
+      border: colors.accent,
+      text: colors.onPrimary,
+    },
+    secondary: {
+      background: colors.surface,
+      border: colors.primary,
+      text: colors.primary,
+    },
+    ghost: {
+      background: 'transparent',
+      border: 'transparent',
+      text: colors.primary,
+    },
+  }),
+);
 
 /** A full-width, thumb-sized button. Shows progress and ignores presses while loading. */
 export function Button({

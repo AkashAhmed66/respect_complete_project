@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
-import { EmptyState, FeedList } from '../ui';
+import { EmptyState, FeedList, SavedNote } from '../ui';
 import { UnreadSummary } from './UnreadSummary';
 import { countUnread } from './contentHelpers';
 import type { useFeed } from '../../hooks/useFeed';
@@ -45,11 +45,14 @@ export function ContentList<T extends FeedBase>({
       feed={feed}
       renderItem={renderItem}
       header={
-        <UnreadSummary
-          count={countUnread(feed.items)}
-          accent={accent}
-          icon={icon}
-        />
+        <>
+          <SavedNote visible={feed.offline} />
+          <UnreadSummary
+            count={countUnread(feed.items)}
+            accent={accent}
+            icon={icon}
+          />
+        </>
       }
     />
   );

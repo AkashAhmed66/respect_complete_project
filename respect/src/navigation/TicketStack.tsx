@@ -17,7 +17,7 @@ export default function TicketStack() {
   const { t } = useTranslation();
   return (
     <Stack.Navigator
-      screenOptions={{ ...stackScreenOptions, headerTitle: t('Grievances') }}
+      screenOptions={{ ...stackScreenOptions(), headerTitle: t('Grievances') }}
     >
       <Stack.Screen
         name="ticket"

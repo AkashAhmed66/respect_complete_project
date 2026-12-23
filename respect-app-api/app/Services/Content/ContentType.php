@@ -65,12 +65,12 @@ enum ContentType: string
     /** Only the columns the resources read (lists must not drag unused text columns around). */
     public function columns(): array
     {
-        $common = ['id', 'title', 'date', 'imageUrl', 'factory_id', 'departments'];
+        $common = ['id', 'title', 'date', 'imageUrl', 'factory_id', 'departments', 'by_platform'];
 
         return match ($this) {
-            self::Notice => [...$common, 'description', 'author'],
-            self::Tip => [...$common, 'description', 'author', 'categoryId', 'link'],
-            self::Training => [...$common, 'description', 'author', 'link'],
+            self::Notice => [...$common, 'description', 'description_html', 'author'],
+            self::Tip => [...$common, 'description', 'description_html', 'author', 'categoryId', 'link'],
+            self::Training => [...$common, 'description', 'description_html', 'author', 'link'],
             self::Survey => [...$common, 'author', 'endDate'],
             self::Happiness => [...$common, 'endDate'],
         };

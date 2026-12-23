@@ -579,3 +579,142 @@ html.dark-style {
     box-shadow: var(--rx-surface-shadow);
   }
 }
+
+/*
+ * Row selection in the tables (resources/js/shared/row-selection.js): the checkbox column, the ticked rows, and the
+ * floating bar that slides up while something is ticked.
+ */
+table.dataTable th.rx-select-col,
+table.dataTable td.rx-select-col {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding-right: 0.5rem;
+  padding-left: 1rem;
+}
+
+table.dataTable td.rx-select-col .form-check-input,
+table.dataTable th.rx-select-col .form-check-input {
+  margin: 0;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+table.dataTable tbody tr.rx-row-selected > * {
+  --bs-table-bg-state: rgba(var(--bs-primary-rgb), 0.08);
+  background-color: rgba(var(--bs-primary-rgb), 0.08);
+}
+
+.rx-selection-bar {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  z-index: 1055; /* above the floating footer, below dialogs (SweetAlert is 1060) */
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  border-radius: 999px;
+  background-color: var(--rx-surface, #fff);
+  box-shadow:
+    0 0.5rem 1.5rem rgba(38, 43, 67, 0.22),
+    0 0 0 1px rgba(var(--bs-primary-rgb), 0.2);
+  transform: translate(-50%, 160%);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    transform 0.22s ease,
+    opacity 0.22s ease,
+    visibility 0s linear 0.22s;
+}
+
+.rx-selection-bar.is-visible {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  opacity: 1;
+  transition:
+    transform 0.22s ease,
+    opacity 0.22s ease,
+    visibility 0s;
+}
+
+body.rx-has-selection .content-wrapper {
+  padding-bottom: 4.5rem;
+}
+
+.rx-selection-count {
+  margin-right: 0.5rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--bs-heading-color, inherit);
+}
+
+@media (max-width: 575.98px) {
+  .rx-selection-bar {
+    right: 1rem;
+    bottom: 1rem;
+    justify-content: space-between;
+    width: calc(100vw - 2rem);
+    transform: translate(-50%, 160%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-selection-bar,
+  .rx-selection-bar.is-visible {
+    transition: none;
+  }
+}
+
+/* A rich text editor that failed validation (FormValidation marks the hidden textarea). */
+.ce-field:has(textarea.is-invalid) .rx-editor,
+.mb-5:has(textarea.is-invalid) .rx-editor {
+  border-color: var(--bs-danger, #ff4c51);
+}
+
+/* "Send a grievance" (super admin): the list of workers to tick (resources/js/grievance-send.js). */
+.send-list {
+  display: grid;
+  max-height: 16rem;
+  overflow-y: auto;
+  border: 1px solid var(--bs-border-color, rgba(128, 128, 128, 0.35));
+  border-radius: 0.625rem;
+}
+
+.send-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--bs-border-color-translucent, rgba(128, 128, 128, 0.2));
+  cursor: pointer;
+}
+
+.send-row:last-child {
+  border-bottom: 0;
+}
+
+.send-row:hover,
+.send-row:has(input:checked) {
+  background: rgba(var(--bs-primary-rgb, 102, 108, 255), 0.07);
+}
+
+.send-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.send-meta,
+.send-empty {
+  color: var(--bs-secondary-color, #7b7787);
+  font-size: 0.8125rem;
+}
+
+.send-empty {
+  padding: 1rem;
+  text-align: center;
+}

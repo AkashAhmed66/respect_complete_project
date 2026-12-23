@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { ImageRequireSource } from 'react-native';
 import { FeedCard } from '../ui';
 import { CategoryChip } from './CategoryChip';
+import { SuperAdminChip } from './SuperAdminChip';
 import { formatApiDate } from '../../utils/date';
 import { spacing } from '../../theme';
 import type { FactoryContent } from '../../types/models';
@@ -41,9 +42,10 @@ function ContentFeedCardBase<T extends FactoryContent>({
         fallbackImage={fallbackImage}
         onPress={onPress}
       />
-      {category ? (
+      {category || item.fromSuperAdmin ? (
         <View style={styles.category}>
-          <CategoryChip label={category} />
+          {item.fromSuperAdmin ? <SuperAdminChip /> : null}
+          {category ? <CategoryChip label={category} /> : null}
         </View>
       ) : null}
     </View>
@@ -56,5 +58,11 @@ export const ContentFeedCard = React.memo(
 ) as typeof ContentFeedCardBase;
 
 const styles = StyleSheet.create({
-  category: { marginHorizontal: spacing.xl, marginBottom: spacing.xs },
+  category: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginHorizontal: spacing.xl,
+    marginBottom: spacing.xs,
+  },
 });

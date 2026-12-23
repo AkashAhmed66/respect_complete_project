@@ -3,7 +3,14 @@ import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { Banner, PressableScale } from '../ui';
-import { colors, fontSize, radius, spacing, touch } from '../../theme';
+import {
+  colors,
+  fontSize,
+  radius,
+  spacing,
+  touch,
+  lazyStyles,
+} from '../../theme';
 
 interface Props {
   value: string;
@@ -58,36 +65,38 @@ export default function Composer({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    gap: spacing.sm,
-    padding: spacing.sm,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-  },
-  row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
-  input: {
-    flex: 1,
-    minHeight: touch.min,
-    maxHeight: 120,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    fontSize: fontSize.body,
-    color: colors.text,
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radius.xl,
-    textAlignVertical: 'center',
-  },
-  send: {
-    width: touch.min,
-    height: touch.min,
-    borderRadius: touch.min / 2,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendOff: { opacity: 0.45 },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    // No background and no border: the field and the send button float on the page, so the floating tab bar below
+    // (whose notch is cut in the page colour) sits on the same surface.
+    wrap: {
+      gap: spacing.sm,
+      padding: spacing.sm,
+      backgroundColor: 'transparent',
+    },
+    row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+    input: {
+      flex: 1,
+      minHeight: touch.min,
+      maxHeight: 120,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+      fontSize: fontSize.body,
+      color: colors.text,
+      backgroundColor: colors.surfaceSunken,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: radius.xl,
+      textAlignVertical: 'center',
+    },
+    send: {
+      width: touch.min,
+      height: touch.min,
+      borderRadius: touch.min / 2,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sendOff: { opacity: 0.45 },
+  }),
+);

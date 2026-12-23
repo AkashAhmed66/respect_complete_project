@@ -69,11 +69,12 @@ class MeController extends Controller
         return response()->json(['data' => $this->badges->snapshot($request->user())]);
     }
 
-    public function resetBadge(Request $request, string $counter): Response
+    /** Clears one badge and answers with all of them as they are now, so the app needs no second request. */
+    public function resetBadge(Request $request, string $counter): JsonResponse
     {
         abort_unless(array_key_exists($counter, NotificationCount::COLUMNS), 404);
         $this->badges->reset($request->user(), $counter);
 
-        return response()->noContent();
+        return response()->json(['data' => $this->badges->snapshot($request->user())]);
     }
 }

@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { ServiceTileView } from './home/ServiceTileView';
 import {
-  SERVICE_TILES,
+  serviceTiles,
   type ServiceNavigation,
   type ServiceTile,
 } from './home/serviceTiles';
@@ -28,7 +28,7 @@ const Services = () => {
     <>
       <SectionTitle title={t('whatToDo')} />
       <View style={styles.grid}>
-        {SERVICE_TILES.map(tile => (
+        {serviceTiles().map(tile => (
           <ServiceTileView
             key={tile.key}
             tile={tile}
@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
 });

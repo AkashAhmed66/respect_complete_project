@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppText, Button } from '../ui';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 
 export const isWebLink = (link: string | null | undefined): link is string =>
   !!link && /^https?:\/\//i.test(link.trim());
@@ -50,12 +50,14 @@ export function ContentLink({ url }: { url: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  block: {
-    padding: spacing.lg,
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-  },
-  url: { textAlign: 'center' },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    block: {
+      padding: spacing.lg,
+      gap: spacing.md,
+      backgroundColor: colors.surface,
+      borderRadius: radius.xl,
+    },
+    url: { textAlign: 'center' },
+  }),
+);

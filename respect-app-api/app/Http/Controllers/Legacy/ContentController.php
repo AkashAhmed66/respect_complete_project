@@ -66,7 +66,7 @@ class ContentController extends Controller
     private function forFactory(Builder $query, int $factoryId)
     {
         return $query
-            ->where(fn (Builder $q) => $q->where('factory_id', $factoryId)->orWhere('factory_id', 0))
+            ->sentToFactory($factoryId)
             ->orderByDesc('id')
             ->limit(self::LIMIT)
             ->get()

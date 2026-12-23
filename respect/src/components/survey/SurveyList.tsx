@@ -8,9 +8,11 @@ import {
   FeedCard,
   FeedList,
   FeedSkeleton,
+  SavedNote,
   ScreenBackground,
 } from '../ui';
 import { ListHeader } from './ListHeader';
+import { SuperAdminChip } from '../content/SuperAdminChip';
 import { colors, spacing } from '../../theme';
 import { formatApiDate } from '../../utils/date';
 import type { ImageRequireSource } from 'react-native';
@@ -21,6 +23,7 @@ interface Item {
   title: string;
   publishedAt: string;
   imageUrl: string | null;
+  fromSuperAdmin?: boolean;
   seen: boolean;
 }
 
@@ -32,6 +35,7 @@ interface Feed<T extends Item> {
   refresh: () => void;
   retry: () => void;
   loadMore: () => void;
+  offline: boolean;
 }
 
 interface Props<T extends Item> {
@@ -60,11 +64,15 @@ export function SurveyList<T extends Item>({
   const { t } = useTranslation();
   const todoCount = feed.items.filter(item => !item.seen).length;
   const header = useMemo(
-    () =>
-      todoCount > 0 ? (
-        <ListHeader todoCount={todoCount} accent={accent} />
-      ) : null,
-    [todoCount, accent],
+    () => (
+      <>
+        <SavedNote visible={feed.offline} />
+        {todoCount > 0 ? (
+          <ListHeader todoCount={todoCount} accent={accent} />
+        ) : null}
+      </>
+    ),
+    [todoCount, accent, feed.offline],
   );
 
   if (feed.status === 'loading') {
@@ -120,6 +128,11 @@ export function SurveyList<T extends Item>({
               fallbackImage={fallbackImage}
               onPress={() => onOpen(item)}
             />
+            {item.fromSuperAdmin ? (
+              <View style={styles.sender}>
+                <SuperAdminChip />
+              </View>
+            ) : null}
             {item.seen ? (
               <View style={styles.done} pointerEvents="none">
                 <Icon
@@ -139,6 +152,7 @@ export function SurveyList<T extends Item>({
 
 const styles = StyleSheet.create({
   empty: { flexGrow: 1 },
+  sender: { marginHorizontal: spacing.xl, marginBottom: spacing.xs },
   done: {
     position: 'absolute',
     end: spacing.xl + spacing.sm,

@@ -51,7 +51,12 @@
 
     <div class="gc-info-body">
       <h6 class="gc-info-title">{{ $ticket->title }}</h6>
-      <p class="gc-info-details">{{ $ticket->details }}</p>
+      @if (filled($ticket->details_html))
+        {{-- Cleaned by App\Support\Text\RichText when it was saved: a small fixed set of tags, safe to print as it is. --}}
+        <div class="gc-info-details gc-rich">{!! \App\Support\Text\RichText::forDisplay($ticket->details_html, fn ($file) => \App\Helpers\Helpers::imageUrl($file)) !!}</div>
+      @else
+        <p class="gc-info-details">{{ $ticket->details }}</p>
+      @endif
 
       @if ($evidence)
         <a href="{{ $evidence }}" target="_blank" rel="noopener" class="gc-evidence" title="Open the picture">

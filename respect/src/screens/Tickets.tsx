@@ -17,10 +17,11 @@ import {
   ErrorState,
   FeedSkeleton,
   ScreenBackground,
+  SavedNote,
 } from '../components/ui';
 import { useClearBadgeWhileFocused } from '../hooks/useClearBadgeWhileFocused';
 import { useFeed } from '../hooks/useFeed';
-import { pushedItemId, type PushEvent } from '../services/pushEvents';
+import { ticketIsUpToDate } from '../components/ticket/ticketLogic';
 import type { TicketStackParamList } from '../navigation/types';
 import type { Ticket } from '../types/models';
 import { colors, shadow, spacing, touch } from '../theme';
@@ -29,22 +30,6 @@ type Navigation = NativeStackNavigationProp<TicketStackParamList, 'ticket'>;
 
 /** Only pushes about a grievance conversation concern this list. */
 const PUSH_SCREENS = ['ViewTicketScreen'] as const;
-
-/**
- * Has the list caught up with the push? The pushed ticket must be there, and for "closed" it must show as closed
- * (the push can arrive before the API serves the new status).
- */
-function ticketIsUpToDate(tickets: Ticket[], event: PushEvent): boolean {
-  const id = pushedItemId(event);
-  if (id === undefined) {
-    return true;
-  }
-  const ticket = tickets.find(item => String(item.id) === id);
-  if (!ticket) {
-    return false;
-  }
-  return event.event === 'closed' ? ticket.status === 'closed' : true;
-}
 
 export default function Tickets() {
   const { t } = useTranslation();
@@ -57,6 +42,7 @@ export default function Tickets() {
     fetchPage: ticketsApi.fetchTickets,
     pushScreens: PUSH_SCREENS,
     isSynced: ticketIsUpToDate,
+    cacheKey: ticketsApi.TICKETS_PAGE_KEY,
   });
   const {
     status,
@@ -120,6 +106,7 @@ export default function Tickets() {
         }
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
+        ListHeaderComponent={<SavedNote visible={feed.offline} />}
         ListEmptyComponent={
           <EmptyState
             icon="shield-account"

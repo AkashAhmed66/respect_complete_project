@@ -17,6 +17,7 @@ export const LANGUAGES: readonly Language[] = [
   { code: 'si', nativeName: 'සිංහල', labelKey: 'sinhala', rtl: false },
   { code: 'vi', nativeName: 'Tiếng Việt', labelKey: 'vietnamese', rtl: false },
   { code: 'km', nativeName: 'ភាសាខ្មែរ', labelKey: 'khmer', rtl: false },
+  { code: 'my', nativeName: 'မြန်မာ', labelKey: 'myanmar', rtl: false },
 ] as const;
 
 export const DEFAULT_LANGUAGE = 'en';

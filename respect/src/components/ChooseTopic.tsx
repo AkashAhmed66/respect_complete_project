@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText, PressableScale } from './ui';
 import { TICKET_TOPICS, type TicketTopic } from './ticket/topics';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, lazyStyles } from '../theme';
 
 interface Props {
   selected: string;
@@ -78,42 +78,45 @@ export default function ChooseTopic({ selected, onSelect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  grid: { gap: spacing.md },
-  row: { flexDirection: 'row', gap: spacing.md },
-  spacer: { flex: 1 },
-  tile: {
-    flex: 1,
-    minHeight: 140,
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1.5,
-    borderColor: colors.divider,
-  },
-  tileSelected: { borderColor: colors.accent, borderWidth: 3 },
-  image: {
-    width: '100%',
-    height: 96,
-    padding: spacing.sm,
-    backgroundColor: colors.surface,
-  },
-  labelBox: {
-    flex: 1,
-    minHeight: 52,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  check: {
-    position: 'absolute',
-    top: spacing.sm,
-    end: spacing.sm,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    grid: { gap: spacing.md },
+    row: { flexDirection: 'row', gap: spacing.md },
+    spacer: { flex: 1 },
+    tile: {
+      flex: 1,
+      minHeight: 140,
+      overflow: 'hidden',
+      backgroundColor: colors.surface,
+      borderRadius: radius.xl,
+      borderWidth: 1.5,
+      borderColor: colors.divider,
+    },
+    tileSelected: { borderColor: colors.accent, borderWidth: 3 },
+    image: {
+      width: '100%',
+      height: 96,
+      padding: spacing.sm,
+      // The pictures are drawn on white, so they sit on white in both schemes.
+      backgroundColor: colors.white,
+    },
+    labelBox: {
+      flex: 1,
+      minHeight: 52,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+    },
+    check: {
+      position: 'absolute',
+      top: spacing.sm,
+      end: spacing.sm,
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      backgroundColor: colors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  }),
+);

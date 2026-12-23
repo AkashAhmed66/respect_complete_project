@@ -128,7 +128,7 @@
     </table>
   </div>
   @can('surveys.manage')
-  <x-content-editor.panel form-id="addNewHappinessForm" module="survey" title="Add Survey" app-section="Survey"
+  <x-content-editor.panel :default-author="$authorName ?? null" form-id="addNewHappinessForm" module="survey" title="Add Survey" app-section="Survey"
     default-image="happiness.jpg" accent="#0B8794" icon="ri-emotion-happy-line" publish-label="Save as draft">
     <input type="hidden" name="id" id="data_id">
     <input type="hidden" name="date" id="add-date">
@@ -158,7 +158,7 @@
     </x-content-editor.section>
 
     <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments can answer the survey.">
-      <x-content-editor.departments :departments="$departments" required />
+      <x-content-editor.departments :departments="$departments" required :picker="$audiencePicker ?? null" />
     </x-content-editor.section>
   </x-content-editor.panel>
   @endcan

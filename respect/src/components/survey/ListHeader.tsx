@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppText, StitchLine } from '../ui';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 
 interface Props {
   todoCount: number;
@@ -24,18 +24,20 @@ export function ListHeader({ todoCount, accent }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  box: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
-    gap: spacing.md,
-  },
-  pill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    backgroundColor: colors.surface,
-  },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    box: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.sm,
+      gap: spacing.md,
+    },
+    pill: {
+      alignSelf: 'flex-start',
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.pill,
+      borderWidth: 1.5,
+      backgroundColor: colors.surface,
+    },
+  }),
+);

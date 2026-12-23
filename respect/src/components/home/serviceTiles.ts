@@ -21,7 +21,8 @@ export interface ServiceTile {
   badge: keyof NotificationCounts;
 }
 
-export const SERVICE_TILES: readonly ServiceTile[] = [
+/** The six tiles. A function, because the colours depend on the light or dark scheme. */
+export const serviceTiles = (): readonly ServiceTile[] => [
   {
     key: 'notice',
     labelKey: 'Notice',

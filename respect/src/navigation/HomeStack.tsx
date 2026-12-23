@@ -13,11 +13,11 @@ const Stack = createNativeStackNavigator<HomeStackParamList>();
 export default function HomeStack() {
   const { t } = useTranslation();
   return (
-    <Stack.Navigator screenOptions={stackScreenOptions}>
+    <Stack.Navigator screenOptions={stackScreenOptions()}>
       <Stack.Screen
         name="home"
         component={Homescreen}
-        options={{ headerShown: false, contentStyle: headerlessContentStyle }}
+        options={{ headerShown: false, contentStyle: headerlessContentStyle() }}
       />
       {sharedContentScreens(Stack, t)}
       <Stack.Screen

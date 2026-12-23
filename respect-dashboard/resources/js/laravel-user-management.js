@@ -5,6 +5,7 @@
 
 'use strict';
 
+import { selectable } from './shared/row-selection';
 import { exportAllRows } from './datatable-export-all';
 import {
   escapeHtml,
@@ -44,7 +45,13 @@ $(function () {
   let dt = null;
 
   if (dtTable.length) {
-    dt = dtTable.DataTable({
+    dt = selectable(dtTable, {
+      enabled: mayManage,
+      noun: 'user',
+      plural: 'users',
+      url: baseUrl + 'user-list/bulk-delete',
+      warning: 'Their accounts are removed. This cannot be undone.'
+    }).DataTable({
       processing: true,
       serverSide: true,
       ajax: {

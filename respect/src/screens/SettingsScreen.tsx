@@ -8,6 +8,7 @@ import { MenuGroup } from '../components/profile/MenuGroup';
 import { MenuRow } from '../components/profile/MenuRow';
 import { LANGUAGES, normaliseLanguage } from '../i18n/languages';
 import { colors, spacing } from '../theme';
+import { useTheme } from '../theme/ThemeProvider';
 import type { MoreStackParamList } from '../navigation/types';
 
 type Navigation = NativeStackNavigationProp<MoreStackParamList, 'settings'>;
@@ -15,6 +16,12 @@ type Navigation = NativeStackNavigationProp<MoreStackParamList, 'settings'>;
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<Navigation>();
+  const { preference } = useTheme();
+  const themeLabel = {
+    system: t('themeSystem'),
+    light: t('themeLight'),
+    dark: t('themeDark'),
+  }[preference];
   const current = LANGUAGES.find(
     language => language.code === normaliseLanguage(i18n.language),
   );
@@ -29,6 +36,13 @@ export default function SettingsScreen() {
             label={t('language')}
             value={current?.nativeName}
             onPress={() => navigation.navigate('changeLanguage')}
+          />
+          <MenuRow
+            icon="theme-light-dark"
+            color={colors.primary}
+            label={t('themeTitle')}
+            value={themeLabel}
+            onPress={() => navigation.navigate('changeTheme')}
           />
           <MenuRow
             icon="lock-reset"

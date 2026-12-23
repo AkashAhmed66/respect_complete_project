@@ -4,6 +4,7 @@
 
 'use strict';
 
+import { selectable } from './shared/row-selection';
 import { exportAllRows } from './datatable-export-all';
 import { initContentFilters } from './shared/content-filters';
 import {
@@ -92,7 +93,12 @@ $(function () {
 
   // Trainings datatable
   if (dt_user_table.length) {
-    dt_user = dt_user_table.DataTable({
+    dt_user = selectable(dt_user_table, {
+      enabled: manage,
+      noun: 'training',
+      plural: 'trainings',
+      url: baseUrl + 'training-list/bulk-delete'
+    }).DataTable({
       processing: true,
       serverSide: true,
       ajax: {
@@ -113,6 +119,19 @@ $(function () {
 
       columnDefs: [
         { defaultContent: '-', targets: '_all' },
+        {
+          // The title, with a tag on what a Super Admin posted
+          targets: 1,
+          render: (data, type, full) =>
+            type === 'display' && full.by_platform
+              ? `${escapeHtml(data ?? '')} <span class="badge rounded-pill bg-label-primary ms-1">Super Admin</span>`
+              : escapeHtml(data ?? '') || '-'
+        },
+        {
+          // Who it went to: the factories and departments of a Super Admin's item, the departments of an ordinary one
+          targets: 4,
+          render: (data, type, full) => escapeHtml(full.audience_text || data || '') || '-'
+        },
         {
           // Serial number
           targets: 0,
@@ -150,7 +169,9 @@ $(function () {
           render: function (data, type, full) {
             const id = escapeHtml(full.id);
             let html = '<div class="d-flex align-items-center gap-50">';
-            if (manage) {
+            if (manage && full.locked) {
+              html += '<span class="text-body-secondary px-2" title="Sent by the Super Admin. Only a super admin can change it."><i class="ri-lock-line ri-20px"></i></span>';
+            } else if (manage) {
               html +=
                 `<button class="btn btn-sm btn-icon edit-record btn-text-secondary rounded-pill waves-effect" data-id="${id}" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddUser" title="Edit"><i class="ri-edit-box-line ri-20px"></i></button>` +
                 `<button class="btn btn-sm btn-icon delete-record btn-text-secondary rounded-pill waves-effect" data-id="${id}" title="Delete"><i class="ri-delete-bin-7-line ri-20px"></i></button>`;
@@ -340,6 +361,7 @@ $(function () {
       formData.append('description', $('#training-description').val());
       formData.append('author', $('#training-author').val());
       formData.append('departments', $('#departments').val());
+      formData.append('audience', $('#audience').val() || '');
       formData.append('link', $('#training-link').val());
 
       setBusy(form, true);

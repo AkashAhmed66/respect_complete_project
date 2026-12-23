@@ -129,7 +129,7 @@
     </table>
   </div>
   @can('quizzes.manage')
-  <x-content-editor.panel form-id="addNewSurveyForm" module="quiz" title="Add Quiz & Learn" app-section="Quiz & Learn"
+  <x-content-editor.panel :default-author="$authorName ?? null" form-id="addNewSurveyForm" module="quiz" title="Add Quiz & Learn" app-section="Quiz & Learn"
     default-image="survey.jpg" accent="#B86E00" icon="ri-question-answer-line" publish-label="Save as draft">
     <input type="hidden" name="id" id="data_id">
 
@@ -170,7 +170,7 @@
     </x-content-editor.section>
 
     <x-content-editor.section title="Audience" icon="ri-group-line" hint="Only workers in these departments can take the quiz.">
-      <x-content-editor.departments :departments="$departments" required />
+      <x-content-editor.departments :departments="$departments" required :picker="$audiencePicker ?? null" />
     </x-content-editor.section>
   </x-content-editor.panel>
   @endcan

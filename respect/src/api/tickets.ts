@@ -1,17 +1,46 @@
 import { http } from './client';
+import { pageKey, save, shared } from '../cache/contentCache';
 import { idempotencyHeaders } from './idempotency';
 import { mapMessage, mapPage, mapTicket, unwrapResource } from './mappers';
-import type { Cursor } from './content';
+import { FIRST_PAGE_REUSE_MS, type Cursor } from './content';
 import type { LocalFile } from './me';
 import type { MessageDto, PageDto, TicketDto } from './dto';
 import type { ID, Page, Ticket, TicketMessage } from '../types/models';
 
-export async function fetchTickets(cursor?: Cursor): Promise<Page<Ticket>> {
-  const { data } = await http.get<PageDto<TicketDto>>(
-    '/tickets',
-    cursor ? { params: { cursor } } : undefined,
+/** Where the grievance list's first page is saved. */
+export const TICKETS_PAGE_KEY = pageKey('/tickets');
+
+export async function fetchTickets(
+  cursor?: Cursor,
+  perPage?: number,
+): Promise<Page<Ticket>> {
+  const params: Record<string, string | number> = {};
+  if (cursor) {
+    params.cursor = cursor;
+  }
+  if (perPage) {
+    params.per_page = perPage;
+  }
+  const request = async () => {
+    const { data } = await http.get<PageDto<TicketDto>>(
+      '/tickets',
+      Object.keys(params).length > 0 ? { params } : undefined,
+    );
+    return mapPage(data, mapTicket);
+  };
+  if (cursor) {
+    return request();
+  }
+  const key = pageKey('/tickets', perPage);
+  return shared(
+    key,
+    async () => {
+      const page = await request();
+      save(key, page);
+      return page;
+    },
+    FIRST_PAGE_REUSE_MS,
   );
-  return mapPage(data, mapTicket);
 }
 
 export async function fetchTicket(id: ID): Promise<Ticket> {

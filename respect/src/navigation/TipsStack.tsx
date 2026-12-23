@@ -12,7 +12,7 @@ export default function TipsStack() {
   const { t } = useTranslation();
   return (
     <Stack.Navigator
-      screenOptions={{ ...stackScreenOptions, headerTitle: t('Tips') }}
+      screenOptions={{ ...stackScreenOptions(), headerTitle: t('Tips') }}
     >
       <Stack.Screen name="Tips" component={TipsScreen} />
       <Stack.Screen name="ViewTipScreen" component={ViewTipScreen} />

@@ -25,7 +25,7 @@ class TicketService
             ->limit(1);
 
         return Ticket::query()
-            ->select(['id', 'topic', 'title', 'details', 'status', 'anonymus', 'imageUrl', 'ticket_number', 'created_at'])
+            ->select(['id', 'topic', 'title', 'details', 'details_html', 'status', 'anonymus', 'imageUrl', 'ticket_number', 'created_at', 'by_platform'])
             ->selectSub($lastMessage, 'last_message_at')
             ->where('user_id', $user->id)
             ->orderByDesc('id')

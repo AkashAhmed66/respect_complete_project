@@ -17,6 +17,8 @@
   'accent' => '#1A5FD0',
   'icon' => 'ri-file-text-line',
   'publishLabel' => 'Publish',
+  // The name put in "Published by" for a new item (a super admin's items go out as the Super Admin)
+  'defaultAuthor' => null,
 ])
 
 <div class="offcanvas offcanvas-end content-editor" tabindex="-1" id="offcanvasAddUser"
@@ -35,7 +37,7 @@
   <form id="{{ $formId }}" class="ce-form" novalidate data-ce-module="{{ $module }}"
     data-ce-default-image="{{ $defaultImage ? asset('images/'.$defaultImage) : '' }}"
     data-ce-default-name="{{ $defaultImage }}"
-    data-ce-publish-label="{{ $publishLabel }}">
+    data-ce-publish-label="{{ $publishLabel }}" data-ce-default-author="{{ $defaultAuthor }}">
     <div class="ce-body">
       <div class="ce-main">
         {{ $slot }}

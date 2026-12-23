@@ -4,6 +4,9 @@
 
 'use strict';
 
+import { initRichEditor, plainToHtml } from './shared/rich-text-editor';
+import { initGrievanceSend } from './grievance-send';
+import { selectable } from './shared/row-selection';
 import { exportAllRows } from './datatable-export-all';
 import {
   escapeHtml,
@@ -106,8 +109,22 @@ $(function () {
 
   let dt = null;
 
+  // Super admin: open a grievance with chosen workers.
+  const sender = initGrievanceSend({ onSent: () => dt && dt.draw(false) });
+  function sendButton() {
+    return sender
+      ? [{ text: '<i class="ri-send-plane-line ri-16px me-0 me-sm-2 align-baseline"></i><span class="d-none d-sm-inline-block">Send a grievance</span>', className: 'btn btn-primary waves-effect waves-light', action: () => sender.open() }]
+      : [];
+  }
+
   if (dtTable.length) {
-    dt = dtTable.DataTable({
+    dt = selectable(dtTable, {
+      enabled: mayDelete,
+      noun: 'grievance',
+      plural: 'grievances',
+      url: baseUrl + 'ticket-list/bulk-delete',
+      warning: 'Their conversations are deleted too. This cannot be undone.'
+    }).DataTable({
       processing: true,
       serverSide: true,
       ajax: {
@@ -229,6 +246,7 @@ $(function () {
         info: 'Displaying _START_ to _END_ of _TOTAL_ entries'
       },
       buttons: [
+        ...sendButton(),
         {
           extend: 'collection',
           className: 'btn btn-outline-secondary dropdown-toggle waves-effect waves-light',
@@ -323,6 +341,13 @@ $(function () {
   // Everything below is the edit form, only rendered for users who may respond to grievances.
   if (!form) return;
 
+  // The details are written with the rich text editor (the hidden textarea keeps holding its HTML).
+  const detailsEditor = initRichEditor(document.getElementById('add-details'), {
+    placeholder: 'Describe the incident: what happened, when, where, and who saw it.',
+    maxText: 4000,
+    minHeight: 160
+  });
+
   // Edit
   $(document).on('click', '.edit-record', function () {
     const id = $(this).data('id');
@@ -334,7 +359,8 @@ $(function () {
       .done(function (data) {
         $('#data_id').val(data.id);
         $('#add-title').val(data.title);
-        $('#add-details').val(data.details);
+        // A grievance a worker wrote in the app has no formatted copy: its paragraphs are the starting point.
+        detailsEditor.setHtml(data.details_html || plainToHtml(data.details));
         $('#add-topic').val(data.topic);
       })
       .fail(function (xhr) {
@@ -409,5 +435,6 @@ $(function () {
   // Clear the form when the offcanvas closes
   offCanvasForm.on('hidden.bs.offcanvas', function () {
     fv.resetForm(true);
+    detailsEditor.clear();
   });
 });

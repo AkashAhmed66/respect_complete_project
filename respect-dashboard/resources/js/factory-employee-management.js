@@ -5,6 +5,7 @@
 
 'use strict';
 
+import { selectable } from './shared/row-selection';
 import {
   escapeHtml,
   urlPart,
@@ -76,7 +77,13 @@ $(function () {
       );
     }
 
-    dt = dtTable.DataTable({
+    dt = selectable(dtTable, {
+      enabled: mayManage,
+      noun: 'employee',
+      plural: 'employees',
+      url: baseUrl + 'user-list/bulk-delete',
+      warning: 'Their accounts are removed. This cannot be undone.'
+    }).DataTable({
       processing: true,
       serverSide: true,
       ajax: {

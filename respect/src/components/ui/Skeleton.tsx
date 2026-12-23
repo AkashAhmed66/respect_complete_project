@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View, type DimensionValue } from 'react-native';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 
 /** A softly pulsing placeholder block. */
 export function SkeletonBlock({
@@ -74,16 +74,18 @@ export function FeedSkeleton({ rows = 4 }: { rows?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { padding: spacing.lg, gap: spacing.md },
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  lines: { flex: 1, justifyContent: 'center', gap: spacing.sm },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    wrap: { padding: spacing.lg, gap: spacing.md },
+    row: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.divider,
+    },
+    lines: { flex: 1, justifyContent: 'center', gap: spacing.sm },
+  }),
+);

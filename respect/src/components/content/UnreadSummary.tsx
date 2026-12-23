@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { AppText, StitchLine } from '../ui';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, lazyStyles } from '../../theme';
 
 interface Props {
   count: number;
@@ -35,23 +35,25 @@ export function UnreadSummary({ count, accent, icon }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
-    gap: spacing.md,
-  },
-  pill: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 36,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    backgroundColor: colors.surface,
-  },
-  text: { fontWeight: '700' },
-});
+const styles = lazyStyles(() =>
+  StyleSheet.create({
+    wrap: {
+      marginHorizontal: spacing.lg,
+      marginTop: spacing.xs,
+      marginBottom: spacing.sm,
+      gap: spacing.md,
+    },
+    pill: {
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: 36,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.pill,
+      borderWidth: 1.5,
+      backgroundColor: colors.surface,
+    },
+    text: { fontWeight: '700' },
+  }),
+);
