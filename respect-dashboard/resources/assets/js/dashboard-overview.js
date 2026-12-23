@@ -114,25 +114,27 @@
 
   /**
    * One engagement card. Each kind has its own chart, all fed by the same two numbers (workers who did it, workers who
-   * have not yet); under the chart a line says how many workers that is and which item it refers to.
+   * have not yet); under the chart a line says how many workers that is and which item it refers to. In the platform
+   * view the figures add up every factory's latest item, against the workers of the factories that have one.
    */
-  function engagement({ id, seen, verb, noun, latest, chart }) {
+  function engagement({ id, kind, seen, verb, noun, latest, chart }) {
     const el = document.getElementById(id);
     if (!el) return;
     if (!latest) {
-      emptyState(el, 'No ' + noun + ' published yet');
+      emptyState(el, 'No ' + noun + ' published' + (data.platform ? ' in any factory' : '') + ' yet');
       return;
     }
-    if (workers === 0) {
+    const people = (data.reach_base || {})[kind] ?? workers;
+    if (people === 0) {
       emptyState(el, 'No workers added yet');
       return;
     }
-    const figures = { seen, pending: Math.max(0, workers - seen), value: pct(seen, workers) };
+    const figures = { seen, pending: Math.max(0, people - seen), value: pct(seen, people) };
     const mount = document.createElement('div');
     const meta = document.createElement('div');
     meta.className = 'rx-gauge-meta';
     const count = document.createElement('strong');
-    count.textContent = whole(seen) + ' of ' + whole(workers) + ' workers ' + verb;
+    count.textContent = whole(seen) + ' of ' + whole(people) + ' workers ' + verb;
     const title = document.createElement('span');
     title.textContent = latest;
     meta.append(count, title);
@@ -158,6 +160,7 @@
   // Notice: a gradient ring.
   engagement({
     id: 'chart-notice',
+    kind: 'notice',
     seen: data.notice_seen,
     verb: 'read',
     noun: 'notice',
@@ -182,6 +185,7 @@
   // Tips: one 100% bar, learnt against not yet.
   engagement({
     id: 'chart-tips',
+    kind: 'tips',
     seen: data.tips_seen,
     verb: 'learnt',
     noun: 'tip',
@@ -209,6 +213,7 @@
   // Quiz & learn: a half-circle speedometer.
   engagement({
     id: 'chart-quiz',
+    kind: 'quiz',
     seen: data.survey_seen,
     verb: 'took it',
     noun: 'quiz',
@@ -237,6 +242,7 @@
   // Training: two rounded columns, attended against pending.
   engagement({
     id: 'chart-training',
+    kind: 'training',
     seen: data.training_seen,
     verb: 'attended',
     noun: 'training',
@@ -258,6 +264,7 @@
   // Survey: two tiles sized by how many answered and how many have not.
   engagement({
     id: 'chart-survey',
+    kind: 'survey',
     seen: data.happy_seen,
     verb: 'answered',
     noun: 'survey',

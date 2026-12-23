@@ -22,36 +22,39 @@ use Illuminate\Support\Carbon;
  * head count, how many workers saw the latest notice / tip / training and took the latest quiz and survey,
  * grievance totals, a six-month grievance trend and the busiest topics, content published, and (platform view
  * only) a factory-by-factory comparison.
+ *
+ * Engagement in the platform view adds up every factory: each factory's latest item of a kind (its own, everyone's or
+ * one a super admin sent it), against that factory's workers. So the cards are never empty just because a super admin
+ * has not posted anything for everyone.
  */
 class FactoryStats
 {
     /** Months shown in the grievance trend, newest last. */
     private const TREND_MONTHS = 6;
 
+    /** Each kind of content on the engagement cards: its model, and the notification_queues type that marks it seen. */
+    private const KINDS = [
+        'notice' => [Notice::class, 'notice'],
+        'tips' => [Tips::class, 'tips'],
+        'training' => [Training::class, 'training'],
+        'quiz' => [Survey::class, null],
+        'survey' => [Happiness::class, null],
+    ];
+
+    private const NOUNS = ['notice' => 'notice', 'tips' => 'tip', 'training' => 'training', 'quiz' => 'quiz', 'survey' => 'survey'];
+
+    /** @var array<int, array<string, array{item: ?object, seen: int}>>|null each factory's latest items, worked out once */
+    private ?array $perFactory = null;
+
     /** @return array<string, mixed> */
     public function forFactory(?int $factoryId): array
     {
         $platform = $factoryId === 0;
+        $this->perFactory = null;
         $inScope = fn (Builder $query, string $column = 'factory_id') => $platform ? $query : $query->where($column, $factoryId);
 
         $members = fn () => $inScope($this->workers());
-        // The latest item of each kind: what reaches the factory (its own, everyone's, and what a super admin sent to
-        // it), or in the platform view the ones a super admin posted for everyone or for chosen factories.
-        $latest = fn (string $model) => $model::query()
-            ->when($platform, fn (Builder $query) => $query->whereIn('factory_id', [0, -1]), fn (Builder $query) => $query->visibleInFactory((int) $factoryId))
-            ->when(in_array($model, [Survey::class, Happiness::class], true), fn (Builder $query) => $query->where('draft', false))
-            ->latest()->first();
-        $responses = fn (Builder $query) => $platform ? $query : $query->where('factory_id', $factoryId);
-
-        $notice = $latest(Notice::class);
-        $tip = $latest(Tips::class);
-        $training = $latest(Training::class);
-        $quiz = $latest(Survey::class);
-        $survey = $latest(Happiness::class);
-
-        $seen = fn (string $type, $item) => $item
-            ? NotificationQueue::query()->where('type', $type)->where('not_id', $item->id)->count()
-            : 0;
+        $engagement = $platform ? $this->platformEngagement() : $this->factoryEngagement((int) $factoryId);
 
         $genders = $members()->selectRaw('gender, count(*) as total')->groupBy('gender')->pluck('total', 'gender');
         $workers = $members()->count();
@@ -65,26 +68,18 @@ class FactoryStats
             'other' => $workers - (int) ($genders['male'] ?? 0) - (int) ($genders['female'] ?? 0),
             'user_count' => $workers,
             'factory_count' => Factory::query()->count(),
-            'notice_seen' => $seen('notice', $notice),
-            'tips_seen' => $seen('tips', $tip),
-            'training_seen' => $seen('training', $training),
-            'survey_seen' => $quiz
-                ? $responses(SurveyResponse::query())->where('survey_id', $quiz->id)->count()
-                : 0,
+            'notice_seen' => $engagement['notice']['seen'],
+            'tips_seen' => $engagement['tips']['seen'],
+            'training_seen' => $engagement['training']['seen'],
+            'survey_seen' => $engagement['quiz']['seen'],
             'ticket_count' => $tickets,
             'resolved_ticket' => $resolved,
             'open_ticket' => $tickets - $resolved,
-            'happy_seen' => $survey
-                ? $responses(HappyResponses::query())->where('survey_id', $survey->id)->distinct()->count('user_id')
-                : 0,
-            // What the engagement figures refer to, so the dashboard can say "latest notice: Holiday".
-            'latest' => [
-                'notice' => $notice?->title,
-                'tips' => $tip?->title,
-                'training' => $training?->title,
-                'quiz' => $quiz?->title,
-                'survey' => $survey?->title,
-            ],
+            'happy_seen' => $engagement['survey']['seen'],
+            // What the engagement figures refer to, so the dashboard can say "latest notice: Holiday" (in the platform
+            // view: "the latest notice in 12 of 14 factories"), and how many workers each one went to.
+            'latest' => array_map(fn (array $kind) => $kind['title'], $engagement),
+            'reach_base' => array_map(fn (array $kind) => $kind['workers'], $engagement),
             'content' => [
                 'Notices' => $inScope(Notice::query())->count(),
                 'Tips' => $inScope(Tips::query())->count(),
@@ -95,7 +90,145 @@ class FactoryStats
             'trend' => $this->trend($inScope),
             'topics' => $this->topics($inScope),
             'factories' => $platform ? $this->factoryComparison() : [],
+            'factory_table' => $platform ? $this->factoryTable() : [],
         ];
+    }
+
+    /** @return array<string, array{seen: int, workers: int, title: ?string}> the latest item of each kind in one factory */
+    private function factoryEngagement(int $factoryId): array
+    {
+        $workers = $this->workers()->where('factory_id', $factoryId)->count();
+        $result = [];
+        foreach (self::KINDS as $kind => [$model]) {
+            $item = $this->latestIn($model, $factoryId);
+            $result[$kind] = [
+                'seen' => $item ? $this->seenBy($kind, $item, $factoryId) : 0,
+                'workers' => $workers,
+                'title' => $item?->title,
+            ];
+        }
+
+        return $result;
+    }
+
+    /** @return array<string, array{seen: int, workers: int, title: ?string}> each factory's latest item, added up */
+    private function platformEngagement(): array
+    {
+        $factories = $this->perFactory();
+        $workers = $this->workers()->where('factory_id', '>', 0)->selectRaw('factory_id, count(*) as total')
+            ->groupBy('factory_id')->pluck('total', 'factory_id');
+
+        $result = [];
+        foreach (array_keys(self::KINDS) as $kind) {
+            $seen = 0;
+            $reached = 0;
+            $with = 0;
+            foreach ($factories as $id => $kinds) {
+                if ($kinds[$kind]['item'] === null) {
+                    continue;
+                }
+                $with++;
+                $seen += $kinds[$kind]['seen'];
+                $reached += (int) ($workers[$id] ?? 0);
+            }
+            $result[$kind] = [
+                'seen' => $seen,
+                'workers' => $reached,
+                'title' => $with === 0 ? null : 'The latest '.self::NOUNS[$kind].' in '.$with.' of '.count($factories).' '.($with === 1 && count($factories) === 1 ? 'factory' : 'factories'),
+            ];
+        }
+
+        return $result;
+    }
+
+    /** @return array<int, array<string, array{item: ?object, seen: int}>> the latest item of each kind in each factory */
+    private function perFactory(): array
+    {
+        if ($this->perFactory !== null) {
+            return $this->perFactory;
+        }
+
+        $this->perFactory = [];
+        foreach (Factory::query()->orderBy('id')->pluck('id') as $id) {
+            foreach (self::KINDS as $kind => [$model]) {
+                $item = $this->latestIn($model, (int) $id);
+                $this->perFactory[(int) $id][$kind] = ['item' => $item, 'seen' => $item ? $this->seenBy($kind, $item, (int) $id) : 0];
+            }
+        }
+
+        return $this->perFactory;
+    }
+
+    /** The newest item of a kind that a factory's workers can see: its own, everyone's, and what a super admin sent it. */
+    private function latestIn(string $model, int $factoryId): ?object
+    {
+        return $model::query()->visibleInFactory($factoryId)
+            ->when(in_array($model, [Survey::class, Happiness::class], true), fn (Builder $query) => $query->where('draft', false))
+            ->latest()->first(['id', 'title', 'created_at']);
+    }
+
+    /** How many of a factory's workers read (or took, or answered) an item. */
+    private function seenBy(string $kind, object $item, int $factoryId): int
+    {
+        $workers = $this->workers()->where('factory_id', $factoryId)->select('id');
+        $type = self::KINDS[$kind][1];
+
+        $query = match ($kind) {
+            'quiz' => SurveyResponse::query()->where('survey_id', $item->id),
+            'survey' => HappyResponses::query()->where('survey_id', $item->id),
+            default => NotificationQueue::query()->where('type', $type)->where('not_id', $item->id),
+        };
+
+        // One person who answered several questions, or opened it twice, is counted once.
+        return $query->whereIn('user_id', $workers)->distinct()->count('user_id');
+    }
+
+    /**
+     * Every factory side by side (platform view): workers, how many saw the latest notice and took part in the
+     * latest quiz and survey, open grievances and content of its own.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function factoryTable(): array
+    {
+        $workers = $this->workers()->where('factory_id', '>', 0)->selectRaw('factory_id, count(*) as total')
+            ->groupBy('factory_id')->pluck('total', 'factory_id');
+        $open = Ticket::query()->where(fn (Builder $query) => $query->where('status', '!=', 'closed')->orWhereNull('status'))
+            ->selectRaw('factory_id, count(*) as total')->groupBy('factory_id')->pluck('total', 'factory_id');
+        $content = [];
+        foreach (self::KINDS as [$model]) {
+            $model::query()->where('factory_id', '>', 0)
+                ->when(in_array($model, [Survey::class, Happiness::class], true), fn (Builder $query) => $query->where('draft', false))
+                ->selectRaw('factory_id, count(*) as total')->groupBy('factory_id')->pluck('total', 'factory_id')
+                ->each(function ($total, $id) use (&$content) {
+                    $content[$id] = ($content[$id] ?? 0) + (int) $total;
+                });
+        }
+
+        $perFactory = $this->perFactory();
+        $reach = fn (array $entry, int $people) => $entry['item'] === null ? null : ($people > 0 ? min(100, (int) round($entry['seen'] / $people * 100)) : 0);
+
+        return Factory::query()->get(['id', 'name', 'location', 'suspand'])
+            ->map(function (Factory $factory) use ($workers, $open, $content, $perFactory, $reach) {
+                $people = (int) ($workers[$factory->id] ?? 0);
+                $kinds = $perFactory[$factory->id] ?? [];
+
+                return [
+                    'id' => $factory->id,
+                    'name' => $factory->name,
+                    'location' => $factory->location,
+                    'suspended' => (int) $factory->suspand === 1,
+                    'workers' => $people,
+                    'notice' => isset($kinds['notice']) ? $reach($kinds['notice'], $people) : null,
+                    'quiz' => isset($kinds['quiz']) ? $reach($kinds['quiz'], $people) : null,
+                    'survey' => isset($kinds['survey']) ? $reach($kinds['survey'], $people) : null,
+                    'open' => (int) ($open[$factory->id] ?? 0),
+                    'content' => (int) ($content[$factory->id] ?? 0),
+                ];
+            })
+            ->sortByDesc('workers')
+            ->values()
+            ->all();
     }
 
     /** Workers are the accounts that use the mobile app: every role without dashboard access. */

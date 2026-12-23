@@ -153,6 +153,74 @@
         <div class="card-body pt-0"><div id="chart-factories" class="rx-chart"></div></div>
       </div>
     </div>
+
+    {{-- Every factory side by side: how far its latest notice, quiz and survey reached. --}}
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-start gap-2">
+          <div>
+            <h5 class="mb-1">Factory comparison</h5>
+            <p class="mb-0 text-body-secondary small">How many workers saw each factory's latest notice and took part in its latest quiz and survey</p>
+          </div>
+          <a href="{{ route('choose-factory') }}" class="btn btn-sm btn-label-primary">Open a factory</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 rx-factory-table">
+            <thead>
+              <tr>
+                <th style="min-width: 200px;">Factory</th>
+                <th class="text-end">Workers</th>
+                <th>Notice read</th>
+                <th>Quiz taken</th>
+                <th>Survey answered</th>
+                @if ($showGrievances)<th class="text-end">Open grievances</th>@endif
+                <th class="text-end">Own content</th>
+                <th class="text-end"><span class="visually-hidden">Open</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @forelse ($stats['factory_table'] as $row)
+                <tr>
+                  <td>
+                    <div class="fw-medium text-heading">{{ $row['name'] }}</div>
+                    <small class="text-body-secondary">{{ $row['location'] ?: 'No location given' }}</small>
+                    @if ($row['suspended'])<span class="badge bg-label-danger ms-1">Suspended</span>@endif
+                  </td>
+                  <td class="text-end">{{ number_format($row['workers']) }}</td>
+                  @foreach (['notice' => 'primary', 'quiz' => 'warning', 'survey' => 'success'] as $kind => $tone)
+                    <td style="min-width: 150px;">
+                      @if ($row[$kind] === null)
+                        <small class="text-body-secondary text-nowrap">Nothing published</small>
+                      @elseif ($row['workers'] === 0)
+                        <small class="text-body-secondary text-nowrap">No workers</small>
+                      @else
+                        <div class="d-flex align-items-center gap-2">
+                          <div class="progress flex-grow-1" style="height: 6px;" role="progressbar" aria-valuenow="{{ $row[$kind] }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ ucfirst($kind) }} reach">
+                            <div class="progress-bar bg-{{ $tone }}" style="width: {{ $row[$kind] }}%"></div>
+                          </div>
+                          <small class="fw-medium text-heading" style="min-width: 36px;">{{ $row[$kind] }}%</small>
+                        </div>
+                      @endif
+                    </td>
+                  @endforeach
+                  @if ($showGrievances)
+                    <td class="text-end">
+                      @if ($row['open'] > 0)<span class="badge bg-label-warning">{{ number_format($row['open']) }}</span>@else<span class="text-body-secondary">0</span>@endif
+                    </td>
+                  @endif
+                  <td class="text-end">{{ number_format($row['content']) }}</td>
+                  <td class="text-end">
+                    <a href="{{ route('brand.setFactoryId', \Illuminate\Support\Facades\Crypt::encryptString($row['id'])) }}" class="btn btn-sm btn-text-primary text-nowrap">Open<i class="ri-arrow-right-s-line" aria-hidden="true"></i></a>
+                  </td>
+                </tr>
+              @empty
+                <tr><td colspan="8" class="text-center text-body-secondary py-6">No factories yet</td></tr>
+              @endforelse
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   @endif
 
   <!-- Content, topics -->

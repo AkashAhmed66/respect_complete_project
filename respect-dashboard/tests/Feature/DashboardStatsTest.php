@@ -117,4 +117,81 @@ class DashboardStatsTest extends TestCase
             $this->assertStringNotContainsString($gone, $html);
         }
     }
+
+    private function notice(int $factoryId, string $title, int $minutesAgo = 0): int
+    {
+        return $this->insertRow('notices', [
+            'title' => $title, 'description' => 'Body', 'author' => 'HR', 'departments' => 'Production', 'date' => now(),
+            'imageUrl' => 'notice.jpg', 'factory_id' => $factoryId, 'created_at' => now()->subMinutes($minutesAgo),
+        ]);
+    }
+
+    private function read(int $userId, int $noticeId): void
+    {
+        $this->insertRow('notification_queues', ['type' => 'notice', 'not_id' => $noticeId, 'user_id' => $userId, 'created_at' => now()]);
+    }
+
+    public function test_the_platform_view_adds_up_each_factorys_latest_notice(): void
+    {
+        $other = $this->makeUser(3, ['factory_id' => $this->otherFactory->id, 'department' => 'Production']);
+        $this->makeUser(3, ['factory_id' => $this->otherFactory->id, 'department' => 'Production']);
+        $this->notice($this->factory->id, 'Older notice', 60);
+        $demo = $this->notice($this->factory->id, 'Holiday notice');
+        $textiles = $this->notice($this->otherFactory->id, 'Canteen notice');
+        $this->read($this->employee->id, $demo);
+        $this->read($other->id, $textiles);
+
+        $stats = $this->actingAs($this->superAdmin)->getJson('/get-graph-data')->assertOk()->json();
+
+        // Nothing was posted for everyone, yet the card is filled: 2 of the 3 workers read their factory's latest notice.
+        $this->assertSame('The latest notice in 2 of 2 factories', $stats['latest']['notice']);
+        $this->assertSame(2, $stats['notice_seen']);
+        $this->assertSame(3, $stats['reach_base']['notice']);
+        $this->assertNull($stats['latest']['quiz']);
+
+        $rows = collect($stats['factory_table'])->keyBy('name');
+        $this->assertSame(100, $rows['Demo Garments Ltd']['notice']);
+        $this->assertSame(50, $rows['Other Textiles Ltd']['notice']);
+        $this->assertNull($rows['Other Textiles Ltd']['quiz']);
+        $this->assertSame(2, $rows['Demo Garments Ltd']['content']);
+
+        $this->actingAs($this->superAdmin)->get('/dashboard/analytics')
+            ->assertOk()
+            ->assertSee('Factory comparison')
+            ->assertSee('Other Textiles Ltd')
+            ->assertSee('Nothing published');
+    }
+
+    public function test_a_factory_only_counts_its_own_workers_as_readers(): void
+    {
+        $everyone = $this->notice(0, 'For everyone');
+        $stranger = $this->makeUser(3, ['factory_id' => $this->otherFactory->id]);
+        $this->read($this->employee->id, $everyone);
+        $this->read($stranger->id, $everyone);
+
+        $stats = $this->actingAs($this->factoryAdmin)->getJson('/get-graph-data')->assertOk()->json();
+
+        $this->assertSame('For everyone', $stats['latest']['notice']);
+        $this->assertSame(1, $stats['notice_seen']);
+        $this->assertSame([], $stats['factory_table']);
+        $this->actingAs($this->factoryAdmin)->get('/dashboard/analytics')->assertOk()->assertDontSee('Factory comparison');
+    }
+
+    public function test_a_worker_who_answered_every_quiz_question_counts_once(): void
+    {
+        $quiz = $this->insertRow('surveys', [
+            'title' => 'Fire quiz', 'author' => 'HR', 'departments' => 'Production', 'date' => now(), 'imageUrl' => 'survey.jpg',
+            'factory_id' => $this->factory->id, 'draft' => 0, 'endDate' => now()->addWeek(),
+        ]);
+        foreach ([1, 2, 3] as $question) {
+            $this->insertRow('survey_responses', [
+                'user_id' => $this->employee->id, 'factory_id' => $this->factory->id, 'survey_id' => $quiz, 'question_id' => $question, 'answer' => 1,
+            ]);
+        }
+
+        $stats = $this->actingAs($this->factoryAdmin)->getJson('/get-graph-data')->assertOk()->json();
+
+        $this->assertSame('Fire quiz', $stats['latest']['quiz']);
+        $this->assertSame(1, $stats['survey_seen']);
+    }
 }
