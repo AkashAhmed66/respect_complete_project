@@ -2,10 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Exports\SurveyReportExport;
 use App\Models\Happiness;
-use App\Models\HappyQuestions;
-use App\Models\HappyResponses;
+use App\Services\Analytics\SurveyReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\DashboardFixtures;
@@ -115,14 +113,10 @@ class SurveyQuestionOptionsTest extends TestCase
             ]);
         }
 
-        $html = (new SurveyReportExport(
-            Happiness::query()->findOrFail($this->survey),
-            HappyQuestions::query()->where('happy_id', $this->survey)->get(),
-            HappyResponses::query()->where('survey_id', $this->survey)->get(),
-        ))->view()->render();
+        $options = app(SurveyReport::class)->build(Happiness::query()->findOrFail($this->survey))['questions'][0]['options'];
 
-        $this->assertStringContainsString('colspan="7"', $html);
-        $this->assertMatchesRegularExpression('/Six.*Seven/s', $html);
-        $this->assertMatchesRegularExpression('/>1<\/td>\s*<td[^>]*>2<\/td>\s*<\/tr>/', $html);
+        $this->assertCount(7, $options);
+        $this->assertSame(['Six', 'Seven'], array_column(array_slice($options, 5), 'label'));
+        $this->assertSame([1, 2], array_column(array_slice($options, 5), 'count'));
     }
 }

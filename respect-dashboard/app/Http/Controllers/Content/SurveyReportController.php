@@ -5,9 +5,7 @@ namespace App\Http\Controllers\Content;
 use App\Exports\SurveyReportExport;
 use App\Http\Controllers\Controller;
 use App\Models\Happiness;
-use App\Models\HappyQuestions;
-use App\Models\HappyResponses;
-use App\Models\User;
+use App\Services\Analytics\SurveyReport;
 use App\Services\Tasks\TaskLauncher;
 use App\Support\Tenancy\FactoryContext;
 use Illuminate\Http\JsonResponse;
@@ -15,30 +13,36 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Results of a satisfaction survey: answers per question, as charts and as a spreadsheet. */
+/**
+ * Results of a satisfaction survey: the report page, the same numbers as JSON, a printable version (saved as PDF from the
+ * browser, which also gets Bangla and other scripts right) and an Excel workbook built in the background.
+ */
 class SurveyReportController extends Controller
 {
     public function __construct(
         private readonly FactoryContext $context,
         private readonly TaskLauncher $tasks,
+        private readonly SurveyReport $reports,
     ) {}
 
     public function index(int $id): View
     {
-        return view('content.survey.survey-report', ['survey' => $this->find($id)]);
+        $survey = $this->find($id);
+
+        return view('content.survey.survey-report', ['survey' => $survey, 'report' => $this->report($survey)]);
     }
 
     public function data(int $id): JsonResponse
     {
+        return response()->json($this->report($this->find($id)));
+    }
+
+    /** A clean A4 page of the report, without the dashboard around it, ready to print or save as PDF. */
+    public function print(int $id): View
+    {
         $survey = $this->find($id);
 
-        return response()->json([
-            'survey' => $survey,
-            'happy_questions' => HappyQuestions::query()->where('happy_id', $survey->id)->get(),
-            'happy_question_response' => HappyResponses::query()->where('survey_id', $survey->id)->get(),
-            // At least 1, so the page never divides by zero.
-            'user_count' => max(1, User::query()->factoryMembers()->where('factory_id', $survey->factory_id)->count()),
-        ]);
+        return view('content.survey.survey-report-print', ['report' => $this->report($survey)]);
     }
 
     public function export(Request $request, int $id): JsonResponse|RedirectResponse
@@ -52,6 +56,11 @@ class SurveyReportController extends Controller
             ['survey_id' => $survey->id],
             1,
         );
+    }
+
+    private function report(Happiness $survey): array
+    {
+        return $this->reports->build($survey, $this->context->now());
     }
 
     private function find(int $id): Happiness

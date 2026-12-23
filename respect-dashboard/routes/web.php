@@ -200,6 +200,7 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
         Route::get('/survey-report/{id}', [SurveyReportController::class, 'index'])->name('survey-report');
         Route::get('/survey-report-data/{id}', [SurveyReportController::class, 'data'])->name('survey-report-data');
         Route::get('/survey-report/export/{id}', [SurveyReportController::class, 'export'])->name('survey.export');
+        Route::get('/survey-report/{id}/print', [SurveyReportController::class, 'print'])->name('survey-report.print');
     });
     Route::middleware('can:surveys.manage')->group(function () {
         Route::post('/happy-question-list', [SurveyQuestionController::class, 'store'])->name('happy-question-list.store');
