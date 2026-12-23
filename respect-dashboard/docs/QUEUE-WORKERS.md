@@ -7,7 +7,7 @@ Nothing heavy runs inside a web request any more. The request records what was a
 |---|---|---|---|
 | Every Excel **download** (employees, grievances, notices/tips/trainings/quizzes/surveys lists, attendees, survey report, platform users) | `RunExportTask` | `files` (connection `files`) | Progress panel, bottom right of every dashboard page |
 | Every Excel **upload** (import employees, delete employees from a file) | `RunImportTask` | `files` (connection `files`) | The same panel; problems in the file are listed from it |
-| **Push notification** when a notice, tip, training, quiz or survey is published | `SendContentPush` → many `SendPushChunk` (500 devices each) | `push` | Table `push_deliveries` (recipients, sent, failed, cleared tokens, `status`) |
+| **Push notification** when a notice, tip, training, quiz or survey is published | `SendContentPush` → one Firebase call per **topic**, plus `SendPushChunk` (500 devices each) only for phones not subscribed to topics yet (see [PUSH-TOPICS.md](PUSH-TOPICS.md)) | `push` | Table `push_deliveries` (recipients, sent, failed, cleared tokens, `status`, `topics`) |
 | Push when an admin replies to a grievance | `SendChatPush` | `push` | Log |
 
 If **no worker is running**, publishing and saving still work, but downloads sit at "Waiting for a free worker…" and
@@ -67,7 +67,8 @@ One server running both: leave `local`.
 ### 1.5 The scheduler (one cron line)
 
 Finished files are deleted after 24 hours and a task whose worker died is marked failed, by `tasks:prune`, which runs
-hourly through Laravel's scheduler:
+hourly through Laravel's scheduler. The same scheduler runs `push:sync-topics` every minute, which subscribes phones to
+their Firebase topics (see [PUSH-TOPICS.md](PUSH-TOPICS.md)); without it pushes still work, only slower for big audiences:
 
 ```cron
 * * * * * www-data cd /var/www/respect-dashboard && php artisan schedule:run >> /dev/null 2>&1
