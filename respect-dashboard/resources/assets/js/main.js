@@ -154,51 +154,24 @@ if (document.getElementById('layout-menu')) {
     localStorage.getItem('templateCustomizer-' + templateName + '--Style') || //if no template style then use Customizer style
     (window.templateCustomizer?.settings?.defaultStyle ?? 'light'); //!if there is no Customizer then use default style as light
 
-  // Set style on click of style switcher item if template customizer is enabled
-  if (window.templateCustomizer && styleSwitcher) {
-    let styleSwitcherItems = [].slice.call(styleSwitcher.children[1].querySelectorAll('.dropdown-item'));
-    styleSwitcherItems.forEach(function (item) {
-      item.classList.remove('active');
-      item.addEventListener('click', function () {
-        let currentStyle = this.getAttribute('data-theme');
-        if (currentStyle === 'light') {
-          window.templateCustomizer.setStyle('light');
-        } else if (currentStyle === 'dark') {
-          window.templateCustomizer.setStyle('dark');
-        } else {
-          window.templateCustomizer.setStyle('system');
-        }
-      });
+  // One click flips between light and dark. "system" resolves to whatever the device shows now.
+  const styleToggle = styleSwitcher ? styleSwitcher.querySelector('.style-switcher-toggle') : null;
+  if (window.templateCustomizer && styleToggle) {
+    const isDark =
+      storedStyle === 'dark' ||
+      (storedStyle === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ||
+      (storedStyle !== 'light' && activeStyle === 'dark');
+    const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
 
-      if (item.getAttribute('data-theme') === activeStyle) {
-        // Add 'active' class to the item if it matches the activeStyle
-        item.classList.add('active');
-      }
+    // The icon shows the current mode; the tooltip says what a click does.
+    styleToggle.querySelector('i').classList.add(isDark ? 'ri-moon-clear-line' : 'ri-sun-line');
+    styleToggle.setAttribute('aria-label', label);
+    new bootstrap.Tooltip(styleToggle, { title: label, fallbackPlacements: ['bottom'] });
+
+    styleToggle.addEventListener('click', function () {
+      bootstrap.Tooltip.getInstance(styleToggle)?.hide();
+      window.templateCustomizer.setStyle(isDark ? 'light' : 'dark');
     });
-
-    // Update style switcher icon based on the stored style
-
-    const styleSwitcherIcon = styleSwitcher.querySelector('i');
-
-    if (storedStyle === 'light') {
-      styleSwitcherIcon.classList.add('ri-sun-line');
-      new bootstrap.Tooltip(styleSwitcherIcon, {
-        title: 'Light Mode',
-        fallbackPlacements: ['bottom']
-      });
-    } else if (storedStyle === 'dark') {
-      styleSwitcherIcon.classList.add('ri-moon-clear-line');
-      new bootstrap.Tooltip(styleSwitcherIcon, {
-        title: 'Dark Mode',
-        fallbackPlacements: ['bottom']
-      });
-    } else {
-      styleSwitcherIcon.classList.add('ri-computer-line');
-      new bootstrap.Tooltip(styleSwitcherIcon, {
-        title: 'System Mode',
-        fallbackPlacements: ['bottom']
-      });
-    }
   }
   // Run switchImage function based on the stored style
   switchImage(storedStyle);
