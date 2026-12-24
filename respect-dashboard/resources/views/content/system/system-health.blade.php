@@ -10,6 +10,7 @@
     'history' => $history,
     'spark' => $spark,
     'thresholds' => config('monitoring.thresholds'),
+    'canManage' => $canManage,
     'urls' => [
       'live' => route('system-health.live'),
       'history' => route('system-health.history'),
@@ -169,9 +170,11 @@
         <h5 class="card-title mb-1">Errors <span class="badge rounded-pill bg-label-danger ms-1 align-middle" id="shErrorCount" hidden></span></h5>
         <p class="mb-0 small text-body-secondary">From the dashboard and the app API. Repeats of the same error add to its count instead of a new line.</p>
       </div>
-      <button type="button" class="btn btn-sm btn-outline-secondary" id="shResolveAll">
-        <i class="ri-check-double-line me-1" aria-hidden="true"></i>Mark all resolved
-      </button>
+      @if ($canManage)
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="shResolveAll">
+          <i class="ri-check-double-line me-1" aria-hidden="true"></i>Mark all resolved
+        </button>
+      @endif
     </div>
     <div class="card-body pb-0">
       <form class="row g-3 align-items-end" id="shErrorFilters" role="search">
@@ -220,11 +223,13 @@
     <div class="card-header d-flex flex-wrap justify-content-between align-items-start gap-3">
       <div>
         <h5 class="card-title mb-1">Failed background jobs <span class="badge rounded-pill bg-label-warning ms-1 align-middle" id="shJobCount" hidden></span></h5>
-        <p class="mb-0 small text-body-secondary">Excel files and pushes that stopped with an error. Retry puts a job back on its queue.</p>
+        <p class="mb-0 small text-body-secondary">Excel files and pushes that stopped with an error.@if ($canManage) Retry puts a job back on its queue.@endif</p>
       </div>
-      <button type="button" class="btn btn-sm btn-outline-danger d-none" id="shFlushJobs">
-        <i class="ri-delete-bin-7-line me-1" aria-hidden="true"></i>Delete all
-      </button>
+      @if ($canManage)
+        <button type="button" class="btn btn-sm btn-outline-danger d-none" id="shFlushJobs">
+          <i class="ri-delete-bin-7-line me-1" aria-hidden="true"></i>Delete all
+        </button>
+      @endif
     </div>
     <div class="table-responsive">
       <table class="table table-hover mb-0 rx-sh-table rx-cards" id="shJobTable">
@@ -234,7 +239,9 @@
             <th>Queue</th>
             <th>Failed</th>
             <th>Error</th>
-            <th class="text-end" data-rx-actions>Actions</th>
+            @if ($canManage)
+              <th class="text-end" data-rx-actions>Actions</th>
+            @endif
           </tr>
         </thead>
         <tbody></tbody>

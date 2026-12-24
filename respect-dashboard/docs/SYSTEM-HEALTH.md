@@ -1,7 +1,15 @@
 # System health page
 
-**Sidebar → System Health** (`/system-health`). Super Admin has it; other roles get it by ticking
-**View server health and errors** (`system.monitor`) on the Roles page.
+**Sidebar → System Health** (`/system-health`). Who sees it is set per role on the **Roles** page, card
+**System health**:
+
+| Permission | Allows |
+|---|---|
+| `system.monitor` View the System Health page | Opening the page: usage, services, charts, errors (with details) and failed jobs |
+| `system.manage` Resolve errors, retry or delete failed jobs | The action buttons (mark resolved, reopen, retry, delete). Without it they are hidden and the server refuses them |
+
+Super Admin always has both. Any other role, built-in or custom, gets them by ticking the boxes. Note that the page
+shows the whole server and every factory's errors, so give it to people who look after the platform.
 
 | Section | What it shows | Where it comes from |
 |---|---|---|

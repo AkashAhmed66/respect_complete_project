@@ -39,6 +39,9 @@ function start(data) {
   const TONE = { ok: 'success', warn: 'warning', fail: 'danger', off: 'secondary' };
   const LABEL = { ok: 'Working', warn: 'Needs a look', fail: 'Failing', off: 'Not set up' };
 
+  // Set per role: system.manage allows resolving errors and retrying or deleting failed jobs (the server checks too).
+  const canManage = Boolean(data.canManage);
+  const jobColumns = canManage ? 5 : 4;
   let live = data.live;
   let checkedAt = Date.now();
   let liveTimer = null;
@@ -535,7 +538,7 @@ function start(data) {
     // d-none, not hidden: the template's button style would override the hidden attribute.
     document
       .getElementById('shResolveAll')
-      .classList.toggle('d-none', errorFilters.status === 'resolved' || live.errors.open === 0);
+      ?.classList.toggle('d-none', errorFilters.status === 'resolved' || live.errors.open === 0);
 
     if (result.data.length === 0) {
       const titles = {
@@ -573,9 +576,11 @@ function start(data) {
         const actions =
           `<div class="d-inline-flex gap-1">` +
           `<button type="button" class="btn btn-sm btn-icon btn-text-secondary rounded-pill" data-error="${row.id}" title="View details" aria-label="View details"><i class="ri-eye-line ri-20px"></i></button>` +
-          (row.resolved
-            ? `<button type="button" class="btn btn-sm btn-icon btn-text-secondary rounded-pill" data-reopen="${row.id}" title="Reopen" aria-label="Reopen"><i class="ri-arrow-go-back-line ri-20px"></i></button>`
-            : `<button type="button" class="btn btn-sm btn-icon btn-text-success rounded-pill" data-resolve="${row.id}" title="Mark resolved" aria-label="Mark resolved"><i class="ri-check-line ri-20px"></i></button>`) +
+          (!canManage
+            ? ''
+            : row.resolved
+              ? `<button type="button" class="btn btn-sm btn-icon btn-text-secondary rounded-pill" data-reopen="${row.id}" title="Reopen" aria-label="Reopen"><i class="ri-arrow-go-back-line ri-20px"></i></button>`
+              : `<button type="button" class="btn btn-sm btn-icon btn-text-success rounded-pill" data-resolve="${row.id}" title="Mark resolved" aria-label="Mark resolved"><i class="ri-check-line ri-20px"></i></button>`) +
           `</div>`;
         return (
           `<tr${row.resolved ? ' class="rx-sh-resolved"' : ''}>` +
@@ -647,9 +652,11 @@ function start(data) {
           ? `<h6 class="rx-sh-section">Stack trace</h6><pre class="rx-sh-trace" tabindex="0">${esc(e.trace)}</pre>`
           : '<p class="small text-body-secondary">No stack trace: this was a logged message, not an exception.</p>') +
         `<div class="d-flex flex-wrap gap-2 mt-4">` +
-        (e.resolved_at
-          ? `<button type="button" class="btn btn-outline-secondary" data-panel-reopen="${e.id}"><i class="ri-arrow-go-back-line me-1" aria-hidden="true"></i>Reopen</button>`
-          : `<button type="button" class="btn btn-success" data-panel-resolve="${e.id}"><i class="ri-check-line me-1" aria-hidden="true"></i>Mark resolved</button>`) +
+        (!canManage
+          ? ''
+          : e.resolved_at
+            ? `<button type="button" class="btn btn-outline-secondary" data-panel-reopen="${e.id}"><i class="ri-arrow-go-back-line me-1" aria-hidden="true"></i>Reopen</button>`
+            : `<button type="button" class="btn btn-success" data-panel-resolve="${e.id}"><i class="ri-check-line me-1" aria-hidden="true"></i>Mark resolved</button>`) +
         `<button type="button" class="btn btn-outline-primary" data-copy><i class="ri-file-copy-line me-1" aria-hidden="true"></i>Copy details</button>` +
         `</div>`;
       panelBody.querySelector('[data-copy]').addEventListener('click', () => {
@@ -717,7 +724,7 @@ function start(data) {
   });
   document.getElementById('shErrorFilters').addEventListener('submit', event => event.preventDefault());
 
-  document.getElementById('shResolveAll').addEventListener('click', async () => {
+  document.getElementById('shResolveAll')?.addEventListener('click', async () => {
     const scope =
       errorFilters.app === 'api' ? ' from the app API' : errorFilters.app === 'dashboard' ? ' from the dashboard' : '';
     const confirmed = await ask(
@@ -746,11 +753,11 @@ function start(data) {
   async function loadJobs() {
     try {
       const result = await request(data.urls.failedJobs);
-      document.getElementById('shFlushJobs').classList.toggle('d-none', result.total === 0);
+      document.getElementById('shFlushJobs')?.classList.toggle('d-none', result.total === 0);
       if (result.data.length === 0) {
         emptyRow(
           jobTable,
-          5,
+          jobColumns,
           'ri-checkbox-circle-line',
           'No failed jobs',
           'Every Excel file and push finished, or was retried.'
@@ -768,14 +775,16 @@ function start(data) {
               'Error',
               `<span class="small text-body-secondary rx-sh-job-error" title="${esc(job.error)}">${esc(job.error)}</span>`
             ) +
-            cell(
-              'Actions',
-              `<div class="d-inline-flex gap-1">` +
-                `<button type="button" class="btn btn-sm btn-icon btn-text-primary rounded-pill" data-retry="${esc(job.uuid)}" title="Retry" aria-label="Retry"><i class="ri-restart-line ri-20px"></i></button>` +
-                `<button type="button" class="btn btn-sm btn-icon btn-text-secondary rounded-pill" data-forget="${esc(job.uuid)}" title="Delete" aria-label="Delete"><i class="ri-delete-bin-7-line ri-20px"></i></button>` +
-                `</div>`,
-              'text-end rx-cell-actions'
-            ) +
+            (!canManage
+              ? ''
+              : cell(
+                  'Actions',
+                  `<div class="d-inline-flex gap-1">` +
+                    `<button type="button" class="btn btn-sm btn-icon btn-text-primary rounded-pill" data-retry="${esc(job.uuid)}" title="Retry" aria-label="Retry"><i class="ri-restart-line ri-20px"></i></button>` +
+                    `<button type="button" class="btn btn-sm btn-icon btn-text-secondary rounded-pill" data-forget="${esc(job.uuid)}" title="Delete" aria-label="Delete"><i class="ri-delete-bin-7-line ri-20px"></i></button>` +
+                    `</div>`,
+                  'text-end rx-cell-actions'
+                )) +
             `</tr>`
         )
         .join('');
@@ -784,11 +793,11 @@ function start(data) {
           .querySelector('tbody')
           .insertAdjacentHTML(
             'beforeend',
-            `<tr><td colspan="5" class="small text-body-secondary text-center" data-label="">The newest ${result.data.length} of ${result.total.toLocaleString()} are shown.</td></tr>`
+            `<tr><td colspan="${jobColumns}" class="small text-body-secondary text-center" data-label="">The newest ${result.data.length} of ${result.total.toLocaleString()} are shown.</td></tr>`
           );
       }
     } catch (error) {
-      emptyRow(jobTable, 5, 'ri-wifi-off-line', 'Could not load the failed jobs', error.message);
+      emptyRow(jobTable, jobColumns, 'ri-wifi-off-line', 'Could not load the failed jobs', error.message);
     }
   }
 
@@ -816,7 +825,7 @@ function start(data) {
     }
   });
 
-  document.getElementById('shFlushJobs').addEventListener('click', async () => {
+  document.getElementById('shFlushJobs')?.addEventListener('click', async () => {
     if (!(await confirmDelete('every failed job', 'None of them will be retried.'))) return;
     try {
       const result = await post(data.urls.jobs + '/flush');

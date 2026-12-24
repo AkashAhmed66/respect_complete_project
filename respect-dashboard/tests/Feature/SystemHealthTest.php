@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\MonitorHeartbeat;
+use App\Models\Role;
 use App\Services\Monitoring\ConfigAudit;
 use App\Services\Monitoring\ErrorRecorder;
 use App\Services\Monitoring\Format;
@@ -87,6 +88,53 @@ class SystemHealthTest extends TestCase
         $this->assertContains('System Health', $names($this->superAdmin));
         $this->assertNotContains('System Health', $names($this->factoryAdmin));
         $this->assertNotContains('System Health', $names($this->brand));
+    }
+
+    public function test_any_role_can_be_given_the_page_and_separately_the_right_to_act_on_it(): void
+    {
+        $this->actingAs($this->superAdmin)->get('/roles/create')->assertOk()
+            ->assertSee('System health')
+            ->assertSee('value="system.monitor"', false)
+            ->assertSee('value="system.manage"', false);
+
+        // A role that may look but not act.
+        $this->actingAs($this->superAdmin)->post('/roles', [
+            'name' => 'Server watcher',
+            'permissions' => ['dashboard.access', 'system.monitor'],
+        ])->assertRedirect('/roles');
+        $role = Role::query()->where('roleName', 'Server watcher')->firstOrFail();
+        $watcher = $this->makeUser($role->roleId, ['factory_id' => $this->factory->id]);
+        $error = $this->error();
+
+        $this->assertContains('System Health', collect(app(Menu::class)->for($watcher)->menu)->pluck('name')->all());
+        $this->actingAs($watcher)->get('/system-health')->assertOk()
+            ->assertSee('System health')
+            ->assertDontSee('Mark all resolved')
+            ->assertSee('"canManage":false', false);
+        $this->actingAs($watcher)->getJson('/system-health/live')->assertOk();
+        $this->actingAs($watcher)->getJson('/system-health/errors')->assertOk()->assertJsonPath('total', 1);
+        $this->actingAs($watcher)->getJson("/system-health/errors/{$error}")->assertOk();
+        $this->actingAs($watcher)->getJson('/system-health/failed-jobs')->assertOk();
+        $this->actingAs($watcher)->postJson("/system-health/errors/{$error}/resolve")->assertForbidden();
+        $this->actingAs($watcher)->postJson('/system-health/errors/resolve-all')->assertForbidden();
+        $this->actingAs($watcher)->postJson('/system-health/failed-jobs/flush')->assertForbidden();
+        $this->actingAs($watcher)->deleteJson('/system-health/failed-jobs/x')->assertForbidden();
+        $this->assertNull(DB::table('error_events')->where('id', $error)->value('resolved_at'));
+
+        // Ticking "Resolve errors, and retry or delete failed background jobs" on the role gives the actions.
+        $this->actingAs($this->superAdmin)->put("/roles/{$role->roleId}", [
+            'name' => 'Server watcher',
+            'permissions' => ['dashboard.access', 'system.monitor', 'system.manage'],
+        ])->assertRedirect('/roles');
+        $watcher->refresh();
+        $this->actingAs($watcher)->get('/system-health')->assertOk()->assertSee('Mark all resolved')->assertSee('"canManage":true', false);
+        $this->actingAs($watcher)->postJson("/system-health/errors/{$error}/resolve")->assertOk()->assertJsonPath('resolved', 1);
+
+        // Taking the page away hides it again.
+        $this->actingAs($this->superAdmin)->put("/roles/{$role->roleId}", ['name' => 'Server watcher', 'permissions' => ['dashboard.access']]);
+        $watcher->refresh();
+        $this->actingAs($watcher)->get('/system-health')->assertForbidden();
+        $this->assertNotContains('System Health', collect(app(Menu::class)->for($watcher)->menu)->pluck('name')->all());
     }
 
     // ------------------------------------------------------------------ live state

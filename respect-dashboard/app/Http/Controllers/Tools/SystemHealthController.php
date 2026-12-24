@@ -18,8 +18,9 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
- * System health (permission `system.monitor`): the server's usage, the state of every service, errors from the
- * dashboard and the API, and failed background jobs. The page refreshes itself from live() every 15 seconds.
+ * System health: the server's usage, the state of every service, errors from the dashboard and the API, and failed
+ * background jobs. The page refreshes itself from live() every 15 seconds. Who sees it is set per role on the Roles
+ * page: `system.monitor` opens it; `system.manage` also allows resolving errors and retrying or deleting failed jobs.
  */
 class SystemHealthController extends Controller
 {
@@ -37,6 +38,7 @@ class SystemHealthController extends Controller
             'extensions' => $profile->extensions(),
             'database' => $profile->database(),
             'findings' => $audit->findings(),
+            'canManage' => (bool) request()->user()?->can('system.manage'),
         ]);
     }
 
