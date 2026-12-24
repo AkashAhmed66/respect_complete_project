@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Services\Monitoring\ErrorRecorder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
         Model::preventAccessingMissingAttributes(! $this->app->isProduction());
 
         $this->registerRateLimiters();
+
+        // Errors are also kept, grouped, for the dashboard's System health page (the log is written as before).
+        Event::listen(MessageLogged::class, [ErrorRecorder::class, 'handle']);
     }
 
     private function registerRateLimiters(): void

@@ -113,6 +113,13 @@
       "permission": "roles.manage"
     },
     {
+      "url": "system-health",
+      "name": "System Health",
+      "icon": "menu-icon tf-icons ri-pulse-line",
+      "slug": "system-health",
+      "permission": "system.monitor"
+    },
+    {
       "url": "tutorial",
       "name": "Tutorial",
       "icon": "menu-icon tf-icons ri-film-line",

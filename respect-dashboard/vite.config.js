@@ -79,6 +79,7 @@ export default defineConfig({
         'resources/js/training-management.js',
         'resources/js/brand-management.js',
         'resources/js/survey-report.js',
+        'resources/js/system-health.js',
         'resources/js/factory-employee-management.js',
         'resources/assets/vendor/libs/flatpickr/flatpickr.scss',
         'resources/assets/vendor/libs/flatpickr/flatpickr.js',

@@ -39,6 +39,7 @@ use App\Http\Controllers\People\UserController;
 use App\Http\Controllers\Tools\BackgroundTaskController;
 use App\Http\Controllers\Tools\QrCodeController;
 use App\Http\Controllers\Tools\RichTextImageController;
+use App\Http\Controllers\Tools\SystemHealthController;
 use App\Http\Controllers\Tools\TutorialController;
 use App\Http\Controllers\Tools\TutorialVideoController;
 use Illuminate\Support\Facades\Route;
@@ -254,6 +255,24 @@ Route::middleware(['auth', 'dashboard'])->group(function () {
 
     // Roles & permissions.
     Route::resource('roles', RoleController::class)->except('show')->middleware('can:roles.manage');
+
+    // System health: server usage, service checks, errors and failed background jobs.
+    Route::middleware('can:system.monitor')->prefix('system-health')->group(function () {
+        Route::get('/', [SystemHealthController::class, 'page'])->name('system-health');
+        Route::name('system-health.')->group(function () {
+            Route::get('/live', [SystemHealthController::class, 'live'])->name('live');
+            Route::get('/history', [SystemHealthController::class, 'history'])->name('history');
+            Route::get('/errors', [SystemHealthController::class, 'errors'])->name('errors');
+            Route::post('/errors/resolve-all', [SystemHealthController::class, 'resolveAll'])->name('errors.resolve-all');
+            Route::get('/errors/{id}', [SystemHealthController::class, 'error'])->whereNumber('id')->name('errors.show');
+            Route::post('/errors/{id}/resolve', [SystemHealthController::class, 'resolve'])->whereNumber('id')->name('errors.resolve');
+            Route::post('/errors/{id}/reopen', [SystemHealthController::class, 'reopen'])->whereNumber('id')->name('errors.reopen');
+            Route::get('/failed-jobs', [SystemHealthController::class, 'failedJobs'])->name('failed-jobs');
+            Route::post('/failed-jobs/flush', [SystemHealthController::class, 'flushJobs'])->name('failed-jobs.flush');
+            Route::post('/failed-jobs/{uuid}/retry', [SystemHealthController::class, 'retryJob'])->name('failed-jobs.retry');
+            Route::delete('/failed-jobs/{uuid}', [SystemHealthController::class, 'forgetJob'])->name('failed-jobs.forget');
+        });
+    });
 });
 
 require __DIR__.'/auth.php';

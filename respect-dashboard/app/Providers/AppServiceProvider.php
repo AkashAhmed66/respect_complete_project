@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\Monitoring\ErrorRecorder;
 use App\Support\Authorization\PermissionSynchronizer;
 use App\Support\Tenancy\FactoryContext;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -20,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->registerPermissions();
         $this->configureVite();
+
+        // Errors are also kept, grouped, for the System health page (the log files are written as before).
+        Event::listen(MessageLogged::class, [ErrorRecorder::class, 'handle']);
     }
 
     /**

@@ -80,6 +80,7 @@ return [
         ],
         'Administration' => [
             'roles.manage' => 'Manage roles and their permissions',
+            'system.monitor' => 'View server health and errors, and retry or delete failed background jobs',
         ],
     ],
 
