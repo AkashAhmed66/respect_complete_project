@@ -524,6 +524,18 @@
   }
 }
 
+/* A row's menu opens above every row and heading (the pinned cells each have z-index 1, so the open one goes higher). */
+html table td.rx-menu-open,
+html table th.rx-menu-open,
+html table.rx-cards > tbody > tr > td.rx-cell-actions:has(.dropdown-menu.show) {
+  z-index: 1040;
+}
+
+html table tr:has(> .rx-menu-open) {
+  position: relative;
+  z-index: 1040;
+}
+
 /* The Filters button only exists on phones. */
 @media (min-width: 768px) {
   html .rx-filter-toggle {

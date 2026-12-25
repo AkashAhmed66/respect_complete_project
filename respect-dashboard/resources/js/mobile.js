@@ -131,6 +131,18 @@ function foldFilters() {
   });
 }
 
+/**
+ * A row's actions cell is a stacking context of its own (it is pinned to the edge of a wide list), so a menu opened
+ * in it cannot rise above the cells of the rows below. While the menu is open the cell is lifted above them
+ * (rx-menu-open, see mobile.css); it drops back when the menu closes.
+ */
+function liftOpenMenus() {
+  const cell = event => event.target.closest && event.target.closest('td, th');
+  document.addEventListener('show.bs.dropdown', event => cell(event)?.classList.add('rx-menu-open'));
+  document.addEventListener('hidden.bs.dropdown', event => cell(event)?.classList.remove('rx-menu-open'));
+}
+liftOpenMenus();
+
 prepareTables();
 
 const ready = () => {
